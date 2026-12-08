@@ -191,23 +191,13 @@ export function normalizeMarketingMetricsSnapshot(
   };
 }
 
+// What /api/profile-metrics serves to anyone. The same allowlist as a Client
+// Component gets: the founder-token feed also carries the exact paid
+// subscription count and annualized sales, and neither may leave the server.
 export function publicMarketingMetricsSnapshot(
   snapshot: MarketingMetricsSnapshot,
 ): PublicMarketingMetricsSnapshot {
-  const publicMetric = ({ display, label }: MarketingMetric) => ({
-    display,
-    label,
-  });
-  return {
-    generatedAt: snapshot.generatedAt,
-    metrics: {
-      ...snapshot.metrics,
-      paidSubscribersEver: publicMetric(
-        snapshot.metrics.paidSubscribersEver,
-      ),
-      arr: publicMetric(snapshot.metrics.arr),
-    },
-  };
+  return clientMarketingMetricsSnapshot(snapshot);
 }
 
 // What a Client Component may receive. Props are serialized into the page's
