@@ -141,6 +141,13 @@ test("removes exact private values from the public profile snapshot", () => {
     label: "Active Paid Subscribers",
   });
   assert.equal(publicSnapshot.metrics.appStoreReviews.raw, 2335);
+  // The founder-token feed's private keys never reach the public route.
+  const leaked = JSON.stringify(publicSnapshot);
+  for (const key of ["paidSubscribers\"", "annualizedSales", "calculations", "sources"]) {
+    assert.ok(!leaked.includes(key), `${key} must not be public`);
+  }
+  assert.ok(!leaked.includes("5432") && !leaked.includes("5,432"), "the exact subscription count must not be public");
+  assert.equal(publicSnapshot.metrics.payingSubscribers.display, "5,000+");
 });
 
 
