@@ -9,6 +9,10 @@ import {
   getMarketingMetrics,
   type MarketingMetricsSnapshot,
 } from "@/lib/marketing-metrics";
+import {
+  contributionsFloor,
+  getContributionCalendar,
+} from "@/lib/github-contributions";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -89,7 +93,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-function personJsonLd(metrics: MarketingMetricsSnapshot) {
+function personJsonLd(metrics: MarketingMetricsSnapshot, contributions: string) {
   return {
     "@context": "https://schema.org",
     "@type": "Person",
@@ -104,9 +108,9 @@ function personJsonLd(metrics: MarketingMetricsSnapshot) {
       "that was profitable from month one. He then co-founded Appointra, a " +
       "cold outreach agency for AI startups, and grew it to $20K MRR in three " +
       "months. " +
-      "In one month he merged over 3,000 PRs himself. " +
-      "50,000+ GitHub contributions in the last " +
-      "year (to November 2026) across product and infra, a figure that counts " +
+      "In November 2026 alone he merged nearly 5,000 PRs himself. " +
+      `${contributions} GitHub contributions in the last ` +
+      "year across product and infra, a figure that counts " +
       "commits, pull requests, issues and reviews, and 100B+ tokens across " +
       "the Codex and Claude coding tools.",
     email: "kaya@myfutureselfapp.com",
@@ -210,7 +214,11 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const metrics = await getMarketingMetrics();
+  const [metrics, calendar] = await Promise.all([
+    getMarketingMetrics(),
+    getContributionCalendar(siteConfig.github.username),
+  ]);
+  const contributions = contributionsFloor(calendar);
   return (
     <html
       lang="en"
@@ -223,7 +231,7 @@ export default async function RootLayout({
           type="application/ld+json"
           strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(personJsonLd(metrics)).replace(/</g, "\\u003c"),
+            __html: JSON.stringify(personJsonLd(metrics, contributions)).replace(/</g, "\\u003c"),
           }}
         />
         <Script

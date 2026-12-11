@@ -3,6 +3,10 @@ import Image from "next/image";
 import { StackGrid } from "@/components/StackGrid";
 import { SubpageShell } from "@/components/SubpageShell";
 import { siteConfig } from "@/data/content";
+import {
+  contributionsFloor,
+  getContributionCalendar,
+} from "@/lib/github-contributions";
 import { cardSurface } from "@/lib/surfaces";
 
 export const metadata: Metadata = {
@@ -27,10 +31,10 @@ type UsageTile = {
 // Only two figures here are checked against a primary source, so only two are
 // published. The token figure is reported cumulative usage across the Codex and
 // Claude coding tools as of 2026-09-13, and it measures coding-tool usage: it
-// has nothing to do with training the Dog AI model. The GitHub figure is 50,991
-// contributions in the last year (to November 2026), read from GitHub's
-// contribution calendar on 2026-11-02, and contributions are broader than commits.
-const usage: UsageTile[] = [
+// has nothing to do with training the Dog AI model. The GitHub figure is read live
+// from GitHub's contribution calendar for the last year, and contributions are
+// broader than commits.
+const usageFor = (contributions: string): UsageTile[] => [
   {
     product: "Codex + Claude",
     logos: [
@@ -44,9 +48,9 @@ const usage: UsageTile[] = [
   {
     product: "GitHub",
     logos: [],
-    primary: "50K+",
+    primary: contributions,
     primaryLabel: "contributions",
-    secondary: "Last year, to Nov 2026 · not just commits",
+    secondary: "Last year · not just commits",
   },
 ];
 
@@ -65,7 +69,10 @@ function GitHubGlyph({ size = 28 }: { size?: number }) {
   );
 }
 
-export default function StackPage() {
+export default async function StackPage() {
+  const usage = usageFor(
+    contributionsFloor(await getContributionCalendar(siteConfig.github.username)),
+  );
   const grouped = CATEGORY_ORDER.map((cat) => ({
     category: cat,
     items: siteConfig.techStack.items.filter((it) => it.category === cat),
