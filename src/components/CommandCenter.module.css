@@ -57,11 +57,11 @@
 }
 .story {
   position: relative;
-  height: 500svh;
+  height: 568svh;
 }
 .anchor {
   position: absolute;
-  top: 80svh;
+  top: 78svh;
   scroll-margin-top: -5rem;
 }
 .stage {
@@ -152,35 +152,6 @@
   border-radius: 50%;
   box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 13%, transparent);
 }
-.value,
-.caption strong {
-  font-weight: 500;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.055em;
-}
-.unit,
-.profile {
-  color: var(--muted);
-}
-.github {
-  display: grid;
-  gap: clamp(1.25rem, 3.5svh, 4rem);
-  pointer-events: auto;
-}
-.caption {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 1rem;
-  justify-content: space-between;
-  font-size: clamp(1rem, 1.5vw, 1.75rem);
-  letter-spacing: -0.03em;
-}
-.caption strong {
-  font-size: clamp(3rem, 6vw, 7.5rem);
-  margin-right: 0.6rem;
-}
 .profile {
   display: inline-flex;
   gap: 0.5rem;
@@ -213,10 +184,6 @@
   }
   .down {
     bottom: 1.75svh;
-  }
-  .caption strong {
-    display: block;
-    margin-bottom: 0.5rem;
   }
   .navigation nav {
     gap: 0;
@@ -268,40 +235,6 @@
     serif;
   letter-spacing: -0.033em;
 }
-.label {
-  justify-content: center;
-}
-
-.metrics {
-  margin-top: 4svh;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-}
-.metric {
-  display: grid;
-  gap: 0.9rem;
-}
-.metric + .metric {
-  border-left: 1px solid var(--line);
-}
-.value {
-  display: grid;
-  justify-self: center;
-  text-align: left;
-  font-size: clamp(2.5rem, 5vw, 6.7rem);
-}
-/* Reserve the published number's width before the first count-up frame. */
-.counter::before {
-  content: attr(data-display);
-  visibility: hidden;
-}
-.counter::before,
-.counter > span[aria-hidden] {
-  grid-area: 1 / 1;
-}
-.unit {
-  font-size: clamp(0.85rem, 1.2vw, 1.35rem);
-}
 @media (max-width: 46rem) {
   .title {
     font-size: clamp(3rem, 14vw, 5rem);
@@ -316,13 +249,6 @@
     margin-left: 0;
     display: block;
     font-size: 1.35em;
-  }
-  .metrics {
-    grid-template-columns: 1fr 1fr;
-    row-gap: 2.5rem;
-  }
-  .metric:nth-child(3) {
-    border: 0;
   }
 }
 @media (max-height: 670px) {
@@ -360,34 +286,6 @@
 }
 .work {
   transition: translate 280ms cubic-bezier(0.21, 0.7, 0.2, 1.35);
-}
-.traction,
-.activity,
-.ending {
-  position: absolute;
-  width: min(88%, 100rem);
-  left: 50%;
-  top: 75%;
-  transform: translate(-50%, -50%);
-  text-align: center;
-  opacity: 0;
-}
-.activity {
-  width: min(78%, 118svh, 96rem);
-  top: 74%;
-}
-.ending {
-  top: auto;
-  bottom: 0;
-  transform: translateX(-50%);
-}
-.counter {
-  display: inline-grid;
-  position: relative;
-  text-align: center;
-}
-.caption .counter {
-  text-align: left;
 }
 .calendar {
   display: grid;
@@ -483,19 +381,6 @@
   .down svg {
     animation: cue 2.4s ease-in-out infinite;
   }
-  .traction[data-play],
-  .activity {
-    transition: opacity 0.2s ease;
-  }
-  .activity[data-play] {
-    transition-delay: 0.1s;
-  }
-  .traction:not([data-play]) .metrics {
-    opacity: 0;
-  }
-  .traction[data-play] .unit {
-    animation: settle 0.4s ease-out 0.3s backwards;
-  }
   .down {
     transition:
       opacity 0.15s,
@@ -507,9 +392,6 @@
   }
   .stage[data-glass] .down svg {
     animation: none;
-  }
-  .traction[data-play] .value {
-    animation: settle 0.35s ease-out backwards;
   }
   .activity:not([data-play]) rect {
     opacity: 0.08;
@@ -526,11 +408,6 @@
     inset: -0.35rem -0.55rem;
     border-radius: 1.6rem;
   }
-  .traction,
-  .activity {
-    width: 90%;
-    top: 73%;
-  }
   .calendar {
     grid-template-columns: 1fr;
     row-gap: 1rem;
@@ -539,100 +416,231 @@
     width: calc(100% * 360 / 374);
     justify-self: center;
   }
-  .caption {
-    justify-content: center;
-    flex-direction: column;
-    align-items: center;
-    gap: 1.2rem;
-  }
-  .caption strong {
-    margin-right: 0;
-    font-size: clamp(2.6rem, 13vw, 4rem);
-  }
-  .github {
-    gap: 3svh;
-    max-width: min(100%, 48svh);
-    margin: auto;
-  }
-  .metric {
-    gap: 0.55rem;
-  }
-  .value {
-    font-size: clamp(1.8rem, 9.7vw, 3rem);
-  }
-  .metrics {
-    row-gap: 3.8svh;
+}
+
+.traction,
+.activity,
+.signature,
+.ending {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.traction {
+  display: flex;
+  align-items: center;
+  padding: 9svh 0 0 9vw;
+}
+.traction + .traction {
+  justify-content: flex-end;
+  padding: 9svh 9vw 0 0;
+}
+.pair {
+  width: 40vw;
+}
+.metrics {
+  display: grid;
+  gap: 5.6svh;
+  margin-top: 6svh;
+}
+.metric:nth-child(2) {
+  margin-left: 6vw;
+}
+.value {
+  display: block;
+  font-size: min(9.1vw, 15svh);
+  letter-spacing: -0.052em;
+  line-height: 1.12;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.value > span[aria-hidden] {
+  display: flex;
+  align-items: flex-start;
+}
+.slot {
+  height: 1.12em;
+  overflow: hidden;
+  display: block;
+  padding-right: 0.045em;
+  margin-right: -0.045em;
+}
+.reel {
+  display: grid;
+  transform: translateY(calc(-600% / 7));
+}
+.reel > span {
+  height: 1.12em;
+}
+.glyph {
+  color: var(--accent);
+}
+.unit,
+.caption > span:first-child {
+  font:
+    italic min(3.4vw, 5.7svh)/1.06 var(--font-serif),
+    serif;
+  letter-spacing: -0.026em;
+  color: var(--accent);
+}
+.unit {
+  display: block;
+  padding-left: 0.15em;
+}
+@keyframes roll {
+  from {
+    transform: translateY(0);
   }
 }
-@media (max-height: 690px) {
-  .metrics {
-    margin-top: 2svh;
-    row-gap: 2.4svh;
+@media (prefers-reduced-motion: no-preference) {
+  .traction:not([data-play]) .metrics {
+    opacity: 0;
   }
-  .metric {
-    gap: 0.2rem;
+  .traction[data-play] .metric {
+    animation: settle 0.45s ease-out var(--delay) backwards;
   }
-  .value {
-    font-size: min(8vw, 6svh);
-  }
-  .caption {
-    gap: 0.5rem;
-    font-size: 0.9rem;
-  }
-  .caption strong {
-    font-size: 6svh;
-  }
-  .calendar {
-    row-gap: 0.45rem;
-  }
-  .github {
-    gap: 1.6svh;
+  .traction[data-play] .reel {
+    animation: roll 0.88s cubic-bezier(0.18, 0.73, 0.18, 1) backwards;
   }
 }
-@media (max-height: 520px) {
+.github {
+  display: contents;
+}
+.github:focus-visible .caption {
+  outline: 2px solid var(--accent);
+  outline-offset: 8px;
+}
+.caption {
+  display: grid;
+  width: max-content;
+  position: absolute;
+  left: 8vw;
+  top: 15svh;
+  pointer-events: auto;
+  gap: 1.9svh;
+}
+.caption > span:first-child {
+  font-size: min(3.5vw, 5.4svh);
+}
+.counter {
+  display: grid;
+  font:
+    500 min(9vw, 14svh)/1.1 var(--font-geist-sans),
+    sans-serif;
+  color: var(--ink);
+  letter-spacing: -0.054em;
+  font-variant-numeric: tabular-nums;
+}
+.page {
+  --ink: #101d24;
+}
+:global(.dark) .page {
+  --ink: #f2f8fb;
+}
+.counter::before {
+  content: attr(data-display);
+  visibility: hidden;
+}
+.counter::before,
+.counter > span {
+  grid-area: 1/1;
+}
+.profile {
+  color: var(--muted);
+}
+.grid {
+  position: absolute;
+  top: 64svh;
+  left: 8vw;
+  width: 84vw;
+  max-width: 155svh;
+  pointer-events: auto;
+}
+.ending {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ending .actions {
+  pointer-events: auto;
+}
+.ending footer {
+  position: absolute;
+  inset: auto var(--gutter) 0;
+  padding: 3.6svh 0;
+  text-align: center;
+  background: linear-gradient(transparent, var(--paper) 48%);
+}
+@media (max-width: 46rem), (max-aspect-ratio: 4/5) {
+  .traction,
+  .traction + .traction {
+    padding: 0 8vw;
+    align-items: flex-start;
+    justify-content: flex-start;
+  }
+  .pair {
+    width: 100%;
+    margin-top: 51svh;
+  }
+  .traction + .traction .pair {
+    margin-top: 18svh;
+  }
+  .metrics {
+    margin-top: 3.2svh;
+    gap: 2.4svh;
+  }
+  .value {
+    font-size: min(17vw, 9svh);
+  }
+  .unit {
+    font-size: min(8vw, 4svh);
+  }
+  .metric:nth-child(2) {
+    margin-left: auto;
+    margin-right: 4vw;
+  }
+  .caption {
+    top: 18svh;
+    left: 7vw;
+    gap: 1.1svh;
+  }
+  .caption > span:first-child {
+    font-size: min(8vw, 4.4svh);
+  }
+  .counter {
+    font-size: min(17vw, 9svh);
+  }
+  .grid {
+    width: min(86vw, 52svh);
+    left: 50%;
+    margin-left: max(-43vw, -26svh);
+    top: 69svh;
+  }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 6/5) {
   .title {
-    font-size: 11svh;
+    font-size: 10svh;
   }
   .stage:not([data-skip]) .title > *,
   .title > * {
     display: inline-block;
   }
   .cover {
-    gap: 2svh;
+    gap: 1.6svh;
     padding-top: 10svh;
-  }
-  .traction,
-  .activity {
-    width: 90%;
-    top: 77%;
-  }
-  .metrics {
-    grid-template-columns: repeat(4, 1fr);
-  }
-  .value {
-    font-size: min(5vw, 7svh);
-  }
-  .calendar {
-    grid-template-columns: 360fr 374fr;
-  }
-  .calendar svg:first-child {
-    width: 100%;
-  }
-  .caption {
-    flex-direction: row;
-    font-size: 0.75rem;
-  }
-  .caption strong {
-    display: inline;
-    font-size: 5svh;
-  }
-  .github {
-    max-width: 114svh;
   }
   .down {
     width: 2rem;
     height: 2rem;
     left: calc(50% - 1rem);
+  }
+  .caption {
+    top: 23svh;
+  }
+  .grid {
+    top: 70svh;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -646,56 +654,40 @@
   }
   .navigation::before,
   .work {
-    translate: none !important;
     transition: none;
+    translate: none !important;
   }
   .navigation header {
     opacity: 1 !important;
     transform: none !important;
   }
   .art,
-  .cover,
-  .traction,
-  .activity,
-  .ending {
+  .stage [data-layer] {
     height: 100svh;
   }
-  .cover,
-  .traction,
-  .activity,
-  .ending {
+  .stage [data-layer] {
     position: relative;
-    transform: none;
     opacity: 1;
-    top: auto;
-    left: auto;
-    margin: auto;
-  }
-  .traction,
-  .activity,
-  .ending {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding-top: 48svh;
-  }
-  .ending {
-    justify-content: flex-end;
+    transform: none;
   }
   .stage [data-still] {
-    display: block;
     position: absolute;
-    top: 0;
-    width: 100vw;
-    height: 100%;
-    left: 50%;
-    transform: translateX(-50%);
+    display: block;
+    inset: 0;
+    width: 100%;
+    height: 100svh;
     pointer-events: none;
+  }
+  .stage .activity {
+    height: 200svh;
+  }
+  .stage [data-still="4"] {
+    top: 100svh;
+  }
+  .grid {
+    margin-top: 100svh;
   }
   .anchor {
     top: 100svh;
-  }
-  .github {
-    width: 100%;
   }
 }

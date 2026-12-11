@@ -2,14 +2,9 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { MotionValue } from "framer-motion";
-import {
-  METRICS_BEAT,
-  GRAPH_BEAT,
-  STAGGER,
-  SWEEP_DELAY,
-  SWEEP_DURATION,
-  ramp,
-} from "./aperture";
+import { ramp } from "./aperture";
+import type { ContributionCalendar } from "@/lib/github-contributions";
+import { createSkyline } from "./Skyline";
 import { NeuralCore } from "./NeuralCore";
 
 // A full-bleed opening and five morphing figures share one WebGL draw.
@@ -285,13 +280,10 @@ float snoise(vec3 v){
 }
 
 uniform float uIntro;
-uniform float uCenter;
-uniform vec4 uMetrics[4]; // center, delay and half width in CSS pixels
-uniform vec4 uWeeks[2];   // top left, cell pitch and week count
-uniform vec2 uStream;
-uniform vec2 uSweep;
-uniform float uLimit;
+uniform vec2 uCenter;
+uniform float uMobile;
 out float vSoft;
+out vec3 vRay;
 
 mat2 turn(float a) {
   return mat2(cos(a),sin(a),-sin(a),cos(a));
@@ -343,118 +335,115 @@ void opening(out vec2 point, out float size, out vec3 ink, out float alpha) {
   alpha *= (1. - .48*scatter) * (.7 + .3 * aRand.w);
 }
 
-// A small subset leaves the current figure, then returns as each counter resolves.
-bool stream(vec2 source) {
-  if (aRand.w > .19) return false;
-  float t;
-  vec2 dest;
-  if (uStream.x >= 0.) {
-    vec4 metric = uMetrics[gl_VertexID % 4];
-    t = (uStream.x - metric.z - aRand.x*.19) / .50;
-    // While the title is still on screen, peel off the outer arcs.
-    vec2 arc = vec2(sign(metric.x)*uRes.x*.49, (.35*aRand.z-.06)*uRes.y);
-    source = mix(arc,source,smoothstep(.47,.67,uTravel));
-    dest = metric.xy + vec2((aRand.y-.5)*metric.w*.68,(aRand.z-.5)*11.);
-  } else if (uStream.y >= 0.) {
-    int week = int(floor(aRand.x*53.));
-    vec4 grid = uWeeks[week < 26 ? 0 : 1];
-    int day = int(floor(aRand.z*7.));
-    int slot = week*7+day;
-    if (slot < int(uSweep.x) || slot > int(uSweep.y)) return false;
-    float due = float(slot-int(uSweep.x)) / max(1.,uSweep.y-uSweep.x);
-    t = (uStream.y - due - aRand.y*.038) / .25;
-    dest = grid.xy + vec2(float(week < 26 ? week : week-26)+.35714,-float(day)-.35714)*grid.z;
-  } else return false;
-  if (t <= 0. || t >= 1.) return false;
-  float arch = sin(t*3.14159);
-  vec2 path = mix(source,dest,t*t*(3.-2.*t));
-  path.x += arch * ((aRand.z-.5)*.12*uRes.x + dest.x*.22);
-  path.y += arch * (.08 + .14*aRand.y)*uRes.y;
-  float fade = 1.;
-  if (uStream.x >= 0.) {
-    // Preserve the centered section label. Leave a quiet band around
-    // the top pair of numbers as the second mobile row comes into focus.
-    float labelY = (.5-uLimit)*uRes.y;
-    float band = 1.-smoothstep(12.,60.,abs(path.y-labelY));
-    fade *= 1.-band*(1.-smoothstep(120.,160.,abs(path.x)));
-    fade *= mix(smoothstep(.33,.48,abs(path.x)/uRes.x + max(.0,-path.y/uRes.y-.08)*2.),1.,smoothstep(.43,.53,uTravel));
-    if (uMetrics[2].y < uMetrics[0].y-10. && gl_VertexID % 4 >= 2)
-      fade *= 1.-smoothstep(.25,.57,uStream.x)*(1.-smoothstep(34.,76.,abs(path.y-uMetrics[0].y+12.)));
-  }
-  drawPoint(path,1.7+aRand.y*1.65,mix(uC2,uC3,aRand.y*.52),smoothstep(0.,.24,t)*(1.-smoothstep(.78,1.,t))*.85*fade);
-  return true;
-}
-
 void main() {
-  vSoft = 0.;
-  float path = smoothstep(.25 + .09*aRand.x,.89,uTravel);
-  float flash = 1.-smoothstep(.0,.105,abs(uTravel-.695));
-  vec2 point = vec2(0.);
-  vec3 ink = vec3(0.);
-  float alpha = 0.;
-  float size = 1.;
-  if (path < 1.) {
+  vSoft=0.;
+  vRay=vec3(0.);
+  float beat=uTravel;
+  float phone=uMobile;
+  float dolly=smoothstep(0.,.84,beat);
+  float loop=smoothstep(5.12,5.96,beat);
+  float id=float(gl_VertexID);
+  float push;
+  if ((beat<.84 && (beat<.16 || id>=uFigureCount || aRand.w>dolly*1.9)) || beat>=5.96 || (loop>0. && (id>=uFigureCount||aRand.w<loop))) {
+    vec2 point;
+    float size,alpha;
+    vec3 ink;
     opening(point,size,ink,alpha);
-    // Far dust and defocused foreground have different optical speeds.
-    if (aRand.w < .083) {
-      bool close = aRand.w < .0036;
-      vSoft = close ? 1. : 0.;
-      vec2 field = vec2(aRand.x-.5,aRand.z-.5)*1.13;
-      point = field*uRes + (uTilt + vec2(sin(uTime*.15 + 6.*aRand.z)*.3,uTravel*2.))*(close?46.:4.);
-      size = close ? 8.+aRand.y*19. : 1.+aRand.y*1.65;
-      alpha = (close ? .11 : .28)*(.5+.5*aRand.y);
-      ink = uC2;
+    if(aRand.w<.083) {
+      bool close=aRand.w<.0036;
+      vSoft=close?1.:0.;
+      vec2 field=vec2(aRand.x-.5,aRand.z-.5)*1.13;
+      point=field*uRes+(uTilt+vec2(sin(uTime*.15+6.*aRand.z)*.3,dolly*(1.-loop)))*(close?46.:4.);
+      size=close?8.+aRand.y*19.:1.+aRand.y*1.65;
+      alpha=(close?.11:.28)*(.5+.5*aRand.y);
+      ink=uC2;
     }
-    float tighten = 1. - .14*smoothstep(0.,.5,uTravel);
-    float swirl = path * (1.8 + aRand.z*.93);
-    point = turn(swirl)*(point/uRes)*uRes*tighten;
+    if(beat<1.) {
+      // Advance along the optical axis. Near strands overtake the camera
+      // before the far rim. A long field of radial trails lies beyond it.
+      float depth=.27+.78*aRand.z+.08*sin(6.28318*aRand.x);
+      float zoom=1./max(.08,1.-dolly*dolly*1.62*depth);
+      point=turn(.43*dolly)*(point/uRes)*uRes*zoom;
+      point.x*=1.-.22*dolly;
+      alpha*=1.+dolly;
+      size*=min(2.8,zoom);
+      if(aRand.y<.46 && dolly>.035){
+        float flight=smoothstep(.035,.43,dolly);
+        float ray=floor(aRand.x*1460.)/1460.*6.283185;
+        float k=fract(sin(floor(aRand.x*1460.)*7.52)*271.91);
+        float z=fract(k-.83*dolly+.06*aRand.z);
+        float r=(.032+.17*k)/(.07+z)*(1.+aRand.z*.18+aRand.y*.57);
+        vec2 tunnel=turn(ray+.12*dolly)*vec2(r,0.);
+        tunnel.y*=.82;
+        vec2 vanishing=uCenter/uRes;
+        point=mix(point,(tunnel+vanishing)*uRes,flight);
+        size=mix(size,(1.15+2.45*r)*(.55+aRand.w),flight);
+        alpha=mix(alpha,(.22+.76*k)*(.64+aRand.w*.5)*smoothstep(.07,.18,r),flight);
+        if(aRand.y<.16) {
+          float stretch=flight*smoothstep(.06,.52,r);
+          vRay=vec3(normalize(tunnel*vec2(1.,-1.)*uRes),stretch);
+          size+=stretch*(10.+aRand.w*16.);
+        }
+      }
+      alpha*=1.-smoothstep(.48,.985,dolly);
+    }else{
+      point=mix(uCenter+point*.24,point,loop);
+      alpha*=smoothstep(.0,.62,loop);
+    }
+    point=lens(point,push);
+    vec2 axis=mix(vec2(.28,.176),vec2(.45,.197),phone);
+    float edge=length(point/uRes/axis);
+    float guard=beat<1.?smoothstep(.4,.95,uIntro)*(1.-smoothstep(.28,.54,beat)):smoothstep(5.36,5.83,beat);
+    alpha*=mix(1.,smoothstep(.94,1.44,edge),guard);
+    if(beat<1.)alpha*=1.-smoothstep(.40,.52,beat)*mix(1.-smoothstep(-.02,.09,point.x/uRes.x),1.-smoothstep(.0,.09,point.y/uRes.y),phone);
+    if(beat>5.) {
+      alpha*=smoothstep(-.42,-.34,point.y/uRes.y);
+      float button=length((point/uRes+vec2(0.,.2*(1.-smoothstep(5.14,5.96,beat))))/vec2(mix(.146,.49,phone),.065));
+      alpha*=smoothstep(1.,1.45,button);
+    }
+    drawPoint(point,size*(1.+.48*push),mix(ink,uC3,push*.84),alpha*(1.+push));
+    return;
   }
-  if (path > 0.) {
-    float p = smoothstep(.3*aRand.x,.7+.3*aRand.x,uProgress);
-    vec3 pos = mix(uMatFrom*aFrom,uMatTo*aTo,p);
-    float flight = sin(p*3.14159);
-    float t = uTime*.18;
-    if (flight > .001) {
-      vec3 q = pos * 1.2 + vec3(0.,0.,t);
-      vec3 n = vec3(snoise(q),snoise(q+vec3(19.1,7.3,0.)), snoise(q+vec3(-11.7,31.9,0.)));
-      pos += n * flight * (.25 + aRand.y * .29);
-    }
-    pos += .011*sin(pos.yzx*5. + t*4. + aRand.xyz*3.);
-    float persp = 3.4/(3.4-pos.z);
-    vec2 screen = pos.xy*persp*uScale;
-    screen.y += uCenter;
-    if (stream(screen)) return;
-    float density = smoothstep(.6,.99,path);
-    float depth = clamp((pos.z + 1.2)/2.4,0.,1.);
-    float band = exp(-pow(abs(pos.y - sin(uTime*.5)*1.25)*7.,2.));
-    float diameter = (1.15+aRand.y*2.1)*persp*(.56+depth*.8)*(1.+flight*.3+band*.48);
-    vec3 base = mix(uC1,uC2, .16 + smoothstep(.68,1.,aRand.w) + .4*band);
-    if(aRand.w > .974) base=uC3;
-    float light = (.24+depth*depth*.88+band*.29)*(.78+.22*sin(uTime*1.9+aRand.z*60.));
-    point = mix(point,screen,path);
-    point = mix(point,vec2(0.,uCenter),(.93-.49*aRand.y)*flash);
-    // A few unbound particles catch the light beyond the collapsing core.
-    if (aRand.w < .06) {
-      point += flash * turn(aRand.z*6.283185) * vec2(aRand.x*uScale,0.);
-      size *= 1.+flash*2.;
-    }
-    size = mix(size,diameter,path);
-    ink = mix(ink,base,path);
-    alpha = mix(alpha,light,path) * (1.-.63*flash);
-    if (float(gl_VertexID)>=uFigureCount) alpha *= 1. - density;
-    vSoft *= 1.-path;
+  float p=smoothstep(.26*aRand.x,.74+.26*aRand.x,uProgress);
+  float flight=sin(p*3.14159);
+  vec3 pos=mix(uMatFrom*aFrom,uMatTo*aTo,p);
+  float t=uTime*.18;
+  if(flight>.001){
+    vec3 q=pos*1.2+vec3(0.,0.,t);
+    vec3 n=vec3(snoise(q),snoise(q+vec3(19.1,7.3,0.)),snoise(q+vec3(-11.7,31.9,0.)));
+    pos+=n*flight*(.20+aRand.y*.25);
   }
-  float feather = mix(.18,.055,smoothstep(.42,.84,uTravel));
-  alpha *= 1. - smoothstep(uLimit-feather,uLimit,.5-point.y/uRes.y)*smoothstep(.19,.375,uTravel);
-  float light;
-  point = lens(point,light);
-  // Keep the reading area clear as the ring winds inward.
-  vec2 guard = abs(point/uRes-vec2(0.,.10*smoothstep(.09,.45,uTravel)));
-  float phone = 1. - smoothstep(.72,1.18,uRes.x/uRes.y);
-  vec2 axis = mix(vec2(.28,.176),vec2(.45,.197),phone);
-  float edge = length(guard/axis);
-  alpha *= mix(1.,smoothstep(.94,1.44,edge),smoothstep(.4,.95,uIntro)*(1.-smoothstep(.445,.55,uTravel)));
-  drawPoint(point,size*(1.+.48*light),mix(ink,uC3,light*.84),alpha*(1.+light+flash));
+  pos+=.011*sin(pos.yzx*5.+t*4.+aRand.xyz*3.);
+  float persp=3.4/(3.4-pos.z);
+  vec2 point=pos.xy*persp*uScale+uCenter;
+  point=lens(point,push);
+  float depth=clamp((pos.z+1.2)/2.4,0.,1.);
+  float band=exp(-pow(abs(pos.y-sin(uTime*.5)*1.25)*7.,2.));
+  float size=(1.15+aRand.y*2.1)*persp*(.56+depth*.8)*(1.+flight*.3+band*.48);
+  vec3 ink=mix(uC1,uC2,.16+smoothstep(.68,1.,aRand.w)+.4*band);
+  if(aRand.w>.974)ink=uC3;
+  float alpha=(.24+depth*depth*.88+band*.29)*(.78+.22*sin(uTime*1.9+aRand.z*60.));
+  vec2 uv=vec2(.5)+point/uRes*vec2(1.,-1.);
+  // Keep quiet negative space for the active reading column and glass header.
+  alpha*=smoothstep(mix(.10,.15,phone),mix(.15,.19,phone),uv.y);
+  if(beat<3.){
+    float gap=mix(smoothstep(.495,.56,uv.x),1.-smoothstep(.44,.505,uv.y),phone);
+    float reverse=mix(1.-smoothstep(.44,.53,uv.x),smoothstep(.57,.65,uv.y),phone);
+    alpha*=mix(1.,gap,smoothstep(.39,.54,beat)*(1.-smoothstep(1.38,1.58,beat)));
+    alpha*=mix(1.,reverse,smoothstep(1.44,1.68,beat));
+    alpha*=smoothstep(.27,.49,beat)*(1.-smoothstep(2.19,2.57,beat));
+    alpha*=smoothstep(.32,.44,beat)*mix(.32,1.,smoothstep(.39,.68,beat));
+  }else {
+    float split=mix(smoothstep(.43,.53,uv.x),smoothstep(.48,.54,uv.y),phone);
+    float quiet=split*(1.-smoothstep(mix(.57,.63,phone),mix(.63,.685,phone),uv.y));
+    alpha*=mix(quiet,1.,smoothstep(4.24,4.55,beat));
+    alpha*=1.+.62*exp(-pow(abs(beat-4.55)*3.,2.));
+    alpha*=smoothstep(3.4,3.89,beat)*(1.-loop);
+    alpha*=1.-smoothstep(.64,.69,uv.y)*smoothstep(4.55,4.91,beat);
+    point+=loop*turn(aRand.z*6.283185)*vec2(aRand.y*uScale,0.);
+    if(beat>5.)alpha*=1.-smoothstep(.34,.63,loop);
+  }
+  drawPoint(point,size*(1.+.48*push),mix(ink,uC3,push*.84),alpha*(1.+push));
 }
 `;
 
@@ -463,9 +452,13 @@ precision mediump float;
 in vec3 vColor;
 in float vAlpha;
 in float vSoft;
+in vec3 vRay;
 out vec4 outColor;
 void main(){
   vec2 c = gl_PointCoord - 0.5;
+  if(vRay.z>0.) {
+    c=vec2(dot(c,vRay.xy),dot(c,vec2(-vRay.y,vRay.x))*(1.+vRay.z*10.));
+  }
   float d = length(c);
   float core = 1.0 - smoothstep(0.0, 0.5, d);
   float a = mix(core, core*core, vSoft) * clamp(vAlpha, 0.0, 1.0);
@@ -507,7 +500,13 @@ function rotation(yaw: number, pitch: number, roll = 0) {
   ]);
 }
 
-export function ParticleMorph({ travel }: { travel: MotionValue<number> }) {
+export function ParticleMorph({
+  travel,
+  calendar,
+}: {
+  travel: MotionValue<number>;
+  calendar: ContributionCalendar | null;
+}) {
   const supported = useSyncExternalStore(noopSubscribe, hasWebGL2, () => true);
   const glRef = useRef<HTMLCanvasElement>(null);
 
@@ -588,11 +587,7 @@ export function ParticleMorph({ travel }: { travel: MotionValue<number> }) {
     const U = {
       intro: u("uIntro"),
       center: u("uCenter"),
-      stream: u("uStream"),
-      metrics: u("uMetrics[0]"),
-      weeks: u("uWeeks[0]"),
-      sweep: u("uSweep"),
-      limit: u("uLimit"),
+      mobile: u("uMobile"),
       figureCount: u("uFigureCount"),
       travel: u("uTravel"),
       tilt: u("uTilt"),
@@ -637,59 +632,12 @@ export function ParticleMorph({ travel }: { travel: MotionValue<number> }) {
     let pair = -1;
     const started = performance.now();
     let introDone = window.scrollY > 0;
-    let metricsStart = -1;
-    let graphStart = -1;
+    const skyline = calendar ? createSkyline(gl, calendar, compile) : undefined;
+    gl.bindVertexArray(vao);
     const stage = canvas.closest<HTMLElement>("[data-story]");
     if (!stage) return;
-    const numbers = stage.querySelectorAll<HTMLElement>("[data-metric]");
     const grids = stage.querySelectorAll<SVGSVGElement>("[data-weeks]");
     const stills = stage.querySelectorAll<HTMLCanvasElement>("[data-still]");
-    let dataLimit = 0.57;
-    let gridLimit = 0.57;
-
-    // Only read layout on resize. The pinned targets are stationary, even
-    // while the glyphs inside them resolve and count up.
-    const measureTargets = (rect: DOMRect) => {
-      const metrics = new Float32Array(16);
-      numbers.forEach((number, index) => {
-        const box = number.getBoundingClientRect();
-        metrics.set(
-          [
-            box.left - rect.left + (box.width - width) / 2,
-            (height - box.height) / 2 + rect.top - box.top,
-            (STAGGER * index) / 1000,
-            box.width * 0.5,
-          ],
-          index * 4,
-        );
-        if (!index) dataLimit = (box.top - rect.top) / height - 0.07;
-      });
-      gl.uniform4fv(U.metrics, metrics);
-      const weeks = new Float32Array(8);
-      grids.forEach((grid, index) => {
-        const box = grid.getBoundingClientRect();
-        const count = Number(grid.dataset.weeks);
-        weeks.set(
-          [
-            box.left - rect.left - width / 2,
-            height / 2 + rect.top - box.top,
-            box.width / (count - 4 / 14),
-            count,
-          ],
-          index * 4,
-        );
-        if (!index) gridLimit = (box.top - rect.top) / height - 0.012;
-      });
-      gl.uniform4fv(U.weeks, weeks);
-      const slot = (cell?: SVGRectElement | null) =>
-        cell ? (cell.x.baseVal.value * 7 + cell.y.baseVal.value) / 14 : 0;
-      gl.uniform2f(
-        U.sweep,
-        slot(grids[0]?.querySelector("rect")),
-        182 + slot(grids[1]?.querySelector<SVGRectElement>("rect:last-child")),
-      );
-    };
-
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
       dpr = Math.min(
@@ -702,7 +650,7 @@ export function ParticleMorph({ travel }: { travel: MotionValue<number> }) {
       canvas.width = Math.max(1, Math.round(width * dpr));
       canvas.height = Math.max(1, Math.round(height * dpr));
       gl.viewport(0, 0, canvas.width, canvas.height);
-      measureTargets(rect);
+      skyline?.measure(grids, rect);
       if (!running) render();
     };
     let pointerX = 1e5,
@@ -727,36 +675,67 @@ export function ParticleMorph({ travel }: { travel: MotionValue<number> }) {
       if (!gl || width === 0) return;
       const dark = document.documentElement.classList.contains("dark");
       const reduced = reduceMotion.matches;
-      const from = Math.max(0, Math.min(3, Math.floor(beat) - 1));
+      // If the feed is unavailable, keep the existing art and metrics in view.
+      if (!skyline && beat > 2 && beat < 4) beat = beat < 3 ? 2 : 4;
+      const phone = width <= 736 || width / height <= 0.8;
+      // Project a camera path through five point clouds. The calendar has
+      // its own depth pass between the galaxy and the helix.
+      const orbit = ramp(1.19, 1.84, beat);
+      const knot = ramp(4.04, 4.56, beat);
+      const sign = ramp(4.55, 4.97, beat);
+      const from = beat < 3 ? 0 : beat < 4.55 ? 2 : 3;
       const to = from + 1;
       if (pair !== from) {
         bindPair(from, to);
         pair = from;
       }
-      const progress = ramp(0.14, 0.86, beat - from - 1);
-      const end = ramp(4.31, 4.99, beat);
-      const phone = width < 736 && height > 520;
-      const graph = ramp(2.18, 2.83, beat);
-      const center = (phone ? 0.355 : 0.345) - graph * 0.008 + end * 0.137;
-      const limit = grids.length
-        ? dataLimit + (gridLimit - dataLimit) * ramp(2.3, 2.57, beat)
-        : dataLimit;
-      const scale =
-        Math.min(
-          width * 0.33,
-          height * (phone ? 0.164 : 0.185),
-          height * Math.max(0.1, limit - center - 0.023) * 0.95,
-        ) *
-        (1 - graph * 0.13);
+      const progress = from === 0 ? orbit : from === 2 ? knot : sign;
+      const approach = ramp(0.31, 0.94, beat);
+      const mix = (a: number, b: number, p: number) => a + (b - a) * p;
+      let x, y, scale;
+      if (beat < 3) {
+        const exit = ramp(2.07, 2.56, beat);
+        x = phone ? 0.5 : mix(0.5, mix(0.875, 0.205, orbit), approach);
+        y = phone
+          ? mix(0.42, mix(0.319, 0.803, orbit), approach)
+          : mix(0.5, 0.55, approach);
+        const globe = phone
+          ? Math.min(0.47 * width, 0.145 * height)
+          : Math.min(0.355 * width, 0.385 * height);
+        const disc = phone
+          ? Math.min(0.53 * width, 0.237 * height)
+          : Math.min(0.32 * width, 0.42 * height);
+        scale =
+          mix(height * 0.045, mix(globe, disc, orbit), approach) *
+          (1 + 0.56 * exit);
+      } else {
+        x = phone ? 0.5 : mix(mix(0.733, 0.326, knot), 0.5, sign);
+        y = phone
+          ? mix(mix(0.587, 0.464, knot), 0.465, sign)
+          : mix(mix(0.355, 0.489, knot), 0.433, sign);
+        const strand = phone
+          ? Math.min(0.337 * width, 0.134 * height)
+          : Math.min(0.162 * width, 0.245 * height);
+        const torus = Math.min(0.375 * width, 0.32 * height);
+        scale = mix(
+          mix(strand, torus, knot),
+          Math.min(0.39 * width, 0.318 * height),
+          sign,
+        );
+      }
       const orient = (o: Orient) => {
         if (o === "face") return rotation(px * 0.14, -py * 0.14);
         if (o === "disc")
-          return rotation(-time * 0.22 + px * 0.4, -0.89 - py * 0.21);
+          return rotation(
+            -time * 0.22 + px * 0.4,
+            -0.67 - py * 0.14,
+            phone ? -0.18 : 0.37,
+          );
         if (o === "helix")
           return rotation(
             0.6 + time * 0.18 + px * 0.37,
             -0.12 - py * 0.15,
-            phone ? -0.36 : -0.91,
+            phone ? -1.47 : -1.17,
           );
         if (o === "knot")
           return rotation(
@@ -768,35 +747,19 @@ export function ParticleMorph({ travel }: { travel: MotionValue<number> }) {
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.blendFunc(gl.ONE, dark ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA);
-      const figureCount = small ? 12000 : 24000;
+      const figureCount =
+        beat < 2.55 ? (small ? 17000 : 51000) : small ? 13500 : 32000;
       gl.uniform1f(U.figureCount, figureCount);
       gl.uniform1f(U.intro, reduced || introDone ? 2 : (now - started) / 1000);
       gl.uniform1f(U.travel, beat);
-      gl.uniform1f(U.center, height * (0.5 - center));
-      gl.uniform1f(U.limit, limit + end * 0.32);
-      const metricAge = now - metricsStart;
-      const sweepAge = now - graphStart - SWEEP_DELAY;
-      const metrics =
-        !reduced && metricsStart >= 0 && beat < 2.38 && metricAge < 1100;
-      const sweep =
-        !reduced &&
-        graphStart >= 0 &&
-        beat < 4.48 &&
-        sweepAge < SWEEP_DURATION + 140;
-      gl.uniform2f(
-        U.stream,
-        metrics ? metricAge / 1000 : -1,
-        sweep ? sweepAge / SWEEP_DURATION + 0.25 : -1,
-      );
+      gl.uniform2f(U.center, (x - 0.5) * width, (0.5 - y) * height);
+      gl.uniform1f(U.mobile, Number(phone));
       gl.uniform2f(U.tilt, px, py);
       gl.uniform1f(U.progress, progress);
       gl.uniform1f(U.time, time);
       gl.uniformMatrix3fv(U.matFrom, false, orient(figures[from].orient));
       gl.uniformMatrix3fv(U.matTo, false, orient(figures[to].orient));
-      gl.uniform1f(
-        U.scale,
-        scale + (Math.min(width * 0.4, height * 0.342) - scale) * end,
-      );
+      gl.uniform1f(U.scale, scale);
       gl.uniform2f(U.res, width, height);
       gl.uniform2f(U.mouse, mx, my);
       gl.uniform1f(U.dpr, dpr);
@@ -810,11 +773,20 @@ export function ParticleMorph({ travel }: { travel: MotionValue<number> }) {
         gl.uniform3f(U.c2, 0.02, 0.31, 0.42);
         gl.uniform3f(U.c3, 20 / 255, 28 / 255, 36 / 255);
       }
-      gl.drawArrays(
-        gl.POINTS,
-        0,
-        beat >= 0.99 ? Math.min(drawCount, figureCount) : drawCount,
-      );
+      if (beat < 2.57 || beat > 3.4) {
+        gl.drawArrays(
+          gl.POINTS,
+          0,
+          beat < 0.84 || beat > 5.12
+            ? drawCount
+            : Math.min(drawCount, figureCount),
+        );
+      }
+      if (skyline && beat > 2.18 && beat < 3.84) {
+        skyline.draw(beat, width, height, dpr, dark, phone);
+        gl.bindVertexArray(vao);
+        gl.useProgram(prog);
+      }
     }
 
     function render() {
@@ -880,7 +852,7 @@ export function ParticleMorph({ travel }: { travel: MotionValue<number> }) {
     io.observe(canvas);
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
-    for (const target of [...numbers, ...grids]) ro.observe(target);
+    for (const target of grids) ro.observe(target);
     const onVisibility = () => (document.hidden ? stop() : start());
     const onMotion = () => {
       if (reduceMotion.matches) {
@@ -904,11 +876,6 @@ export function ParticleMorph({ travel }: { travel: MotionValue<number> }) {
     document.documentElement.addEventListener("pointerleave", onLeave);
     const onTravel = (beat: number) => {
       if (beat > 0) introDone = true;
-      const now = performance.now();
-      if (beat < METRICS_BEAT) metricsStart = -1;
-      else if (metricsStart < 0) metricsStart = now;
-      if (beat < GRAPH_BEAT) graphStart = -1;
-      else if (grids.length && graphStart < 0) graphStart = now;
     };
     const unsubscribe = travel.on("change", onTravel);
     onTravel(travel.get());
@@ -927,13 +894,14 @@ export function ParticleMorph({ travel }: { travel: MotionValue<number> }) {
       document.documentElement.removeEventListener("pointerleave", onLeave);
 
       for (const b of buffers) gl.deleteBuffer(b);
+      skyline?.dispose();
       gl.deleteBuffer(randBuf);
       gl.deleteVertexArray(vao);
       gl.deleteProgram(prog);
       gl.deleteShader(vs);
       gl.deleteShader(fs);
     };
-  }, [supported, travel]);
+  }, [supported, travel, calendar]);
 
   if (!supported) return <NeuralCore className="opacity-20" />;
 

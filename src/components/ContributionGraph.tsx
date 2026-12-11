@@ -64,7 +64,7 @@ type Cell = {
 // Lays the calendar out the way GitHub does: one column per week, Sunday on
 // the top row, the most recent day in the last column. Only real days are
 // drawn; a slot with no day behind it stays empty.
-function layoutCells(days: ContributionDay[], weeks: number): Cell[] {
+export function layoutCells(days: ContributionDay[], weeks: number): Cell[] {
   if (days.length === 0) return [];
   const utc = (date: string) => Date.parse(`${date}T00:00:00Z`);
   const thresholds = quartileThresholds(days);

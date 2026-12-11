@@ -10,20 +10,17 @@ import {
   formatCount,
   type ContributionCalendar,
 } from "@/lib/github-contributions";
-import {
-  parseMetricDisplay,
-  type PublicMarketingMetricsSnapshot,
-} from "@/lib/marketing-metrics";
+import { type PublicMarketingMetricsSnapshot } from "@/lib/marketing-metrics";
 import { ContributionGraph } from "./ContributionGraph";
 import { Footer } from "./Footer";
 import {
   GRAPH_BEAT,
   METRICS_BEAT,
-  SWEEP_DURATION,
-  SWEEP_DELAY,
+  LAST_BEAT,
+  GRID_BEAT,
   ramp,
 } from "./aperture";
-import { MetricTiles, Counter } from "./MetricTiles";
+import { MetricTiles, ContributionTotal } from "./MetricTiles";
 import { ParticleMorph } from "./ParticleMorph";
 import { TopNav } from "./TopNav";
 import styles from "./CommandCenter.module.css";
@@ -110,39 +107,21 @@ function SocialPill({
 }
 
 function metricTiles(metrics: PublicMarketingMetricsSnapshot) {
-  // Every tile counts up to the number inside the published display string, so a
-  // tile can never animate to a figure the site does not publish. The exact paid
-  // subscriber count and ARR are private and are not in the payload.
-  const subscribers = parseMetricDisplay(
-    metrics.metrics.payingSubscribers.display,
-  );
-  const arr = parseMetricDisplay(metrics.metrics.arr.display);
-  const downloads = parseMetricDisplay(metrics.metrics.appDownloads.display);
-  const fiveStars = parseMetricDisplay(metrics.metrics.fiveStarRatings.display);
-
   return [
     {
-      ...subscribers,
       display: metrics.metrics.payingSubscribers.display,
-      // "5,000+" keeps its thousands separator while it counts up.
-      format: true,
       label: "paying subscribers",
     },
     {
-      ...arr,
       display: metrics.metrics.arr.display,
       label: "ARR",
     },
     {
-      ...downloads,
       display: metrics.metrics.appDownloads.display,
       label: "downloads",
     },
     {
-      // iOS plus Android, summed by the feed.
-      ...fiveStars,
       display: metrics.metrics.fiveStarRatings.display,
-      format: true,
       label: "5-star ratings",
     },
   ];
@@ -169,19 +148,12 @@ function GitHubStrip({
       aria-label={`${total} ${caption} on GitHub, ${profile}`}
       className={`${styles.github} group focus-visible:outline-offset-4`}
     >
-      <ContributionGraph calendar={calendar} variant="compact" />
-      <span className={styles.caption}>
+      <span data-grid="" className={styles.grid}>
+        <ContributionGraph calendar={calendar} variant="compact" />
+      </span>
+      <span data-caption="" className={styles.caption}>
         <span>
-          <strong>
-            <Counter
-              metric={{ display: total, value: calendar.total, format: true }}
-              travel={travel}
-              beat={GRAPH_BEAT}
-              delay={SWEEP_DELAY}
-              duration={SWEEP_DURATION}
-            />
-          </strong>{" "}
-          {caption}
+          <ContributionTotal total={calendar.total} travel={travel} /> {caption}
         </span>
         <span className={styles.profile}>
           {profile}
@@ -195,6 +167,45 @@ function GitHubStrip({
   );
 }
 
+function Actions() {
+  return (
+    <div data-actions="" className={`${styles.actions} flex items-center`}>
+      <Link
+        data-magnet=""
+        href="/work"
+        className={`${styles.work} inline-flex items-center font-medium`}
+      >
+        See work
+        <ArrowRight size={16} />
+      </Link>
+      <SocialPill
+        href={siteConfig.social.github}
+        label="GitHub"
+        icon={GitHubIcon}
+        brandClass="hover:bg-[#181717] hover:text-white hover:border-[#181717] dark:hover:bg-white dark:hover:text-neutral-950"
+      />
+      <SocialPill
+        href={siteConfig.social.linkedin}
+        label="LinkedIn"
+        icon={LinkedInIcon}
+        brandClass="hover:bg-[#0a66c2] hover:text-white hover:border-[#0a66c2]"
+      />
+      <SocialPill
+        href={siteConfig.social.twitter}
+        label="X / Twitter"
+        icon={TwitterIcon}
+        brandClass="hover:bg-black hover:text-white hover:border-black dark:hover:bg-white dark:hover:text-neutral-950"
+      />
+      <SocialPill
+        href={siteConfig.social.instagram}
+        label="Instagram"
+        icon={InstagramIcon}
+        brandClass="hover:bg-gradient-to-tr hover:from-amber-500 hover:via-pink-600 hover:to-purple-700 hover:text-white hover:border-transparent"
+      />
+    </div>
+  );
+}
+
 export function CommandCenter({
   metrics,
   contributions,
@@ -205,84 +216,139 @@ export function CommandCenter({
   const liveMetricTiles = metricTiles(metrics);
   const stage = useRef<HTMLDivElement>(null);
   const travel = useMotionValue(0);
-  const cover = useRef<HTMLDivElement>(null);
-  const traction = useRef<HTMLElement>(null);
-  const graph = useRef<HTMLDivElement>(null);
-  const ending = useRef<HTMLDivElement>(null);
-  const work = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
     const element = stage.current;
     const story = element?.parentElement;
-    const button = work.current;
-    if (!element || !story || !button) return;
+    if (!element || !story) return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const [cover, first, second, activity, signature, ending] =
+      element.querySelectorAll<HTMLElement>("[data-layer]");
+    const caption = element.querySelector<HTMLElement>("[data-caption]");
+    const actions = ending.querySelector<HTMLElement>("[data-actions]");
+    const grid = element.querySelector<HTMLElement>("[data-grid]");
+    const buttons = Array.from(
+      element.querySelectorAll<HTMLAnchorElement>("[data-magnet]"),
+    );
     let distance = 1;
-    const show = (layer: HTMLElement | null, opacity: number) => {
-      if (!layer) return;
-      layer.style.opacity = String(reduced.matches ? 1 : opacity);
-      layer.inert = !reduced.matches && opacity < 0.05;
+    let snapTimer = 0;
+    let touching = false;
+    const show = (
+      panel: HTMLElement | undefined | null,
+      opacity: number,
+      x = 0,
+      y = 0,
+      scale = 1,
+    ) => {
+      if (!panel) return;
+      const hidden = !reduced.matches && opacity === 0;
+      if (panel.inert !== hidden) panel.inert = hidden;
+      panel.style.visibility = hidden ? "hidden" : "";
+      panel.style.opacity = reduced.matches ? "1" : String(opacity);
+      panel.style.transform = reduced.matches
+        ? ""
+        : `translate3d(${x}vw,${y}svh,0) scale(${scale})`;
     };
     const update = () => {
-      const beat = Math.min(5, Math.max(0, (5 * window.scrollY) / distance));
+      const beat = Math.min(LAST_BEAT, Math.max(0, window.scrollY / distance));
       travel.set(beat);
       element.toggleAttribute("data-glass", window.scrollY > 1);
       if (window.scrollY > 0 || reduced.matches)
         element.setAttribute("data-skip", "");
-      const exit = ramp(4.36, 4.78, beat);
-      show(cover.current, 1 - ramp(0.26, 0.49, beat));
-      if (cover.current && !reduced.matches) {
-        cover.current.style.transform = `translateY(${-10 * ramp(0.09, 0.45, beat)}%)`;
-      }
-      // Switch the two panels at a single threshold. A short CSS dissolve
-      // finishes even if the user stops right on the boundary.
-      const calendarActive = !!contributions && beat >= GRAPH_BEAT;
+      const portal = ramp(0.08, 0.37, beat);
+      show(cover, 1 - portal, 0, 0, 1 + portal * 0.28);
+      const enter = ramp(0.475, 0.71, beat);
+      const swap = ramp(1.27, 1.62, beat);
+      const skyline = ramp(2.21, 2.51, beat);
+      show(first, enter * (1 - swap), -10 * (1 - enter) - swap * 16);
       show(
-        traction.current,
-        calendarActive ? 0 : ramp(0.29, 0.46, beat) * (1 - exit),
+        second,
+        ramp(1.46, 1.76, beat) *
+          (1 - (contributions ? skyline : ramp(4.12, 4.45, beat))),
+        14 * (1 - ramp(1.45, 1.88, beat)) + skyline * 9,
       );
-      show(graph.current, calendarActive ? 1 - exit : 0);
-      show(ending.current, ramp(4.42, 4.85, beat));
-      traction.current?.toggleAttribute("data-play", beat >= METRICS_BEAT);
-      graph.current?.toggleAttribute("data-play", beat >= GRAPH_BEAT);
+      first.toggleAttribute("data-play", beat >= METRICS_BEAT);
+      second.toggleAttribute("data-play", beat >= 1.51);
+      const flatten = ramp(3.08, 3.84, beat);
+      const close = ramp(4.14, 4.49, beat);
+      show(
+        activity,
+        contributions ? ramp(GRAPH_BEAT, 2.56, beat) * (1 - close) : 0,
+      );
+      show(caption, 1, 0, 9 * flatten - 3 * (1 - skyline));
+      show(grid, ramp(GRID_BEAT, 3.87, beat));
+      activity.toggleAttribute("data-play", beat >= GRID_BEAT);
+      show(signature, ramp(4.41, 4.78, beat) * (1 - ramp(5.24, 5.77, beat)));
+      const loop = ramp(5.14, 5.96, beat);
+      show(ending, ramp(4.63, 4.96, beat));
+      show(actions, 1, 0, (1 - loop) * 20);
     };
-    let cx = 0,
-      cy = 0;
     const measure = () => {
-      distance = Math.max(1, story.offsetHeight - element.offsetHeight);
-      // Offset coordinates exclude the entrance and magnetic transforms.
-      const row = button.parentElement!;
-
-      cx = row.offsetLeft + button.offsetWidth / 2;
-      cy = row.offsetTop + button.offsetHeight / 2;
+      distance = Math.max(
+        1,
+        (story.offsetHeight - element.offsetHeight) / LAST_BEAT,
+      );
       update();
     };
-    const reset = () => {
-      button.style.translate = "";
+    // A small resting zone, never a wheel/touch handler that hijacks scrolling.
+    const cancel = () => window.clearTimeout(snapTimer);
+    const scroll = () => {
+      update();
+      cancel();
+      if (reduced.matches || touching) return;
+      snapTimer = window.setTimeout(() => {
+        const top = Math.round(window.scrollY / distance) * distance;
+        const delta = Math.abs(window.scrollY - top);
+        if (delta > 1 && delta < distance * 0.135)
+          window.scrollTo({ top, behavior: "smooth" });
+      }, 175);
     };
-    const attract = (e: PointerEvent) => {
-      if (reduced.matches || e.pointerType !== "mouse" || travel.get() > 0.22)
-        return;
-      const dx = e.clientX - cx,
-        dy = e.clientY - cy;
+    const down = () => {
+      touching = true;
+      cancel();
+    };
+    const up = () => {
+      touching = false;
+      scroll();
+    };
+    const reset = () =>
+      buttons.forEach((button) => (button.style.translate = ""));
+    const attract = (event: PointerEvent) => {
+      if (reduced.matches || event.pointerType !== "mouse") return;
+      const beat = travel.get();
+      if (beat > 0.11 && beat < 4.88) return;
+      const button = buttons[beat < 1 ? 0 : 1];
+      const row = button.parentElement!;
+      const dy =
+        event.clientY -
+        (row.offsetTop +
+          button.offsetHeight / 2 +
+          (beat < 1
+            ? 0
+            : 0.2 * element.clientHeight * (1 - ramp(5.14, 5.96, beat))));
+      const dx = event.clientX - (row.offsetLeft + button.offsetWidth / 2);
       const pull = 0.26 * (1 - ramp(22, 104, Math.hypot(dx, dy)));
       button.style.translate = pull ? `${dx * pull}px ${dy * pull}px` : "";
     };
     const resize = new ResizeObserver(measure);
     resize.observe(element);
-    resize.observe(button);
     measure();
     element.setAttribute("data-ready", "");
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("pointermove", attract, { passive: true });
-    document.documentElement.addEventListener("pointerleave", reset);
-    reduced.addEventListener("change", measure);
+    const controller = new AbortController();
+    const options = { passive: true, signal: controller.signal };
+    window.addEventListener("scroll", scroll, options);
+    window.addEventListener("pointerdown", down, options);
+    window.addEventListener("pointerup", up, options);
+    window.addEventListener("pointercancel", up, options);
+    window.addEventListener("keydown", cancel, options);
+    window.addEventListener("wheel", cancel, options);
+    window.addEventListener("pointermove", attract, options);
+    document.documentElement.addEventListener("pointerleave", reset, options);
+    reduced.addEventListener("change", measure, options);
     return () => {
+      cancel();
       resize.disconnect();
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("pointermove", attract);
-      document.documentElement.removeEventListener("pointerleave", reset);
-      reduced.removeEventListener("change", measure);
+      controller.abort();
     };
   }, [travel, contributions]);
 
@@ -295,9 +361,9 @@ export function CommandCenter({
               <TopNav />
             </div>
             <div className={styles.art}>
-              <ParticleMorph travel={travel} />
+              <ParticleMorph travel={travel} calendar={contributions} />
             </div>
-            <div ref={cover} className={styles.cover}>
+            <div data-layer="" className={styles.cover}>
               <div
                 className={`${styles.identity} group flex w-fit items-center gap-3`}
               >
@@ -324,41 +390,7 @@ export function CommandCenter({
               <h1 className={styles.title}>
                 <span>I build</span> <em>AI agents.</em>
               </h1>
-              <div className={`${styles.actions} flex items-center`}>
-                <Link
-                  ref={work}
-                  href="/work"
-                  className={`${styles.work} inline-flex items-center font-medium`}
-                >
-                  See work
-                  <ArrowRight size={16} />
-                </Link>
-                <SocialPill
-                  href={siteConfig.social.github}
-                  label="GitHub"
-                  icon={GitHubIcon}
-                  brandClass="hover:bg-[#181717] hover:text-white hover:border-[#181717] dark:hover:bg-white dark:hover:text-neutral-950"
-                />
-                <SocialPill
-                  href={siteConfig.social.linkedin}
-                  label="LinkedIn"
-                  icon={LinkedInIcon}
-                  brandClass="hover:bg-[#0a66c2] hover:text-white hover:border-[#0a66c2]"
-                />
-                <SocialPill
-                  href={siteConfig.social.twitter}
-                  label="X / Twitter"
-                  icon={TwitterIcon}
-                  brandClass="hover:bg-black hover:text-white hover:border-black dark:hover:bg-white dark:hover:text-neutral-950"
-                />
-                <SocialPill
-                  href={siteConfig.social.instagram}
-                  label="Instagram"
-                  icon={InstagramIcon}
-                  brandClass="hover:bg-gradient-to-tr hover:from-amber-500 hover:via-pink-600 hover:to-purple-700 hover:text-white hover:border-transparent"
-                />
-              </div>
-
+              <Actions />
               <a
                 className={styles.down}
                 href="#activity"
@@ -367,19 +399,34 @@ export function CommandCenter({
                 <ArrowDown size={20} strokeWidth={1.5} />
               </a>
             </div>
-            <section ref={traction} className={styles.traction}>
-              <canvas aria-hidden data-still="1" />
-              <p className={styles.label}>Live traction · MyFutureSelf</p>
-              <MetricTiles metrics={liveMetricTiles} travel={travel} />
-            </section>
-            {contributions && (
-              <div ref={graph} className={styles.activity}>
-                <canvas aria-hidden data-still="3" />
+            {[1, 2].map((beat) => (
+              <section data-layer="" key={beat} className={styles.traction}>
+                <canvas aria-hidden data-still={beat} />
+                <div className={styles.pair}>
+                  <p className={styles.label}>Live traction · MyFutureSelf</p>
+                  <MetricTiles
+                    metrics={liveMetricTiles.slice((beat - 1) * 2, beat * 2)}
+                  />
+                </div>
+              </section>
+            ))}
+            <div
+              data-layer=""
+              className={styles.activity}
+              hidden={!contributions}
+            >
+              <canvas aria-hidden data-still="3" />
+              <canvas aria-hidden data-still="4" />
+              {contributions && (
                 <GitHubStrip calendar={contributions} travel={travel} />
-              </div>
-            )}
-            <div ref={ending} className={styles.ending}>
+              )}
+            </div>
+            <div data-layer="" className={styles.signature}>
               <canvas aria-hidden data-still="5" />
+            </div>
+            <div data-layer="" className={styles.ending}>
+              <canvas aria-hidden data-still="6" />
+              <Actions />
               <Footer />
             </div>
           </div>
