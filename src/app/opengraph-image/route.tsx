@@ -150,8 +150,7 @@ export async function GET() {
               letterSpacing: "-0.02em",
             }}
           >
-            <div>I build consumer AI that</div>
-            <div style={{ marginTop: 4 }}>changes behavior.</div>
+            <div>I build AI agents.</div>
           </div>
 
           <div style={{ display: "flex", marginTop: 40 }}>
