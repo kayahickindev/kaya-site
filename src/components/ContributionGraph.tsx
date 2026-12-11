@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
+import { SWEEP_DELAY, SWEEP_DURATION } from "./aperture";
+import styles from "./CommandCenter.module.css";
+import { useMemo, useRef } from "react";
 import { MotionConfig, motion, useReducedMotion } from "framer-motion";
 import {
   formatCount,
@@ -128,6 +130,7 @@ export function ContributionGraph({
   palette?: ContributionPalette;
   variant?: "full" | "compact";
 }) {
+  const tip = useRef<HTMLSpanElement>(null);
   const reducedMotion = useReducedMotion();
   const cellFills = cellFillsByPalette[palette];
   const weeks = 53;
@@ -137,29 +140,63 @@ export function ContributionGraph({
   );
 
   if (variant === "compact") {
-    // Scale the same full year to fit on phones as well as desktop.
+    // The same weeks form one desktop strip or two rows on a phone.
     return (
-      <svg
-        viewBox={`0 0 ${weeks * COMPACT_PITCH - COMPACT_GAP} ${7 * COMPACT_PITCH - COMPACT_GAP}`}
-        className="block h-auto w-full"
+      <span
         role="img"
         aria-label="GitHub contribution calendar for the last year"
+        className={styles.calendar}
+        onPointerLeave={() => {
+          if (tip.current) tip.current.hidden = true;
+        }}
+        onPointerOver={(event) => {
+          const node = event.target;
+          const tooltip = tip.current;
+          if (!(node instanceof SVGRectElement) || !tooltip) return;
+          const rect = node.getBoundingClientRect();
+          const bounds = event.currentTarget.getBoundingClientRect();
+          tooltip.textContent = node.getAttribute("data-tip");
+          tooltip.style.setProperty(
+            "--x",
+            `${rect.left + rect.width / 2 - bounds.left}px`,
+          );
+          tooltip.style.top = `${rect.top - bounds.top}px`;
+          tooltip.hidden = false;
+        }}
       >
-        {cells.map((cell) => (
-          <rect
-            key={cell.date}
-            x={cell.x * COMPACT_PITCH}
-            y={cell.y * COMPACT_PITCH}
-            width={COMPACT_CELL}
-            height={COMPACT_CELL}
-            className="transition-opacity hover:opacity-50"
-            rx={5}
-            fill={cellFills[cell.level]}
+        {[
+          [0, 26],
+          [26, weeks],
+        ].map(([start, end]) => (
+          <svg
+            key={start}
+            data-weeks={end - start}
+            viewBox={`0 0 ${(end - start) * COMPACT_PITCH - COMPACT_GAP} ${7 * COMPACT_PITCH - COMPACT_GAP}`}
+            className="block h-auto w-full"
           >
-            <title>{cellTitle(cell)}</title>
-          </rect>
+            {cells.map(
+              (cell, index) =>
+                cell.x >= start &&
+                cell.x < end && (
+                  <rect
+                    key={cell.date}
+                    data-tip={cellTitle(cell)}
+                    x={(cell.x - start) * COMPACT_PITCH}
+                    y={cell.y * COMPACT_PITCH}
+                    width={COMPACT_CELL}
+                    height={COMPACT_CELL}
+                    rx={5}
+                    style={{
+                      animationDelay: `${SWEEP_DELAY + (SWEEP_DURATION * index) / cells.length}ms`,
+                    }}
+                    fill={cellFills[cell.level]}
+                  />
+                ),
+            )}
+          </svg>
         ))}
-      </svg>
+        <span ref={tip} hidden className={styles.tooltip} />
+      </span>
     );
   }
 

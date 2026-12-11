@@ -2,18 +2,24 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { MotionValue } from "framer-motion";
+import {
+  METRICS_BEAT,
+  GRAPH_BEAT,
+  STAGGER,
+  SWEEP_DELAY,
+  SWEEP_DURATION,
+  ramp,
+} from "./aperture";
 import { NeuralCore } from "./NeuralCore";
 
 // A full-bleed opening and five morphing figures share one WebGL draw.
 // Scroll interpolates the same points from the cover into the figure stage.
-// Once there, click to advance. Neither idle tabs nor offscreen canvases run.
+// Scrubbing changes only uniforms and the current pair of vertex buffers.
 
 const TAU = Math.PI * 2;
-const HOLD = 4.6;
-const MORPH = 2.6;
 
-type Orient = "spin" | "disc" | "face";
-type Figure = { name: string; orient: Orient; data: Float32Array };
+type Orient = "spin" | "helix" | "knot" | "disc" | "face";
+type Figure = { orient: Orient; data: Float32Array };
 
 let webgl2Support: boolean | null = null;
 function hasWebGL2() {
@@ -278,111 +284,177 @@ float snoise(vec3 v){
   return 42.0*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));
 }
 
-float easeInOut(float t){
-  return t<0.5 ? 4.0*t*t*t : 1.0-pow(-2.0*t+2.0,3.0)/2.0;
+uniform float uIntro;
+uniform float uCenter;
+uniform vec4 uMetrics[4]; // center, delay and half width in CSS pixels
+uniform vec4 uWeeks[2];   // top left, cell pitch and week count
+uniform vec2 uStream;
+uniform vec2 uSweep;
+uniform float uLimit;
+out float vSoft;
+
+mat2 turn(float a) {
+  return mat2(cos(a),sin(a),-sin(a),cos(a));
 }
 
-// A tilted toroidal current. Thin braided streams share a much wider halo.
+vec2 lens(vec2 point, out float light) {
+  vec2 delta = point - uMouse;
+  float d = length(delta);
+  float bend = 1.0 - smoothstep(0., 165., d);
+  float repel = 1.0 - smoothstep(0., 82., d);
+  light = bend * smoothstep(0.,32.,d);
+  vec2 direction = delta / max(d,.01);
+  return point + direction * (36. * repel * repel - 13. * light)
+               + vec2(-direction.y,direction.x) * light * 18.;
+}
+
+void drawPoint(vec2 point, float size, vec3 color, float alpha) {
+  gl_Position = vec4(2. * point / uRes,0.,1.);
+  gl_PointSize = max(1., size * uDpr);
+  vColor = color;
+  vAlpha = alpha;
+}
+
+// The outer edge comes into focus a little later than the inner filaments.
 void opening(out vec2 point, out float size, out vec3 ink, out float alpha) {
   float angle = 6.283185 * aRand.x + uTime * (0.033 + 0.01 * aRand.y);
-  float lane = floor(aRand.z * 54.0) / 54.0;
-  float phase = angle * 3.0 + lane * 5.0 - uTime * 0.27;
-  float outer = pow(aRand.y, 4.0);
-  float ripple = sin(phase) * 0.067 + cos(2.0 * angle - 4.0 * lane + uTime * 0.17) * 0.049;
-  float radius = 0.96 + ripple + lane * 0.21 + outer * (aRand.w - 0.32) * 0.94;
-  float front = 0.5 - 0.5 * sin(angle + 0.6);
-  float phone = 1.0 - smoothstep(0.76,1.22,uRes.x/uRes.y);
-  vec2 ellipse = vec2(cos(angle),sin(angle)) * radius;
-  ellipse.y += ellipse.x * mix(0.39,0.20,phone);
-  point = ellipse * uRes * mix(vec2(0.46,0.32), vec2(0.62,0.31),phone);
-  point += uTilt * (0.25 + front + outer) * 12.0;
-  float filament = 0.5 + 0.5 * cos(phase * 2.0 + lane * 8.0);
-  size = (1.15 + aRand.w * 1.7 + 0.95 * front + 5.5 * pow(outer, 6.0)) * mix(1.0,0.78,phone);
-  ink = mix(uC1,uC2,filament * 0.8 + 0.2 * front);
-  if (aRand.w > 0.89) ink = uC3;
-  alpha = (0.38 + 0.50 * filament + 0.24 * front) * (1.0 - 0.82 * outer);
-  alpha *= 0.74 + 0.26 * sin(uTime * 1.5 + aRand.w * 80.0);
+  float lane = floor(aRand.z * 54.) / 54.;
+  float phase = angle * 3. + lane * 5. - uTime * .27;
+  float outer = pow(aRand.y, 4.);
+  float ripple = sin(phase) * .067 + cos(2. * angle - 4. * lane + uTime * .17) * .049;
+  float radius = .96 + ripple + lane * .21 + outer * (aRand.w - .32) * .94;
+  float front = .5 - .5 * sin(angle + .6);
+  float phone = 1. - smoothstep(.76,1.22,uRes.x/uRes.y);
+  float scatter = 1. - smoothstep(.04 + .38*aRand.y, 1.42 + .47*aRand.z, uIntro);
+  float roll = angle - scatter * (1.4 + .85 * aRand.w);
+  vec2 ellipse = vec2(cos(roll),sin(roll)) * radius;
+  ellipse.y += ellipse.x * mix(.39,.20,phone);
+  point = ellipse * uRes * mix(vec2(.46,.32), vec2(.62,.31),phone);
+  vec2 field = vec2(aRand.w-.5,fract(aRand.y*73.41)-.5)*1.22;
+  point = mix(point, turn(roll)*field*uRes, scatter);
+  point += uTilt * (.22 + front + outer) * 14.;
+  float filament = .5 + .5 * cos(phase * 2. + lane * 8.);
+  float pulse = pow(.5 + .5*cos(angle - uTime*.52 + .6*lane), 42.);
+  float hot = pow(filament, 6.) * (.28 + .65*front + pulse);
+  size = (1.16 + aRand.w * 1.48 + 1.07 * front + 4. * pow(outer,6.) + .82*pulse) * mix(1.,.80,phone);
+  ink = mix(uC1,uC2, .6*filament + .32*front);
+  ink = mix(ink,uC3,clamp((hot + pulse*.43)*(.37+.63*uDark),0.,1.));
+  alpha = (.35 + .37*filament + .19*front + hot*.5 + pulse*.4)*(1. - .83*outer);
+  alpha *= (1. - .48*scatter) * (.7 + .3 * aRand.w);
 }
 
-vec2 repel(vec2 point, out float push) {
-  vec2 delta = point - uMouse;
-  float dist = length(delta);
-  push = 1.0 - smoothstep(0.0,105.0,dist);
-  return point + delta / max(dist, 0.001) * push * push * 32.0;
-}
-
-void main(){
-  float path = smoothstep(0.28 + 0.095*aRand.x,0.88,uTravel);
-  vec2 start = vec2(0.0);
-  vec3 ink = vec3(0.0);
-  float opacity = 0.0;
-  float diameter = 1.0;
-  float push;
-  if (path < 1.0) {
-    opening(start,diameter,ink,opacity);
-    if (path == 0.0) {
-      vec2 point = repel(start,push);
-      gl_Position = vec4(2.0 * point / uRes, 0.0, 1.0);
-      gl_PointSize = diameter * uDpr * (1.0 + 0.7 * push);
-      vAlpha = opacity;
-      vColor = mix(ink,uC3,push);
-      return;
-    }
+// A small subset leaves the current figure, then returns as each counter resolves.
+bool stream(vec2 source) {
+  if (aRand.w > .19) return false;
+  float t;
+  vec2 dest;
+  if (uStream.x >= 0.) {
+    vec4 metric = uMetrics[gl_VertexID % 4];
+    t = (uStream.x - metric.z - aRand.x*.19) / .50;
+    // While the title is still on screen, peel off the outer arcs.
+    vec2 arc = vec2(sign(metric.x)*uRes.x*.49, (.35*aRand.z-.06)*uRes.y);
+    source = mix(arc,source,smoothstep(.47,.67,uTravel));
+    dest = metric.xy + vec2((aRand.y-.5)*metric.w*.68,(aRand.z-.5)*11.);
+  } else if (uStream.y >= 0.) {
+    int week = int(floor(aRand.x*53.));
+    vec4 grid = uWeeks[week < 26 ? 0 : 1];
+    int day = int(floor(aRand.z*7.));
+    int slot = week*7+day;
+    if (slot < int(uSweep.x) || slot > int(uSweep.y)) return false;
+    float due = float(slot-int(uSweep.x)) / max(1.,uSweep.y-uSweep.x);
+    t = (uStream.y - due - aRand.y*.038) / .25;
+    dest = grid.xy + vec2(float(week < 26 ? week : week-26)+.35714,-float(day)-.35714)*grid.z;
+  } else return false;
+  if (t <= 0. || t >= 1.) return false;
+  float arch = sin(t*3.14159);
+  vec2 path = mix(source,dest,t*t*(3.-2.*t));
+  path.x += arch * ((aRand.z-.5)*.12*uRes.x + dest.x*.22);
+  path.y += arch * (.08 + .14*aRand.y)*uRes.y;
+  float fade = 1.;
+  if (uStream.x >= 0.) {
+    // Preserve the centered section label. Leave a quiet band around
+    // the top pair of numbers as the second mobile row comes into focus.
+    float labelY = (.5-uLimit)*uRes.y;
+    float band = 1.-smoothstep(12.,60.,abs(path.y-labelY));
+    fade *= 1.-band*(1.-smoothstep(120.,160.,abs(path.x)));
+    fade *= mix(smoothstep(.33,.48,abs(path.x)/uRes.x + max(.0,-path.y/uRes.y-.08)*2.),1.,smoothstep(.43,.53,uTravel));
+    if (uMetrics[2].y < uMetrics[0].y-10. && gl_VertexID % 4 >= 2)
+      fade *= 1.-smoothstep(.25,.57,uStream.x)*(1.-smoothstep(34.,76.,abs(path.y-uMetrics[0].y+12.)));
   }
-  float delay = aRand.x * 0.4;
-  float p = clamp((uProgress - delay) / 0.6, 0.0, 1.0);
-  float e = easeInOut(p);
+  drawPoint(path,1.7+aRand.y*1.65,mix(uC2,uC3,aRand.y*.52),smoothstep(0.,.24,t)*(1.-smoothstep(.78,1.,t))*.85*fade);
+  return true;
+}
 
-  vec3 from = uMatFrom * aFrom;
-  vec3 to = uMatTo * aTo;
-  vec3 pos = mix(from, to, e);
-
-  // Mid-flight the cloud billows through a noise field, then settles.
-  float flight = sin(p * 3.14159265);
-  float t = uTime * 0.18;
-  vec3 q = pos * 1.2;
-  vec3 n = vec3(
-    snoise(q + vec3(0.0, 0.0, t)),
-    snoise(q + vec3(19.1, 7.3, t)),
-    snoise(q + vec3(-11.7, 31.9, t))
-  );
-  pos += n * (0.018 + flight * (0.32 + aRand.y * 0.25));
-
-  float focal = 3.4;
-  float persp = focal / (focal - pos.z);
-  vec2 screen = pos.xy * persp * uScale;
-
-  screen.y += uRes.y * 0.112;
-  // Wind the outer strands around the settling core.
-  float curve = sin(3.14159 * path);
-  float theta = curve * (0.71 + 1.23 * aRand.z);
-  mat2 twist = mat2(cos(theta),sin(theta),-sin(theta),cos(theta));
-  vec2 swirl = twist * (start / uRes) * uRes;
-  screen = mix(swirl,screen,pow(path,4.0));
-  screen += n.xy * (sin(path * 3.14159) * uScale * 0.16);
-  screen = repel(screen,push);
-
-  gl_Position = vec4(screen / (uRes * 0.5), 0.0, 1.0);
-
-  float depth = clamp((pos.z + 1.2) / 2.4, 0.0, 1.0);
-  // A scan band sweeps through the figure, top to bottom and back.
-  float scanY = sin(uTime * 0.5) * 1.25;
-  float scanDistance = (pos.y - scanY) * 7.0;
-  float band = exp(-scanDistance * scanDistance);
-  float size = (0.8 + aRand.y * 1.7) * persp * (0.65 + depth * 0.7);
-  size *= 1.0 + push * 1.4 + flight * 0.35 + band * 0.6;
-  gl_PointSize = max(1.0, mix(diameter,size * 1.5,path) * uDpr);
-
-  vec3 base = aRand.w > 0.86 ? uC2 : uC1;
-  if (aRand.w > 0.965) base = uC3;
-  vColor = mix(base, uC3, push * 0.8 * uDark);
-  vColor = mix(vColor, uC2, band * 0.85);
-  float twinkle = 0.65 + 0.35 * sin(uTime * 2.3 + aRand.z * 60.0);
-  float light = mix(0.18, 0.23, 1.0 - uDark) + depth * depth * mix(0.75, 0.8, 1.0 - uDark);
-  vColor = mix(ink,vColor,path);
-  vAlpha = mix(opacity,light * twinkle + push * 0.45 + band * 0.5,path);
-  vAlpha *= 1.0 + 1.5 * curve;
-  if (float(gl_VertexID) >= uFigureCount) vAlpha *= 1.0 - smoothstep(0.65,0.99,path);
+void main() {
+  vSoft = 0.;
+  float path = smoothstep(.25 + .09*aRand.x,.89,uTravel);
+  float flash = 1.-smoothstep(.0,.105,abs(uTravel-.695));
+  vec2 point = vec2(0.);
+  vec3 ink = vec3(0.);
+  float alpha = 0.;
+  float size = 1.;
+  if (path < 1.) {
+    opening(point,size,ink,alpha);
+    // Far dust and defocused foreground have different optical speeds.
+    if (aRand.w < .083) {
+      bool close = aRand.w < .0036;
+      vSoft = close ? 1. : 0.;
+      vec2 field = vec2(aRand.x-.5,aRand.z-.5)*1.13;
+      point = field*uRes + (uTilt + vec2(sin(uTime*.15 + 6.*aRand.z)*.3,uTravel*2.))*(close?46.:4.);
+      size = close ? 8.+aRand.y*19. : 1.+aRand.y*1.65;
+      alpha = (close ? .11 : .28)*(.5+.5*aRand.y);
+      ink = uC2;
+    }
+    float tighten = 1. - .14*smoothstep(0.,.5,uTravel);
+    float swirl = path * (1.8 + aRand.z*.93);
+    point = turn(swirl)*(point/uRes)*uRes*tighten;
+  }
+  if (path > 0.) {
+    float p = smoothstep(.3*aRand.x,.7+.3*aRand.x,uProgress);
+    vec3 pos = mix(uMatFrom*aFrom,uMatTo*aTo,p);
+    float flight = sin(p*3.14159);
+    float t = uTime*.18;
+    if (flight > .001) {
+      vec3 q = pos * 1.2 + vec3(0.,0.,t);
+      vec3 n = vec3(snoise(q),snoise(q+vec3(19.1,7.3,0.)), snoise(q+vec3(-11.7,31.9,0.)));
+      pos += n * flight * (.25 + aRand.y * .29);
+    }
+    pos += .011*sin(pos.yzx*5. + t*4. + aRand.xyz*3.);
+    float persp = 3.4/(3.4-pos.z);
+    vec2 screen = pos.xy*persp*uScale;
+    screen.y += uCenter;
+    if (stream(screen)) return;
+    float density = smoothstep(.6,.99,path);
+    float depth = clamp((pos.z + 1.2)/2.4,0.,1.);
+    float band = exp(-pow(abs(pos.y - sin(uTime*.5)*1.25)*7.,2.));
+    float diameter = (1.15+aRand.y*2.1)*persp*(.56+depth*.8)*(1.+flight*.3+band*.48);
+    vec3 base = mix(uC1,uC2, .16 + smoothstep(.68,1.,aRand.w) + .4*band);
+    if(aRand.w > .974) base=uC3;
+    float light = (.24+depth*depth*.88+band*.29)*(.78+.22*sin(uTime*1.9+aRand.z*60.));
+    point = mix(point,screen,path);
+    point = mix(point,vec2(0.,uCenter),(.93-.49*aRand.y)*flash);
+    // A few unbound particles catch the light beyond the collapsing core.
+    if (aRand.w < .06) {
+      point += flash * turn(aRand.z*6.283185) * vec2(aRand.x*uScale,0.);
+      size *= 1.+flash*2.;
+    }
+    size = mix(size,diameter,path);
+    ink = mix(ink,base,path);
+    alpha = mix(alpha,light,path) * (1.-.63*flash);
+    if (float(gl_VertexID)>=uFigureCount) alpha *= 1. - density;
+    vSoft *= 1.-path;
+  }
+  float feather = mix(.18,.055,smoothstep(.42,.84,uTravel));
+  alpha *= 1. - smoothstep(uLimit-feather,uLimit,.5-point.y/uRes.y)*smoothstep(.19,.375,uTravel);
+  float light;
+  point = lens(point,light);
+  // Keep the reading area clear as the ring winds inward.
+  vec2 guard = abs(point/uRes-vec2(0.,.10*smoothstep(.09,.45,uTravel)));
+  float phone = 1. - smoothstep(.72,1.18,uRes.x/uRes.y);
+  vec2 axis = mix(vec2(.28,.176),vec2(.45,.197),phone);
+  float edge = length(guard/axis);
+  alpha *= mix(1.,smoothstep(.94,1.44,edge),smoothstep(.4,.95,uIntro)*(1.-smoothstep(.445,.55,uTravel)));
+  drawPoint(point,size*(1.+.48*light),mix(ink,uC3,light*.84),alpha*(1.+light+flash));
 }
 `;
 
@@ -390,12 +462,13 @@ const FRAG = `#version 300 es
 precision mediump float;
 in vec3 vColor;
 in float vAlpha;
+in float vSoft;
 out vec4 outColor;
 void main(){
   vec2 c = gl_PointCoord - 0.5;
   float d = length(c);
   float core = 1.0 - smoothstep(0.0, 0.5, d);
-  float a = core * clamp(vAlpha, 0.0, 1.0);
+  float a = mix(core, core*core, vSoft) * clamp(vAlpha, 0.0, 1.0);
   outColor = vec4(vColor * a, a);
 }
 `;
@@ -413,21 +486,23 @@ function compile(gl: WebGL2RenderingContext, type: number, src: string) {
   return s;
 }
 
-function rotation(yaw: number, pitch: number) {
+function rotation(yaw: number, pitch: number, roll = 0) {
   const cy = Math.cos(yaw);
   const sy = Math.sin(yaw);
   const cx = Math.cos(pitch);
   const sx = Math.sin(pitch);
-  // Column-major mat3 for R = Rx(pitch) * Ry(yaw).
+  const cz = Math.cos(roll),
+    sz = Math.sin(roll);
+  // Column-major mat3 for R = Rz(roll) * Rx(pitch) * Ry(yaw).
   return new Float32Array([
-    cy,
-    sx * sy,
+    cz * cy - sz * sx * sy,
+    sz * cy + cz * sx * sy,
     -cx * sy,
-    0,
-    cx,
+    -sz * cx,
+    cz * cx,
     sx,
-    sy,
-    -sx * cy,
+    cz * sy + sz * sx * cy,
+    sz * sy - cz * sx * cy,
     cx * cy,
   ]);
 }
@@ -435,8 +510,6 @@ function rotation(yaw: number, pitch: number) {
 export function ParticleMorph({ travel }: { travel: MotionValue<number> }) {
   const supported = useSyncExternalStore(noopSubscribe, hasWebGL2, () => true);
   const glRef = useRef<HTMLCanvasElement>(null);
-
-  const captionRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     if (!supported) return;
@@ -473,11 +546,11 @@ export function ParticleMorph({ travel }: { travel: MotionValue<number> }) {
         .trim() || "system-ui, sans-serif";
 
     const figures: Figure[] = [
-      { name: "sphere", orient: "spin", data: sphere(N, rand) },
-      { name: "spiral galaxy", orient: "disc", data: galaxy(N, rand) },
-      { name: "double helix", orient: "spin", data: helix(N, rand) },
-      { name: "torus knot (2,3)", orient: "spin", data: torusKnot(N, rand) },
-      { name: "kh monogram", orient: "face", data: monogram(N, rand, family) },
+      { orient: "spin", data: sphere(N, rand) },
+      { orient: "disc", data: galaxy(N, rand) },
+      { orient: "helix", data: helix(N, rand) },
+      { orient: "knot", data: torusKnot(N, rand) },
+      { orient: "face", data: monogram(N, rand, family) },
     ];
 
     for (const f of figures) shuffled(f.data, rand);
@@ -513,6 +586,13 @@ export function ParticleMorph({ travel }: { travel: MotionValue<number> }) {
 
     const u = (name: string) => gl.getUniformLocation(prog, name);
     const U = {
+      intro: u("uIntro"),
+      center: u("uCenter"),
+      stream: u("uStream"),
+      metrics: u("uMetrics[0]"),
+      weeks: u("uWeeks[0]"),
+      sweep: u("uSweep"),
+      limit: u("uLimit"),
       figureCount: u("uFigureCount"),
       travel: u("uTravel"),
       tilt: u("uTilt"),
@@ -542,11 +622,6 @@ export function ParticleMorph({ travel }: { travel: MotionValue<number> }) {
     let visible = true;
     let last = performance.now();
     let time = 0;
-    let from = 0;
-    let to = from;
-    let phaseStart = 0;
-    let morphing = false;
-    let yaw = 0.6;
     // Adaptive quality: a device that can't hold ~50fps draws fewer particles.
     // Every figure is shuffled, so a prefix is an even thinning.
     let drawCount = N;
@@ -559,11 +634,60 @@ export function ParticleMorph({ travel }: { travel: MotionValue<number> }) {
     let px = 0;
     let py = 0;
 
-    const setCaption = () => {
-      if (!captionRef.current) return;
-      const f = figures[morphing ? to : from];
-      const idx = String((morphing ? to : from) + 1).padStart(2, "0");
-      captionRef.current.textContent = `fig. ${idx} / ${f.name}`;
+    let pair = -1;
+    const started = performance.now();
+    let introDone = window.scrollY > 0;
+    let metricsStart = -1;
+    let graphStart = -1;
+    const stage = canvas.closest<HTMLElement>("[data-story]");
+    if (!stage) return;
+    const numbers = stage.querySelectorAll<HTMLElement>("[data-metric]");
+    const grids = stage.querySelectorAll<SVGSVGElement>("[data-weeks]");
+    const stills = stage.querySelectorAll<HTMLCanvasElement>("[data-still]");
+    let dataLimit = 0.57;
+    let gridLimit = 0.57;
+
+    // Only read layout on resize. The pinned targets are stationary, even
+    // while the glyphs inside them resolve and count up.
+    const measureTargets = (rect: DOMRect) => {
+      const metrics = new Float32Array(16);
+      numbers.forEach((number, index) => {
+        const box = number.getBoundingClientRect();
+        metrics.set(
+          [
+            box.left - rect.left + (box.width - width) / 2,
+            (height - box.height) / 2 + rect.top - box.top,
+            (STAGGER * index) / 1000,
+            box.width * 0.5,
+          ],
+          index * 4,
+        );
+        if (!index) dataLimit = (box.top - rect.top) / height - 0.07;
+      });
+      gl.uniform4fv(U.metrics, metrics);
+      const weeks = new Float32Array(8);
+      grids.forEach((grid, index) => {
+        const box = grid.getBoundingClientRect();
+        const count = Number(grid.dataset.weeks);
+        weeks.set(
+          [
+            box.left - rect.left - width / 2,
+            height / 2 + rect.top - box.top,
+            box.width / (count - 4 / 14),
+            count,
+          ],
+          index * 4,
+        );
+        if (!index) gridLimit = (box.top - rect.top) / height - 0.012;
+      });
+      gl.uniform4fv(U.weeks, weeks);
+      const slot = (cell?: SVGRectElement | null) =>
+        cell ? (cell.x.baseVal.value * 7 + cell.y.baseVal.value) / 14 : 0;
+      gl.uniform2f(
+        U.sweep,
+        slot(grids[0]?.querySelector("rect")),
+        182 + slot(grids[1]?.querySelector<SVGRectElement>("rect:last-child")),
+      );
     };
 
     const resize = () => {
@@ -578,84 +702,101 @@ export function ParticleMorph({ travel }: { travel: MotionValue<number> }) {
       canvas.width = Math.max(1, Math.round(width * dpr));
       canvas.height = Math.max(1, Math.round(height * dpr));
       gl.viewport(0, 0, canvas.width, canvas.height);
+      measureTargets(rect);
       if (!running) render();
     };
-
+    let pointerX = 1e5,
+      pointerY = 1e5;
     const onPointer = (e: PointerEvent) => {
-      const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      tx = (x / rect.width - 0.5) * 2;
-      ty = (y / rect.height - 0.5) * 2;
-      const inside =
-        x >= -40 && y >= -40 && x <= rect.width + 40 && y <= rect.height + 40;
-      mx = inside ? x - rect.width / 2 : 1e5;
-      my = inside ? rect.height / 2 - y : 1e5;
+      if (e.pointerType !== "mouse" || reduceMotion.matches) return;
+      tx = (e.clientX / width) * 2 - 1;
+      ty = 1 - (e.clientY / height) * 2;
+      pointerX = e.clientX - width / 2;
+      pointerY = height / 2 - e.clientY;
+      if (mx === 1e5) {
+        mx = pointerX;
+        my = pointerY;
+      }
     };
     const onLeave = () => {
-      tx = 0;
-      ty = 0;
-      mx = 1e5;
-      my = 1e5;
-    };
-    const advance = () => {
-      if (reduceMotion.matches || travel.get() < 0.75) return;
-      if (morphing) return;
-      to = (from + 1) % figures.length;
-      morphing = true;
-      phaseStart = time;
-      bindPair(from, to);
-      setCaption();
+      tx = ty = 0;
+      pointerX = pointerY = mx = my = 1e5;
     };
 
-    function render() {
+    function draw(beat: number, now: number) {
       if (!gl || width === 0) return;
       const dark = document.documentElement.classList.contains("dark");
-      const position = travel.get();
-      const phase = reduceMotion.matches ? Number(position > 0.55) : position;
-      if (phase < 0.75 && !morphing) phaseStart = time;
-      let progress = 0;
-      if (morphing) {
-        progress = Math.min(1, (time - phaseStart) / MORPH);
-        if (progress >= 1) {
-          from = to;
-          morphing = false;
-          phaseStart = time;
-          progress = 0;
-          bindPair(from, from);
-          setCaption();
-        }
-      } else if (!reduceMotion.matches && time - phaseStart > HOLD) {
-        advance();
+      const reduced = reduceMotion.matches;
+      const from = Math.max(0, Math.min(3, Math.floor(beat) - 1));
+      const to = from + 1;
+      if (pair !== from) {
+        bindPair(from, to);
+        pair = from;
       }
-
+      const progress = ramp(0.14, 0.86, beat - from - 1);
+      const end = ramp(4.31, 4.99, beat);
+      const phone = width < 736 && height > 520;
+      const graph = ramp(2.18, 2.83, beat);
+      const center = (phone ? 0.355 : 0.345) - graph * 0.008 + end * 0.137;
+      const limit = grids.length
+        ? dataLimit + (gridLimit - dataLimit) * ramp(2.3, 2.57, beat)
+        : dataLimit;
+      const scale =
+        Math.min(
+          width * 0.33,
+          height * (phone ? 0.164 : 0.185),
+          height * Math.max(0.1, limit - center - 0.023) * 0.95,
+        ) *
+        (1 - graph * 0.13);
       const orient = (o: Orient) => {
-        if (o === "face") return rotation(px * 0.35, py * 0.25);
-        // The galaxy lies in its own plane: spin it about its axis, then
-        // lean it toward the viewer so the arms read.
+        if (o === "face") return rotation(px * 0.14, -py * 0.14);
         if (o === "disc")
-          return rotation(-time * 0.22 + px * 0.4, -1.05 + py * 0.3);
-        return rotation(yaw + px * 0.6, -0.28 + py * 0.32);
+          return rotation(-time * 0.22 + px * 0.4, -0.89 - py * 0.21);
+        if (o === "helix")
+          return rotation(
+            0.6 + time * 0.18 + px * 0.37,
+            -0.12 - py * 0.15,
+            phone ? -0.36 : -0.91,
+          );
+        if (o === "knot")
+          return rotation(
+            Math.sin(time * 0.23) * 0.53 + px * 0.28,
+            -0.32 - py * 0.24,
+          );
+        return rotation(0.6 + time * 0.14 + px * 0.52, -0.24 - py * 0.23);
       };
-
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      if (dark) gl.blendFunc(gl.ONE, gl.ONE);
-      else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-
-      const figureCount = small ? 14000 : 26000;
+      gl.blendFunc(gl.ONE, dark ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA);
+      const figureCount = small ? 12000 : 24000;
       gl.uniform1f(U.figureCount, figureCount);
-      gl.uniform1f(U.travel, phase);
+      gl.uniform1f(U.intro, reduced || introDone ? 2 : (now - started) / 1000);
+      gl.uniform1f(U.travel, beat);
+      gl.uniform1f(U.center, height * (0.5 - center));
+      gl.uniform1f(U.limit, limit + end * 0.32);
+      const metricAge = now - metricsStart;
+      const sweepAge = now - graphStart - SWEEP_DELAY;
+      const metrics =
+        !reduced && metricsStart >= 0 && beat < 2.38 && metricAge < 1100;
+      const sweep =
+        !reduced &&
+        graphStart >= 0 &&
+        beat < 4.48 &&
+        sweepAge < SWEEP_DURATION + 140;
+      gl.uniform2f(
+        U.stream,
+        metrics ? metricAge / 1000 : -1,
+        sweep ? sweepAge / SWEEP_DURATION + 0.25 : -1,
+      );
       gl.uniform2f(U.tilt, px, py);
-      gl.uniform1f(U.progress, morphing ? progress : 0);
+      gl.uniform1f(U.progress, progress);
       gl.uniform1f(U.time, time);
       gl.uniformMatrix3fv(U.matFrom, false, orient(figures[from].orient));
-      gl.uniformMatrix3fv(
-        U.matTo,
-        false,
-        orient(figures[morphing ? to : from].orient),
+      gl.uniformMatrix3fv(U.matTo, false, orient(figures[to].orient));
+      gl.uniform1f(
+        U.scale,
+        scale + (Math.min(width * 0.4, height * 0.342) - scale) * end,
       );
-      gl.uniform1f(U.scale, Math.min(width * 0.34, height * 0.244));
       gl.uniform2f(U.res, width, height);
       gl.uniform2f(U.mouse, mx, my);
       gl.uniform1f(U.dpr, dpr);
@@ -672,8 +813,23 @@ export function ParticleMorph({ travel }: { travel: MotionValue<number> }) {
       gl.drawArrays(
         gl.POINTS,
         0,
-        phase >= 0.99 ? Math.min(drawCount, figureCount) : drawCount,
+        beat >= 0.99 ? Math.min(drawCount, figureCount) : drawCount,
       );
+    }
+
+    function render() {
+      const now = performance.now();
+      if (reduceMotion.matches && canvas) {
+        // Capture static compositions once per resize or theme change, reusing
+        // the same context. Leave the opening ring on the visible GL surface.
+        for (const still of stills) {
+          draw(Number(still.dataset.still), now);
+          still.width = canvas.width;
+          still.height = canvas.height;
+          still.getContext("2d")?.drawImage(canvas, 0, 0);
+        }
+        draw(0, now);
+      } else draw(travel.get(), now);
     }
 
     const frame = (now: number) => {
@@ -695,7 +851,8 @@ export function ParticleMorph({ travel }: { travel: MotionValue<number> }) {
         }
       }
       time += dt;
-      yaw += dt * 0.14;
+      mx += (pointerX - mx) * 0.22;
+      my += (pointerY - my) * 0.22;
       px += (tx - px) * 0.05;
       py += (ty - py) * 0.05;
       render();
@@ -723,10 +880,13 @@ export function ParticleMorph({ travel }: { travel: MotionValue<number> }) {
     io.observe(canvas);
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
+    for (const target of [...numbers, ...grids]) ro.observe(target);
     const onVisibility = () => (document.hidden ? stop() : start());
     const onMotion = () => {
       if (reduceMotion.matches) {
         stop();
+        onLeave();
+        px = py = time = 0;
         render();
       } else start();
     };
@@ -742,24 +902,16 @@ export function ParticleMorph({ travel }: { travel: MotionValue<number> }) {
     reduceMotion.addEventListener("change", onMotion);
     window.addEventListener("pointermove", onPointer, { passive: true });
     document.documentElement.addEventListener("pointerleave", onLeave);
-    canvas.addEventListener("click", advance);
-
-    let onCover = travel.get() <= 0.55;
-    const onTravel = (position: number) => {
-      if (captionRef.current) {
-        captionRef.current.style.opacity = String(
-          Math.min(1, Math.max(0, (position - 0.74) * 4)),
-        );
-      }
-      const nextCover = position <= 0.55;
-      if (reduceMotion.matches && visible && nextCover !== onCover) render();
-      onCover = nextCover;
+    const onTravel = (beat: number) => {
+      if (beat > 0) introDone = true;
+      const now = performance.now();
+      if (beat < METRICS_BEAT) metricsStart = -1;
+      else if (metricsStart < 0) metricsStart = now;
+      if (beat < GRAPH_BEAT) graphStart = -1;
+      else if (grids.length && graphStart < 0) graphStart = now;
     };
     const unsubscribe = travel.on("change", onTravel);
     onTravel(travel.get());
-    bindPair(from, from);
-    setCaption();
-    time = 1;
     resize();
     start();
 
@@ -773,7 +925,7 @@ export function ParticleMorph({ travel }: { travel: MotionValue<number> }) {
       reduceMotion.removeEventListener("change", onMotion);
       window.removeEventListener("pointermove", onPointer);
       document.documentElement.removeEventListener("pointerleave", onLeave);
-      canvas.removeEventListener("click", advance);
+
       for (const b of buffers) gl.deleteBuffer(b);
       gl.deleteBuffer(randBuf);
       gl.deleteVertexArray(vao);
@@ -786,17 +938,10 @@ export function ParticleMorph({ travel }: { travel: MotionValue<number> }) {
   if (!supported) return <NeuralCore className="opacity-20" />;
 
   return (
-    <>
-      <canvas
-        ref={glRef}
-        aria-hidden
-        className="absolute inset-0 block h-full w-full"
-      />
-      <span
-        ref={captionRef}
-        aria-hidden
-        className="pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.18em]"
-      />
-    </>
+    <canvas
+      ref={glRef}
+      aria-hidden
+      className="absolute inset-0 block h-full w-full"
+    />
   );
 }

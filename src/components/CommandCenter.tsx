@@ -3,12 +3,7 @@
 import { useEffect, useRef, type ComponentType } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  MotionConfig,
-  motion,
-  useMotionValue,
-  useTransform,
-} from "framer-motion";
+import { MotionConfig, type MotionValue, useMotionValue } from "framer-motion";
 import { ArrowDown, ArrowRight, ArrowUpRight } from "lucide-react";
 import { siteConfig } from "@/data/content";
 import {
@@ -21,7 +16,14 @@ import {
 } from "@/lib/marketing-metrics";
 import { ContributionGraph } from "./ContributionGraph";
 import { Footer } from "./Footer";
-import { MetricTiles } from "./MetricTiles";
+import {
+  GRAPH_BEAT,
+  METRICS_BEAT,
+  SWEEP_DURATION,
+  SWEEP_DELAY,
+  ramp,
+} from "./aperture";
+import { MetricTiles, Counter } from "./MetricTiles";
 import { ParticleMorph } from "./ParticleMorph";
 import { TopNav } from "./TopNav";
 import styles from "./CommandCenter.module.css";
@@ -148,7 +150,13 @@ function metricTiles(metrics: PublicMarketingMetricsSnapshot) {
 
 // Contributions for the last year, straight from GitHub's calendar. The whole
 // strip links to the profile; with no calendar it renders nothing.
-function GitHubStrip({ calendar }: { calendar: ContributionCalendar }) {
+function GitHubStrip({
+  calendar,
+  travel,
+}: {
+  calendar: ContributionCalendar;
+  travel: MotionValue<number>;
+}) {
   const profile = `github.com/${calendar.username}`;
   const total = formatCount(calendar.total);
   const caption = "contributions in the last year";
@@ -161,9 +169,19 @@ function GitHubStrip({ calendar }: { calendar: ContributionCalendar }) {
       aria-label={`${total} ${caption} on GitHub, ${profile}`}
       className={`${styles.github} group focus-visible:outline-offset-4`}
     >
+      <ContributionGraph calendar={calendar} variant="compact" />
       <span className={styles.caption}>
         <span>
-          <strong>{total}</strong> {caption}
+          <strong>
+            <Counter
+              metric={{ display: total, value: calendar.total, format: true }}
+              travel={travel}
+              beat={GRAPH_BEAT}
+              delay={SWEEP_DELAY}
+              duration={SWEEP_DURATION}
+            />
+          </strong>{" "}
+          {caption}
         </span>
         <span className={styles.profile}>
           {profile}
@@ -173,7 +191,6 @@ function GitHubStrip({ calendar }: { calendar: ContributionCalendar }) {
           />
         </span>
       </span>
-      <ContributionGraph calendar={calendar} variant="compact" />
     </a>
   );
 }
@@ -187,53 +204,100 @@ export function CommandCenter({
 }) {
   const liveMetricTiles = metricTiles(metrics);
   const stage = useRef<HTMLDivElement>(null);
-  // The sticky stage occupies one of two viewport heights. Read its height
-  // only on resize. Both the GPU and the cover use this same progress value.
   const travel = useMotionValue(0);
-  const opacity = useTransform(travel, [0.085, 0.37], [1, 0]);
-  const y = useTransform(travel, [0, 0.42], ["0%", "-7%"]);
   const cover = useRef<HTMLDivElement>(null);
+  const traction = useRef<HTMLElement>(null);
+  const graph = useRef<HTMLDivElement>(null);
+  const ending = useRef<HTMLDivElement>(null);
+  const work = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
     const element = stage.current;
-    if (!element) return;
-    let distance = element.clientHeight;
-    const update = () => {
-      const progress = Math.min(1, Math.max(0, window.scrollY / distance));
-      travel.set(progress);
-      if (cover.current && cover.current.inert !== progress >= 0.37) {
-        cover.current.inert = progress >= 0.37;
-      }
+    const story = element?.parentElement;
+    const button = work.current;
+    if (!element || !story || !button) return;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let distance = 1;
+    const show = (layer: HTMLElement | null, opacity: number) => {
+      if (!layer) return;
+      layer.style.opacity = String(reduced.matches ? 1 : opacity);
+      layer.inert = !reduced.matches && opacity < 0.05;
     };
-    const resize = new ResizeObserver(() => {
-      distance = element.clientHeight;
+    const update = () => {
+      const beat = Math.min(5, Math.max(0, (5 * window.scrollY) / distance));
+      travel.set(beat);
+      element.toggleAttribute("data-glass", window.scrollY > 1);
+      if (window.scrollY > 0 || reduced.matches)
+        element.setAttribute("data-skip", "");
+      const exit = ramp(4.36, 4.78, beat);
+      show(cover.current, 1 - ramp(0.26, 0.49, beat));
+      if (cover.current && !reduced.matches) {
+        cover.current.style.transform = `translateY(${-10 * ramp(0.09, 0.45, beat)}%)`;
+      }
+      // Switch the two panels at a single threshold. A short CSS dissolve
+      // finishes even if the user stops right on the boundary.
+      const calendarActive = !!contributions && beat >= GRAPH_BEAT;
+      show(
+        traction.current,
+        calendarActive ? 0 : ramp(0.29, 0.46, beat) * (1 - exit),
+      );
+      show(graph.current, calendarActive ? 1 - exit : 0);
+      show(ending.current, ramp(4.42, 4.85, beat));
+      traction.current?.toggleAttribute("data-play", beat >= METRICS_BEAT);
+      graph.current?.toggleAttribute("data-play", beat >= GRAPH_BEAT);
+    };
+    let cx = 0,
+      cy = 0;
+    const measure = () => {
+      distance = Math.max(1, story.offsetHeight - element.offsetHeight);
+      // Offset coordinates exclude the entrance and magnetic transforms.
+      const row = button.parentElement!;
+
+      cx = row.offsetLeft + button.offsetWidth / 2;
+      cy = row.offsetTop + button.offsetHeight / 2;
       update();
-    });
+    };
+    const reset = () => {
+      button.style.translate = "";
+    };
+    const attract = (e: PointerEvent) => {
+      if (reduced.matches || e.pointerType !== "mouse" || travel.get() > 0.22)
+        return;
+      const dx = e.clientX - cx,
+        dy = e.clientY - cy;
+      const pull = 0.26 * (1 - ramp(22, 104, Math.hypot(dx, dy)));
+      button.style.translate = pull ? `${dx * pull}px ${dy * pull}px` : "";
+    };
+    const resize = new ResizeObserver(measure);
     resize.observe(element);
-    update();
+    resize.observe(button);
+    measure();
+    element.setAttribute("data-ready", "");
     window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("pointermove", attract, { passive: true });
+    document.documentElement.addEventListener("pointerleave", reset);
+    reduced.addEventListener("change", measure);
     return () => {
       resize.disconnect();
       window.removeEventListener("scroll", update);
+      window.removeEventListener("pointermove", attract);
+      document.documentElement.removeEventListener("pointerleave", reset);
+      reduced.removeEventListener("change", measure);
     };
-  }, [travel]);
+  }, [travel, contributions]);
 
   return (
     <MotionConfig reducedMotion="user">
       <main className={styles.page}>
-        <div className={styles.navigation}>
-          <TopNav />
-        </div>
         <div className={styles.story}>
-          <div ref={stage} className={styles.stage}>
+          <div ref={stage} className={styles.stage} data-story="">
+            <div className={styles.navigation}>
+              <TopNav />
+            </div>
             <div className={styles.art}>
               <ParticleMorph travel={travel} />
             </div>
-            <motion.div
-              ref={cover}
-              style={{ opacity, y }}
-              className={styles.cover}
-            >
+            <div ref={cover} className={styles.cover}>
               <div
                 className={`${styles.identity} group flex w-fit items-center gap-3`}
               >
@@ -262,8 +326,9 @@ export function CommandCenter({
               </h1>
               <div className={`${styles.actions} flex items-center`}>
                 <Link
+                  ref={work}
                   href="/work"
-                  className={`${styles.work} inline-flex items-center font-medium transition motion-safe:hover:-translate-y-0.5`}
+                  className={`${styles.work} inline-flex items-center font-medium`}
                 >
                   See work
                   <ArrowRight size={16} />
@@ -301,17 +366,24 @@ export function CommandCenter({
               >
                 <ArrowDown size={20} strokeWidth={1.5} />
               </a>
-            </motion.div>
+            </div>
+            <section ref={traction} className={styles.traction}>
+              <canvas aria-hidden data-still="1" />
+              <p className={styles.label}>Live traction · MyFutureSelf</p>
+              <MetricTiles metrics={liveMetricTiles} travel={travel} />
+            </section>
+            {contributions && (
+              <div ref={graph} className={styles.activity}>
+                <canvas aria-hidden data-still="3" />
+                <GitHubStrip calendar={contributions} travel={travel} />
+              </div>
+            )}
+            <div ref={ending} className={styles.ending}>
+              <canvas aria-hidden data-still="5" />
+              <Footer />
+            </div>
           </div>
           <div id="activity" className={styles.anchor} />
-        </div>
-        <div className={styles.content}>
-          <section className={styles.traction}>
-            <p className={styles.label}>Live traction · MyFutureSelf</p>
-            <MetricTiles metrics={liveMetricTiles} />
-          </section>
-          {contributions ? <GitHubStrip calendar={contributions} /> : null}
-          <Footer />
         </div>
       </main>
     </MotionConfig>
