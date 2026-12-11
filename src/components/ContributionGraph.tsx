@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
+import styles from "./CommandCenter.module.css";
+import { useMemo, useRef } from "react";
 import { MotionConfig, motion, useReducedMotion } from "framer-motion";
 import {
   formatCount,
@@ -62,7 +63,7 @@ type Cell = {
 // Lays the calendar out the way GitHub does: one column per week, Sunday on
 // the top row, the most recent day in the last column. Only real days are
 // drawn; a slot with no day behind it stays empty.
-function layoutCells(days: ContributionDay[], weeks: number): Cell[] {
+export function layoutCells(days: ContributionDay[], weeks: number): Cell[] {
   if (days.length === 0) return [];
   const utc = (date: string) => Date.parse(`${date}T00:00:00Z`);
   const thresholds = quartileThresholds(days);
@@ -86,7 +87,7 @@ function layoutCells(days: ContributionDay[], weeks: number): Cell[] {
   return cells;
 }
 
-function cellTitle(cell: Cell) {
+export function cellTitle(cell: Cell) {
   return cell.count === 0
     ? `No contributions on ${formatDay(cell.date)}`
     : `${formatCount(cell.count)} contribution${cell.count === 1 ? "" : "s"} on ${formatDay(cell.date)}`;
@@ -119,48 +120,6 @@ const COMPACT_CELL = 10;
 const COMPACT_GAP = 4;
 const COMPACT_PITCH = COMPACT_CELL + COMPACT_GAP;
 
-// A static heatmap that fills its container's width. The home page uses it at
-// two lengths: the full year on wider screens, the last six months on phones so
-// the cells stay legible.
-function CompactHeatmap({
-  days,
-  weeks,
-  fills,
-  className,
-}: {
-  days: ContributionDay[];
-  weeks: number;
-  fills: string[];
-  className: string;
-}) {
-  const cells = useMemo(() => layoutCells(days, weeks), [days, weeks]);
-  const width = weeks * COMPACT_PITCH - COMPACT_GAP;
-  const height = 7 * COMPACT_PITCH - COMPACT_GAP;
-
-  return (
-    <svg
-      viewBox={`0 0 ${width} ${height}`}
-      className={className}
-      role="img"
-      aria-label={`GitHub contribution calendar for the last ${weeks === 26 ? "six months" : "year"}`}
-    >
-      {cells.map((cell) => (
-        <rect
-          key={cell.date}
-          x={cell.x * COMPACT_PITCH}
-          y={cell.y * COMPACT_PITCH}
-          width={COMPACT_CELL}
-          height={COMPACT_CELL}
-          rx={2}
-          fill={fills[cell.level]}
-        >
-          <title>{cellTitle(cell)}</title>
-        </rect>
-      ))}
-    </svg>
-  );
-}
-
 export function ContributionGraph({
   calendar,
   palette = "amber",
@@ -170,6 +129,7 @@ export function ContributionGraph({
   palette?: ContributionPalette;
   variant?: "full" | "compact";
 }) {
+  const tip = useRef<HTMLSpanElement>(null);
   const reducedMotion = useReducedMotion();
   const cellFills = cellFillsByPalette[palette];
   const weeks = 53;
@@ -179,21 +139,60 @@ export function ContributionGraph({
   );
 
   if (variant === "compact") {
+    // The same weeks form one desktop strip or two rows on a phone.
     return (
-      <>
-        <CompactHeatmap
-          days={calendar.days}
-          weeks={weeks}
-          fills={cellFills}
-          className="hidden h-auto w-full sm:block"
-        />
-        <CompactHeatmap
-          days={calendar.days}
-          weeks={26}
-          fills={cellFills}
-          className="block h-auto w-full sm:hidden"
-        />
-      </>
+      <span
+        role="img"
+        aria-label="GitHub contribution calendar for the last year"
+        className={styles.calendar}
+        onPointerLeave={() => {
+          if (tip.current) tip.current.hidden = true;
+        }}
+        onPointerOver={(event) => {
+          const node = event.target;
+          const tooltip = tip.current;
+          if (!(node instanceof SVGRectElement) || !tooltip) return;
+          const rect = node.getBoundingClientRect();
+          const bounds = event.currentTarget.getBoundingClientRect();
+          tooltip.textContent = node.getAttribute("data-tip");
+          tooltip.style.setProperty(
+            "--x",
+            `${rect.left + rect.width / 2 - bounds.left}px`,
+          );
+          tooltip.style.top = `${rect.top - bounds.top}px`;
+          tooltip.hidden = false;
+        }}
+      >
+        {[
+          [0, 26],
+          [26, weeks],
+        ].map(([start, end]) => (
+          <svg
+            key={start}
+            data-weeks={end - start}
+            viewBox={`0 0 ${(end - start) * COMPACT_PITCH - COMPACT_GAP} ${7 * COMPACT_PITCH - COMPACT_GAP}`}
+            className="block h-auto w-full"
+          >
+            {cells.map(
+              (cell) =>
+                cell.x >= start &&
+                cell.x < end && (
+                  <rect
+                    key={cell.date}
+                    data-tip={cellTitle(cell)}
+                    x={(cell.x - start) * COMPACT_PITCH}
+                    y={cell.y * COMPACT_PITCH}
+                    width={COMPACT_CELL}
+                    height={COMPACT_CELL}
+                    rx={5}
+                    fill={cellFills[cell.level]}
+                  />
+                ),
+            )}
+          </svg>
+        ))}
+        <span ref={tip} hidden className={styles.tooltip} />
+      </span>
     );
   }
 

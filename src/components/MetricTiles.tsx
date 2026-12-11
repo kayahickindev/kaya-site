@@ -1,104 +1,110 @@
 "use client";
 
-import { motion, type Variants } from "framer-motion";
-import { useCountUp } from "@/lib/hooks";
-import { Sparkline } from "./Sparkline";
+import { useEffect, useRef, type CSSProperties } from "react";
+import type { MotionValue } from "framer-motion";
+import { formatCount } from "@/lib/github-contributions";
+import { LANDING, STAGGER } from "./aperture";
+import styles from "./CommandCenter.module.css";
 
-type Metric = {
-  value: number;
-  prefix?: string;
-  suffix?: string;
-  format?: boolean;
-  decimals?: number;
-  display?: string;
-  label: string;
-  sparkline?: number[];
-  accent?: string;
-};
-
-const ease = [0.21, 0.47, 0.32, 0.98] as [number, number, number, number];
-
-const tileVariants: Variants = {
-  hidden: { opacity: 0, y: 10 },
-  show: (i: number) => ({
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.42, ease, delay: 0.35 + i * 0.06 },
-  }),
-};
-
-type TileAccent = "neutral" | "amber" | "emerald" | "cyan" | "violet";
-
-const valueColorByAccent: Record<TileAccent, string> = {
-  neutral: "text-neutral-950 dark:text-white",
-  amber: "text-amber-800 dark:text-amber-200",
-  emerald: "text-emerald-700 dark:text-emerald-200",
-  cyan: "text-cyan-700 dark:text-cyan-200",
-  violet: "text-violet-700 dark:text-violet-200",
-};
-
-function MetricTile({
-  metric,
-  index,
-  accent,
+// Use the reported total even when the feed's visible days cover a partial week.
+// If scrolling pauses mid-flight, always resolve to the published figure.
+export function ContributionTotal({
+  total,
+  travel,
 }: {
-  metric: Metric;
-  index: number;
-  accent: TileAccent;
+  total: number;
+  travel: MotionValue<number>;
 }) {
-  const { count, ref } = useCountUp(metric.value, 1600, metric.format ?? false, metric.decimals ?? 0);
-  const display = metric.display ?? `${metric.prefix ?? ""}${count}${metric.suffix ?? ""}`;
-
+  const number = useRef<HTMLSpanElement>(null);
+  const display = formatCount(total);
+  useEffect(() => {
+    const element = number.current;
+    if (!element) return;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let frame = 0;
+    let start = 0;
+    const tick = (now: number) => {
+      const time = Math.min(1, Math.max(0, (now - start) / 1400));
+      const amount = 1 - (1 - time) ** 3;
+      element.textContent = formatCount(total * amount);
+      if (amount < 1) frame = requestAnimationFrame(tick);
+    };
+    const update = () => {
+      if (reduced.matches || travel.get() < LANDING) {
+        if (start) {
+          cancelAnimationFrame(frame);
+          element.textContent = display;
+          start = 0;
+        }
+      } else if (!start) {
+        start = performance.now();
+        tick(start);
+      }
+    };
+    const off = travel.on("change", update);
+    reduced.addEventListener("change", update);
+    update();
+    return () => {
+      off();
+      cancelAnimationFrame(frame);
+      reduced.removeEventListener("change", update);
+    };
+  }, [display, total, travel]);
   return (
-    <motion.div
-      custom={index}
-      initial="hidden"
-      animate="show"
-      variants={tileVariants}
-      className="rounded-md border border-black/10 bg-white/55 px-3 py-2.5 backdrop-blur transition hover:-translate-y-0.5 hover:border-amber-400/40 hover:bg-white/70 dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-amber-300/40 dark:hover:bg-white/[0.07]"
-    >
-      <div className="flex items-start justify-between gap-2">
-        <span
-          ref={ref}
-          className={`block text-lg font-semibold tabular-nums xl:text-xl ${valueColorByAccent[accent]}`}
-        >
-          {display}
-        </span>
-        {metric.sparkline && metric.accent ? (
-          <Sparkline
-            points={metric.sparkline}
-            accent={metric.accent}
-            width={56}
-            height={18}
-            strokeWidth={1.25}
-          />
-        ) : null}
-      </div>
-      <div className="mt-0.5 text-[11px] uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
-        {metric.label}
-      </div>
-    </motion.div>
+    <strong className={styles.counter} data-display={display}>
+      <span ref={number} aria-hidden>
+        {display}
+      </span>
+    </strong>
   );
 }
 
+// Keep punctuation and units in place. Only the digits roll, each finishing
+// on the exact character in the server's public display string.
 export function MetricTiles({
   metrics,
-  accent = "neutral",
 }: {
-  metrics: Metric[];
-  accent?: TileAccent;
+  metrics: { display: string; label: string }[];
 }) {
-  // useCountUp lands on the final figure at once for reduced motion. Branching
-  // here instead would render different text on the server and the client.
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-      {metrics.map((metric, index) => (
-        <MetricTile
-          key={metric.label}
-          metric={metric}
-          index={index}
-          accent={accent}
-        />
+    <div className={styles.metrics}>
+      {metrics.map(({ display, label }, index) => (
+        <div
+          className={styles.metric}
+          key={label}
+          style={{ "--delay": index * STAGGER + "ms" } as CSSProperties}
+        >
+          <span className={styles.value} data-metric={display}>
+            <span className="sr-only">{display}</span>
+            <span aria-hidden>
+              {Array.from(display, (character, i) => {
+                if (!/[0-9]/.test(character))
+                  return (
+                    <span className={styles.glyph} key={i}>
+                      {character}
+                    </span>
+                  );
+                return (
+                  <span className={styles.slot} key={i}>
+                    <span
+                      className={styles.reel}
+                      style={{
+                        animationDelay: `calc(var(--delay) + ${i * 48}ms)`,
+                      }}
+                    >
+                      {Array.from({ length: 7 }, (_, step) => (
+                        <span key={step}>
+                          {(Number(character) + step + 4) % 10}
+                        </span>
+                      ))}
+                    </span>
+                  </span>
+                );
+              })}
+            </span>
+          </span>
+          <span className={styles.unit}>{label}</span>
+        </div>
       ))}
     </div>
   );

@@ -1,27 +1,23 @@
 "use client";
 
-import { type ComponentType, type CSSProperties } from "react";
+import { useEffect, useRef, type ComponentType } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { MotionConfig, motion } from "framer-motion";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { MotionConfig, type MotionValue, useMotionValue } from "framer-motion";
+import { ArrowDown, ArrowRight, ArrowUpRight } from "lucide-react";
 import { siteConfig } from "@/data/content";
 import {
   formatCount,
   type ContributionCalendar,
 } from "@/lib/github-contributions";
-import {
-  parseMetricDisplay,
-  type PublicMarketingMetricsSnapshot,
-} from "@/lib/marketing-metrics";
+import { type PublicMarketingMetricsSnapshot } from "@/lib/marketing-metrics";
 import { ContributionGraph } from "./ContributionGraph";
 import { Footer } from "./Footer";
-import { MetricTiles } from "./MetricTiles";
+import { LANDING, ramp } from "./aperture";
+import { MetricTiles, ContributionTotal } from "./MetricTiles";
 import { ParticleMorph } from "./ParticleMorph";
-import { RevealHeadline } from "./RevealHeadline";
 import { TopNav } from "./TopNav";
-
-const ease = [0.21, 0.47, 0.32, 0.98] as [number, number, number, number];
+import styles from "./CommandCenter.module.css";
 
 function GitHubIcon({ size = 18 }: { size?: number }) {
   return (
@@ -79,41 +75,6 @@ function InstagramIcon({ size = 18 }: { size?: number }) {
   );
 }
 
-function SignalField() {
-  return (
-    <div
-      aria-hidden
-      className="pointer-events-none absolute inset-0 overflow-hidden"
-    >
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(0,0,0,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(0,0,0,0.03)_1px,transparent_1px)] bg-[size:72px_72px] dark:bg-[linear-gradient(to_right,rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.03)_1px,transparent_1px)]" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_85%_10%,rgba(8,145,178,0.18),transparent_55%),radial-gradient(circle_at_10%_90%,rgba(217,119,6,0.14),transparent_55%)] dark:bg-[radial-gradient(circle_at_85%_10%,rgba(34,211,238,0.14),transparent_55%),radial-gradient(circle_at_10%_90%,rgba(251,191,36,0.12),transparent_55%)]" />
-      {Array.from({ length: 12 }).map((_, i) => {
-        const left = (i * 37) % 100;
-        const top = (i * 53) % 100;
-        const delay = (i % 9) * 0.28;
-        const tint =
-          i % 2 === 0
-            ? "bg-cyan-700/35 shadow-[0_0_12px_rgba(8,145,178,0.30)] dark:bg-cyan-300/45 dark:shadow-[0_0_14px_rgba(34,211,238,0.30)]"
-            : "bg-amber-700/35 shadow-[0_0_12px_rgba(217,119,6,0.30)] dark:bg-amber-300/45 dark:shadow-[0_0_14px_rgba(251,191,36,0.30)]";
-        return (
-          <span
-            key={i}
-            className={`signal-dot absolute h-1 w-1 rounded-full ${tint}`}
-            style={
-              {
-                left: `${left}%`,
-                top: `${top}%`,
-                "--pulse-duration": `${6.8 + (i % 5)}s`,
-                "--pulse-delay": `${delay}s`,
-              } as CSSProperties
-            }
-          />
-        );
-      })}
-    </div>
-  );
-}
-
 function SocialPill({
   href,
   label,
@@ -132,100 +93,119 @@ function SocialPill({
       rel="noopener noreferrer"
       aria-label={label}
       title={label}
-      className={`group grid h-10 w-10 place-items-center rounded-md border border-black/10 bg-white/55 text-neutral-700 backdrop-blur transition hover:-translate-y-0.5 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-200 ${brandClass}`}
+      className={`grid size-10 place-items-center rounded-full transition motion-safe:hover:-translate-y-0.5 ${brandClass}`}
     >
-      <Icon size={16} />
+      <Icon size={18} />
     </a>
   );
 }
 
-// The tile sparklines are a decorative ramp that lands on the current figure.
-// They are not recorded history and carry no axis, scale or dates; the tile's
-// number is the claim, the line only carries the shape of the number growing.
-function ramp(value: number, steps = 8) {
-  return Array.from({ length: steps }, (_, i) => value / 2 ** (steps - 1 - i));
-}
-
 function metricTiles(metrics: PublicMarketingMetricsSnapshot) {
-  // Every tile counts up to the number inside the published display string, so a
-  // tile can never animate to a figure the site does not publish. The exact paid
-  // subscriber count and ARR are private and are not in the payload.
-  const subscribers = parseMetricDisplay(
-    metrics.metrics.payingSubscribers.display,
-  );
-  const arr = parseMetricDisplay(metrics.metrics.arr.display);
-  const downloads = parseMetricDisplay(metrics.metrics.appDownloads.display);
-  const fiveStars = parseMetricDisplay(metrics.metrics.fiveStarRatings.display);
-
   return [
     {
-      ...subscribers,
-      // "5,000+" keeps its thousands separator while it counts up.
-      format: true,
+      display: metrics.metrics.payingSubscribers.display,
       label: "paying subscribers",
-      sparkline: ramp(subscribers.value),
-      accent: "rgb(34,197,94)",
     },
     {
-      ...arr,
+      display: metrics.metrics.arr.display,
       label: "ARR",
-      sparkline: ramp(arr.value),
-      accent: "rgb(212,155,90)",
     },
     {
-      ...downloads,
+      display: metrics.metrics.appDownloads.display,
       label: "downloads",
-      sparkline: ramp(downloads.value),
-      accent: "rgb(34,211,238)",
     },
     {
-      // iOS plus Android, summed by the feed.
-      ...fiveStars,
-      format: true,
+      display: metrics.metrics.fiveStarRatings.display,
       label: "5-star ratings",
-      sparkline: ramp(fiveStars.value),
-      accent: "rgb(251,191,36)",
     },
   ];
 }
 
-// Contributions for the last year, straight from GitHub's calendar. The whole
-// strip links to the profile; with no calendar it renders nothing.
-function GitHubStrip({ calendar }: { calendar: ContributionCalendar }) {
+function GitHubStrip({
+  calendar,
+  travel,
+}: {
+  calendar: ContributionCalendar;
+  travel: MotionValue<number>;
+}) {
   const profile = `github.com/${calendar.username}`;
-  const caption = `${formatCount(calendar.total)} contributions in the last year`;
+  const total = formatCount(calendar.total);
+  const caption = "contributions in the last year";
 
-  // reducedMotion="user" drops the slide and keeps the fade, and renders the
-  // same markup on the server and client either way.
   return (
-    <MotionConfig reducedMotion="user">
-      <motion.a
+    <>
+      <div
+        data-terrain=""
+        className={styles.terrain}
+        role="group"
+        aria-label="GitHub contributions by day"
+      >
+        <span data-tipbox="" className={styles.tooltip} hidden />
+        <div className={styles.fallback}>
+          <ContributionGraph calendar={calendar} variant="compact" />
+        </div>
+      </div>
+      <a
         href={siteConfig.github.url}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`${caption} on GitHub, ${profile}`}
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.42, ease, delay: 0.6 }}
-        className="group block rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 focus-visible:ring-offset-4 focus-visible:ring-offset-transparent"
+        aria-label={`${total} ${caption} on GitHub, ${profile}`}
+        className={`${styles.github} group focus-visible:outline-offset-4`}
       >
-        <span className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-          <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500 dark:text-neutral-300">
+        <span data-caption="" className={styles.caption}>
+          <span>
+            <ContributionTotal total={calendar.total} travel={travel} />{" "}
             {caption}
           </span>
-          <span className="inline-flex items-center gap-1 font-mono text-xs text-neutral-500 transition group-hover:text-amber-700 dark:text-neutral-400 dark:group-hover:text-amber-300">
+          <span className={styles.profile}>
             {profile}
             <ArrowUpRight
-              size={12}
-              className="transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+              size={13}
+              className="transition motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5"
             />
           </span>
         </span>
-        <span className="block transition group-hover:opacity-90">
-          <ContributionGraph calendar={calendar} variant="compact" />
-        </span>
-      </motion.a>
-    </MotionConfig>
+      </a>
+    </>
+  );
+}
+
+function Actions() {
+  return (
+    <div data-actions="" className={`${styles.actions} flex items-center`}>
+      <Link
+        data-magnet=""
+        href="/work"
+        className={`${styles.work} inline-flex items-center font-medium`}
+      >
+        See work
+        <ArrowRight size={16} />
+      </Link>
+      <SocialPill
+        href={siteConfig.social.github}
+        label="GitHub"
+        icon={GitHubIcon}
+        brandClass="hover:bg-[#181717] hover:text-white hover:border-[#181717] dark:hover:bg-white dark:hover:text-neutral-950"
+      />
+      <SocialPill
+        href={siteConfig.social.linkedin}
+        label="LinkedIn"
+        icon={LinkedInIcon}
+        brandClass="hover:bg-[#0a66c2] hover:text-white hover:border-[#0a66c2]"
+      />
+      <SocialPill
+        href={siteConfig.social.twitter}
+        label="X / Twitter"
+        icon={TwitterIcon}
+        brandClass="hover:bg-black hover:text-white hover:border-black dark:hover:bg-white dark:hover:text-neutral-950"
+      />
+      <SocialPill
+        href={siteConfig.social.instagram}
+        label="Instagram"
+        icon={InstagramIcon}
+        brandClass="hover:bg-gradient-to-tr hover:from-amber-500 hover:via-pink-600 hover:to-purple-700 hover:text-white hover:border-transparent"
+      />
+    </div>
   );
 }
 
@@ -237,116 +217,165 @@ export function CommandCenter({
   contributions: ContributionCalendar | null;
 }) {
   const liveMetricTiles = metricTiles(metrics);
+  const stage = useRef<HTMLDivElement>(null);
+  const travel = useMotionValue(0);
+
+  useEffect(() => {
+    const element = stage.current;
+    const story = element?.parentElement;
+    if (!element || !story) return;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const [cover, scene] =
+      element.querySelectorAll<HTMLElement>("[data-layer]");
+    const buttons =
+      element.querySelectorAll<HTMLAnchorElement>("[data-magnet]");
+    let distance = 1;
+    let target = 0;
+    let frame = 0;
+    let last = 0;
+    const show = (panel: HTMLElement, opacity: number, transform: string) => {
+      const hidden = !reduced.matches && opacity === 0;
+      if (panel.inert !== hidden) panel.inert = hidden;
+      panel.style.visibility = hidden ? "hidden" : "";
+      panel.style.opacity = reduced.matches ? "1" : String(opacity);
+      panel.style.transform = reduced.matches ? "" : transform;
+    };
+
+    const paint = (position: number) => {
+      travel.set(position);
+      const exit = ramp(0.08, 0.39, position);
+      const entry = ramp(LANDING, 0.86, position);
+      show(cover, 1 - exit, `scale(${1 + 0.21 * exit})`);
+      show(scene, entry, `translateY(${(1 - entry) * 2.4}svh)`);
+      scene.toggleAttribute("data-play", position >= LANDING);
+    };
+
+    // An exponential approach with the same response at 60 and 120 Hz.
+    // Only the presentation is interpolated. Scroll position stays native.
+    const glide = (now: number) => {
+      const dt = Math.max(0, Math.min(50, now - last));
+      last = now;
+      const delta = target - travel.get();
+      if (Math.abs(delta) < 0.00025) {
+        paint(target);
+        frame = 0;
+        return;
+      }
+      paint(target - delta * Math.pow(0.9, (dt * 60) / 1000));
+      frame = requestAnimationFrame(glide);
+    };
+    const readScroll = () => {
+      target = Math.max(0, Math.min(1, window.scrollY / distance));
+      element.toggleAttribute("data-glass", window.scrollY > 1);
+      if (window.scrollY > 0 || reduced.matches)
+        element.setAttribute("data-skip", "");
+    };
+    const scroll = () => {
+      readScroll();
+      if (reduced.matches || frame) return;
+      last = performance.now();
+      frame = requestAnimationFrame(glide);
+    };
+    const measure = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      distance = Math.max(1, story.offsetHeight - element.offsetHeight);
+      readScroll();
+      paint(target);
+    };
+    const reset = () =>
+      buttons.forEach((button) => (button.style.translate = ""));
+    const attract = (event: PointerEvent) => {
+      if (reduced.matches || event.pointerType !== "mouse") return;
+      const position = travel.get();
+      if (position > 0.11 && position < 0.9) return;
+      const button = buttons[position < 0.5 ? 0 : 1];
+      const row = button.parentElement!;
+      const dx = event.clientX - row.offsetLeft - button.offsetWidth / 2;
+      const dy = event.clientY - row.offsetTop - button.offsetHeight / 2;
+      const pull = 0.26 * (1 - ramp(22, 104, Math.hypot(dx, dy)));
+      button.style.translate = pull ? `${dx * pull}px ${dy * pull}px` : "";
+    };
+    const resize = new ResizeObserver(measure);
+    resize.observe(element);
+    measure();
+    element.setAttribute("data-ready", "");
+    const controller = new AbortController();
+    const options = { passive: true, signal: controller.signal };
+    window.addEventListener("scroll", scroll, options);
+    window.addEventListener("pointermove", attract, options);
+    document.documentElement.addEventListener("pointerleave", reset, options);
+    reduced.addEventListener("change", measure, options);
+    return () => {
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+      controller.abort();
+    };
+  }, [travel]);
 
   return (
-    <main className="relative min-h-dvh overflow-hidden bg-[#f4f1ea] text-neutral-950 dark:bg-[#050505] dark:text-white">
-      <SignalField />
-      <div className="relative z-10 grid min-h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] gap-4 px-4 py-3 sm:px-5 sm:py-4 lg:px-7">
-        <TopNav />
-
-        <section className="grid grid-cols-1 content-center gap-10 pb-4 lg:grid-cols-[minmax(0,45rem)_minmax(22rem,1fr)] lg:items-center lg:gap-6 lg:pb-6 2xl:grid-cols-[minmax(0,52rem)_minmax(0,1fr)]">
-          <div
-            style={
-              {
-                "--intro-y": "14px",
-                "--intro-duration": "0.48s",
-              } as CSSProperties
-            }
-            className="intro-rise flex flex-col gap-6 lg:gap-8 2xl:gap-10"
-          >
-            <div className="group flex w-fit items-center gap-3">
-              <span className="relative block h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-black/10 shadow-[0_4px_16px_-6px_rgba(0,0,0,0.4)] ring-1 ring-amber-400/25 dark:border-white/15">
-                <Image
-                  src="/headshot.jpg"
-                  alt="Kaya Hickin"
-                  width={56}
-                  height={56}
-                  priority
-                  className="h-full w-full object-cover grayscale transition duration-500 group-hover:grayscale-0"
-                />
-              </span>
-              <span className="leading-tight">
-                <span className="block text-sm font-semibold text-neutral-950 dark:text-white">
-                  Kaya Hickin
-                </span>
-                <span className="block text-[11px] text-neutral-500 dark:text-neutral-300">
-                  Co-founder &amp; CTO · Cincinnati, OH
-                </span>
-              </span>
+    <MotionConfig reducedMotion="user">
+      <main className={styles.page}>
+        <div className={styles.story}>
+          <div ref={stage} className={styles.stage} data-story="">
+            <div className={styles.navigation}>
+              <TopNav />
             </div>
-
-            <div className="relative max-w-5xl">
-              <div aria-hidden className="aurora" />
-              <div className="relative">
-                <RevealHeadline
-                  words={["I", "build", "AI", "agents."]}
-                  className="text-5xl font-semibold leading-[0.95] text-neutral-950 sm:text-6xl sm:leading-[0.92] xl:text-7xl 2xl:text-8xl dark:text-white"
-                />
-              </div>
+            <div className={styles.art}>
+              <ParticleMorph travel={travel} calendar={contributions} />
             </div>
-
-            <div className="flex flex-col gap-7 lg:gap-9 2xl:gap-10">
-              <div>
-                <p className="mb-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500 dark:text-neutral-300">
-                  Live traction · MyFutureSelf
-                </p>
-                <MetricTiles metrics={liveMetricTiles} accent="amber" />
-              </div>
-
-              {contributions ? <GitHubStrip calendar={contributions} /> : null}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href="/work"
-                className="inline-flex h-10 items-center gap-2 rounded-md border border-amber-400/40 bg-amber-400/15 px-4 text-sm font-medium text-amber-800 backdrop-blur transition hover:-translate-y-0.5 hover:border-amber-400/60 hover:bg-amber-400/25 dark:text-amber-200 dark:hover:bg-amber-400/20"
+            <div data-layer="" className={styles.cover}>
+              <div
+                className={`${styles.identity} group flex w-fit items-center gap-3`}
               >
-                See work
-                <ArrowRight size={16} />
-              </Link>
-              <SocialPill
-                href={siteConfig.social.github}
-                label="GitHub"
-                icon={GitHubIcon}
-                brandClass="hover:bg-[#181717] hover:text-white hover:border-[#181717] dark:hover:bg-white dark:hover:text-neutral-950"
-              />
-              <SocialPill
-                href={siteConfig.social.linkedin}
-                label="LinkedIn"
-                icon={LinkedInIcon}
-                brandClass="hover:bg-[#0a66c2] hover:text-white hover:border-[#0a66c2]"
-              />
-              <SocialPill
-                href={siteConfig.social.twitter}
-                label="X / Twitter"
-                icon={TwitterIcon}
-                brandClass="hover:bg-black hover:text-white hover:border-black dark:hover:bg-white dark:hover:text-neutral-950"
-              />
-              <SocialPill
-                href={siteConfig.social.instagram}
-                label="Instagram"
-                icon={InstagramIcon}
-                brandClass="hover:bg-gradient-to-tr hover:from-amber-500 hover:via-pink-600 hover:to-purple-700 hover:text-white hover:border-transparent"
-              />
+                <span className="relative block size-11 sm:size-12 shrink-0 overflow-hidden rounded-full border border-black/10 dark:border-white/15">
+                  <Image
+                    src="/headshot.jpg"
+                    alt="Kaya Hickin"
+                    width={56}
+                    height={56}
+                    priority
+                    className="h-full w-full object-cover grayscale transition duration-500 group-hover:grayscale-0"
+                  />
+                </span>
+                <span className="leading-tight">
+                  <span className="block text-[15px] font-semibold text-neutral-950 dark:text-white">
+                    Kaya Hickin
+                  </span>
+                  <span className="mt-1 block text-xs text-neutral-600 xl:text-[13px] dark:text-neutral-300">
+                    Co-founder &amp; CTO · Cincinnati, OH
+                  </span>
+                </span>
+              </div>
+
+              <h1 className={styles.title}>
+                <span>I build</span> <em>AI agents.</em>
+              </h1>
+              <Actions />
+              <a
+                className={styles.down}
+                href="#activity"
+                aria-label="Live traction · MyFutureSelf"
+              >
+                <ArrowDown size={20} strokeWidth={1.5} />
+              </a>
             </div>
+            <section data-layer="" className={styles.scene}>
+              <canvas aria-hidden data-still="" />
+              <div className={styles.traction}>
+                <p className={styles.label}>Live traction · MyFutureSelf</p>
+                <MetricTiles metrics={liveMetricTiles} />
+              </div>
+              {contributions && (
+                <GitHubStrip calendar={contributions} travel={travel} />
+              )}
+              <Actions />
+              <Footer />
+            </section>
           </div>
-
-          <div
-            style={
-              {
-                "--intro-x": "16px",
-                "--intro-duration": "0.5s",
-                "--intro-delay": "0.08s",
-              } as CSSProperties
-            }
-            className="intro-rise relative mx-auto aspect-square w-full max-w-[min(640px,calc(100dvh-160px))] lg:max-w-[min(720px,calc(100dvh-140px))]"
-          >
-            <ParticleMorph />
-          </div>
-        </section>
-
-        <Footer />
-      </div>
-    </main>
+          <div id="activity" className={styles.anchor} />
+        </div>
+      </main>
+    </MotionConfig>
   );
 }

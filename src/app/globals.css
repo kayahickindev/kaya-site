@@ -197,18 +197,6 @@ body {
     cubic-bezier(0.21, 0.47, 0.32, 0.98) var(--intro-delay, 0s) backwards;
 }
 
-@keyframes reveal-word {
-  from {
-    transform: translateY(100%);
-  }
-}
-
-.reveal-word {
-  display: inline-block;
-  animation: reveal-word 0.7s cubic-bezier(0.21, 0.47, 0.32, 0.98)
-    calc(0.1s + var(--word-index, 0) * 0.08s) backwards;
-}
-
 @keyframes dialog-in {
   from {
     opacity: 0;
@@ -239,7 +227,6 @@ body {
   }
 
   .intro-rise,
-  .reveal-word,
   .signal-dot,
   dialog[open] {
     animation: none;
@@ -261,13 +248,4 @@ body {
   .gentle-float {
     transform: none;
   }
-}
-
-/* Reveal mask for word-level hero animation */
-.reveal-mask {
-  display: inline-block;
-  overflow: hidden;
-  vertical-align: bottom;
-  padding-bottom: 0.15em;
-  margin-bottom: -0.1em;
 }
