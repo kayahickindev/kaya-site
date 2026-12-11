@@ -139,13 +139,6 @@ function SocialPill({
   );
 }
 
-// The tile sparklines are a decorative ramp that lands on the current figure.
-// They are not recorded history and carry no axis, scale or dates; the tile's
-// number is the claim, the line only carries the shape of the number growing.
-function ramp(value: number, steps = 8) {
-  return Array.from({ length: steps }, (_, i) => value / 2 ** (steps - 1 - i));
-}
-
 function metricTiles(metrics: PublicMarketingMetricsSnapshot) {
   // Every tile counts up to the number inside the published display string, so a
   // tile can never animate to a figure the site does not publish. The exact paid
@@ -163,28 +156,20 @@ function metricTiles(metrics: PublicMarketingMetricsSnapshot) {
       // "5,000+" keeps its thousands separator while it counts up.
       format: true,
       label: "paying subscribers",
-      sparkline: ramp(subscribers.value),
-      accent: "rgb(34,197,94)",
     },
     {
       ...arr,
       label: "ARR",
-      sparkline: ramp(arr.value),
-      accent: "rgb(212,155,90)",
     },
     {
       ...downloads,
       label: "downloads",
-      sparkline: ramp(downloads.value),
-      accent: "rgb(34,211,238)",
     },
     {
       // iOS plus Android, summed by the feed.
       ...fiveStars,
       format: true,
       label: "5-star ratings",
-      sparkline: ramp(fiveStars.value),
-      accent: "rgb(251,191,36)",
     },
   ];
 }
@@ -285,7 +270,7 @@ export function CommandCenter({
               </div>
             </div>
 
-            <div className="flex flex-col gap-7 lg:gap-9 2xl:gap-10">
+            <div className="flex max-w-[34rem] flex-col gap-7 lg:gap-9 2xl:gap-10">
               <div>
                 <p className="mb-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500 dark:text-neutral-300">
                   Live traction · MyFutureSelf
