@@ -5,7 +5,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { MotionConfig, motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { myFutureSelfScreens as screens } from "@/data/assets";
 import { siteConfig } from "@/data/content";
 import {
   formatCount,
@@ -18,7 +17,7 @@ import {
 import { ContributionGraph } from "./ContributionGraph";
 import { Footer } from "./Footer";
 import { MetricTiles } from "./MetricTiles";
-import { PhoneMockups } from "./PhoneMockups";
+import { NeuralCore } from "./NeuralCore";
 import { RevealHeadline } from "./RevealHeadline";
 import { TopNav } from "./TopNav";
 
@@ -237,7 +236,6 @@ export function CommandCenter({
   metrics: PublicMarketingMetricsSnapshot;
   contributions: ContributionCalendar | null;
 }) {
-  const featured = siteConfig.projects.find((project) => project.featured);
   const liveMetricTiles = metricTiles(metrics);
 
   return (
@@ -341,47 +339,18 @@ export function CommandCenter({
             </div>
           </div>
 
-          {featured && (
-            <div
-              style={
-                {
-                  "--intro-x": "16px",
-                  "--intro-duration": "0.5s",
-                  "--intro-delay": "0.08s",
-                } as CSSProperties
-              }
-              className="intro-rise @container relative flex flex-col items-center gap-4"
-            >
-              <Link
-                href={`/work/${featured.slug}`}
-                aria-label={`Open ${featured.name} case study`}
-                className="group relative z-10 flex flex-col items-center gap-1.5 rounded-md text-center transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
-              >
-                <div className="inline-flex items-center gap-2">
-                  <h2 className="text-3xl font-semibold tracking-tight text-neutral-950 sm:text-4xl dark:text-white">
-                    {featured.name}
-                  </h2>
-                  <ArrowUpRight
-                    size={20}
-                    className="text-neutral-500 dark:text-neutral-400 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-amber-600 dark:group-hover:text-amber-300"
-                  />
-                </div>
-              </Link>
-
-              <Link
-                href={`/work/${featured.slug}`}
-                aria-label={`Open ${featured.name} case study`}
-                className="relative block w-full rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60"
-              >
-                <PhoneMockups
-                  left={screens.actions}
-                  center={[screens.home, screens.reflect, screens.forYou]}
-                  right={screens.chat}
-                  sizeClassName="[--fan-h:max(260px,min(calc(100dvh-300px),74cqw,640px))]"
-                />
-              </Link>
-            </div>
-          )}
+          <div
+            style={
+              {
+                "--intro-x": "16px",
+                "--intro-duration": "0.5s",
+                "--intro-delay": "0.08s",
+              } as CSSProperties
+            }
+            className="intro-rise relative mx-auto aspect-square w-full max-w-[min(640px,calc(100dvh-160px))] lg:max-w-[min(720px,calc(100dvh-140px))]"
+          >
+            <NeuralCore />
+          </div>
         </section>
 
         <Footer />
