@@ -20,10 +20,23 @@ export const siteConfig = {
   availability: "Cincinnati, OH",
 
   recognitions: [
+    "Inno Under 25, Cincinnati Business Courier 2026",
     "Startup Catalyst Award, Miami University 2026",
     "RedHawk Venture Pitch Prize, Miami University 2025",
     "Values and Ventures Honorable Mention, TCU 2026",
   ],
+
+  // The landing hero's short story line and recognition chips. Facts only from
+  // the about page and the recognitions list above.
+  landing: {
+    story:
+      "Grew up poor in an Ohio farm town, started working in my dad's landscaping business at 13 and taught myself to code. MyFutureSelf is my third profitable company.",
+    recognitions: [
+      { label: "Inno Under 25", source: "Cincinnati Business Courier" },
+      { label: "Startup Catalyst Award", source: "Miami University" },
+      { label: "RedHawk Venture Pitch Prize", source: "Miami University" },
+    ],
+  },
 
   about: {
     // The short bio on the about page, in the speedrun voice: a trailer, each
