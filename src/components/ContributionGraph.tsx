@@ -119,48 +119,6 @@ const COMPACT_CELL = 10;
 const COMPACT_GAP = 4;
 const COMPACT_PITCH = COMPACT_CELL + COMPACT_GAP;
 
-// A static heatmap that fills its container's width. The home page uses it at
-// two lengths: the full year on wider screens, the last six months on phones so
-// the cells stay legible.
-function CompactHeatmap({
-  days,
-  weeks,
-  fills,
-  className,
-}: {
-  days: ContributionDay[];
-  weeks: number;
-  fills: string[];
-  className: string;
-}) {
-  const cells = useMemo(() => layoutCells(days, weeks), [days, weeks]);
-  const width = weeks * COMPACT_PITCH - COMPACT_GAP;
-  const height = 7 * COMPACT_PITCH - COMPACT_GAP;
-
-  return (
-    <svg
-      viewBox={`0 0 ${width} ${height}`}
-      className={className}
-      role="img"
-      aria-label={`GitHub contribution calendar for the last ${weeks === 26 ? "six months" : "year"}`}
-    >
-      {cells.map((cell) => (
-        <rect
-          key={cell.date}
-          x={cell.x * COMPACT_PITCH}
-          y={cell.y * COMPACT_PITCH}
-          width={COMPACT_CELL}
-          height={COMPACT_CELL}
-          rx={2}
-          fill={fills[cell.level]}
-        >
-          <title>{cellTitle(cell)}</title>
-        </rect>
-      ))}
-    </svg>
-  );
-}
-
 export function ContributionGraph({
   calendar,
   palette = "amber",
@@ -179,21 +137,29 @@ export function ContributionGraph({
   );
 
   if (variant === "compact") {
+    // Scale the same full year to fit on phones as well as desktop.
     return (
-      <>
-        <CompactHeatmap
-          days={calendar.days}
-          weeks={weeks}
-          fills={cellFills}
-          className="hidden h-auto w-full sm:block"
-        />
-        <CompactHeatmap
-          days={calendar.days}
-          weeks={26}
-          fills={cellFills}
-          className="block h-auto w-full sm:hidden"
-        />
-      </>
+      <svg
+        viewBox={`0 0 ${weeks * COMPACT_PITCH - COMPACT_GAP} ${7 * COMPACT_PITCH - COMPACT_GAP}`}
+        className="block h-auto w-full"
+        role="img"
+        aria-label="GitHub contribution calendar for the last year"
+      >
+        {cells.map((cell) => (
+          <rect
+            key={cell.date}
+            x={cell.x * COMPACT_PITCH}
+            y={cell.y * COMPACT_PITCH}
+            width={COMPACT_CELL}
+            height={COMPACT_CELL}
+            className="transition-opacity hover:opacity-50"
+            rx={5}
+            fill={cellFills[cell.level]}
+          >
+            <title>{cellTitle(cell)}</title>
+          </rect>
+        ))}
+      </svg>
     );
   }
 

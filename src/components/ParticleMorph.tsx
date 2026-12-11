@@ -1,15 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import type { MotionValue } from "framer-motion";
 import { NeuralCore } from "./NeuralCore";
 
-// The landing hero's centerpiece. ~24k GPU particles morph between figures
-// (sphere, spiral galaxy, double helix, torus knot, the KH monogram) with a
-// curl of simplex noise mid-flight, a cursor that pushes particles aside, and
-// a HUD ring drawn on a 2D overlay. Click to skip to the next figure. Raw
-// WebGL2, no dependencies; browsers without WebGL2 get the canvas NeuralCore.
-// It pauses offscreen and in hidden tabs, follows the theme, and holds one
-// still frame when the visitor prefers reduced motion.
+// A full-bleed opening and five morphing figures share one WebGL draw.
+// Scroll interpolates the same points from the cover into the figure stage.
+// Once there, click to advance. Neither idle tabs nor offscreen canvases run.
 
 const TAU = Math.PI * 2;
 const HOLD = 4.6;
@@ -220,6 +217,9 @@ in vec3 aFrom;
 in vec3 aTo;
 in vec4 aRand;
 uniform float uProgress;
+uniform float uTravel;
+uniform float uFigureCount;
+uniform vec2 uTilt;
 uniform float uTime;
 uniform mat3 uMatFrom;
 uniform mat3 uMatTo;
@@ -282,7 +282,53 @@ float easeInOut(float t){
   return t<0.5 ? 4.0*t*t*t : 1.0-pow(-2.0*t+2.0,3.0)/2.0;
 }
 
+// A tilted toroidal current. Thin braided streams share a much wider halo.
+void opening(out vec2 point, out float size, out vec3 ink, out float alpha) {
+  float angle = 6.283185 * aRand.x + uTime * (0.033 + 0.01 * aRand.y);
+  float lane = floor(aRand.z * 54.0) / 54.0;
+  float phase = angle * 3.0 + lane * 5.0 - uTime * 0.27;
+  float outer = pow(aRand.y, 4.0);
+  float ripple = sin(phase) * 0.067 + cos(2.0 * angle - 4.0 * lane + uTime * 0.17) * 0.049;
+  float radius = 0.96 + ripple + lane * 0.21 + outer * (aRand.w - 0.32) * 0.94;
+  float front = 0.5 - 0.5 * sin(angle + 0.6);
+  float phone = 1.0 - smoothstep(0.76,1.22,uRes.x/uRes.y);
+  vec2 ellipse = vec2(cos(angle),sin(angle)) * radius;
+  ellipse.y += ellipse.x * mix(0.39,0.20,phone);
+  point = ellipse * uRes * mix(vec2(0.46,0.32), vec2(0.62,0.31),phone);
+  point += uTilt * (0.25 + front + outer) * 12.0;
+  float filament = 0.5 + 0.5 * cos(phase * 2.0 + lane * 8.0);
+  size = (1.15 + aRand.w * 1.7 + 0.95 * front + 5.5 * pow(outer, 6.0)) * mix(1.0,0.78,phone);
+  ink = mix(uC1,uC2,filament * 0.8 + 0.2 * front);
+  if (aRand.w > 0.89) ink = uC3;
+  alpha = (0.38 + 0.50 * filament + 0.24 * front) * (1.0 - 0.82 * outer);
+  alpha *= 0.74 + 0.26 * sin(uTime * 1.5 + aRand.w * 80.0);
+}
+
+vec2 repel(vec2 point, out float push) {
+  vec2 delta = point - uMouse;
+  float dist = length(delta);
+  push = 1.0 - smoothstep(0.0,105.0,dist);
+  return point + delta / max(dist, 0.001) * push * push * 32.0;
+}
+
 void main(){
+  float path = smoothstep(0.28 + 0.095*aRand.x,0.88,uTravel);
+  vec2 start = vec2(0.0);
+  vec3 ink = vec3(0.0);
+  float opacity = 0.0;
+  float diameter = 1.0;
+  float push;
+  if (path < 1.0) {
+    opening(start,diameter,ink,opacity);
+    if (path == 0.0) {
+      vec2 point = repel(start,push);
+      gl_Position = vec4(2.0 * point / uRes, 0.0, 1.0);
+      gl_PointSize = diameter * uDpr * (1.0 + 0.7 * push);
+      vAlpha = opacity;
+      vColor = mix(ink,uC3,push);
+      return;
+    }
+  }
   float delay = aRand.x * 0.4;
   float p = clamp((uProgress - delay) / 0.6, 0.0, 1.0);
   float e = easeInOut(p);
@@ -306,29 +352,37 @@ void main(){
   float persp = focal / (focal - pos.z);
   vec2 screen = pos.xy * persp * uScale;
 
-  // The cursor parts the particles like a hand through smoke.
-  vec2 d = screen - uMouse;
-  float dist = length(d);
-  float push = smoothstep(130.0, 0.0, dist);
-  screen += (d / max(dist, 0.001)) * push * push * 46.0;
+  screen.y += uRes.y * 0.112;
+  // Wind the outer strands around the settling core.
+  float curve = sin(3.14159 * path);
+  float theta = curve * (0.71 + 1.23 * aRand.z);
+  mat2 twist = mat2(cos(theta),sin(theta),-sin(theta),cos(theta));
+  vec2 swirl = twist * (start / uRes) * uRes;
+  screen = mix(swirl,screen,pow(path,4.0));
+  screen += n.xy * (sin(path * 3.14159) * uScale * 0.16);
+  screen = repel(screen,push);
 
   gl_Position = vec4(screen / (uRes * 0.5), 0.0, 1.0);
 
   float depth = clamp((pos.z + 1.2) / 2.4, 0.0, 1.0);
   // A scan band sweeps through the figure, top to bottom and back.
   float scanY = sin(uTime * 0.5) * 1.25;
-  float band = exp(-pow((pos.y - scanY) * 7.0, 2.0));
+  float scanDistance = (pos.y - scanY) * 7.0;
+  float band = exp(-scanDistance * scanDistance);
   float size = (0.8 + aRand.y * 1.7) * persp * (0.65 + depth * 0.7);
   size *= 1.0 + push * 1.4 + flight * 0.35 + band * 0.6;
-  gl_PointSize = max(1.0, size * uDpr * 1.45);
+  gl_PointSize = max(1.0, mix(diameter,size * 1.5,path) * uDpr);
 
   vec3 base = aRand.w > 0.86 ? uC2 : uC1;
   if (aRand.w > 0.965) base = uC3;
   vColor = mix(base, uC3, push * 0.8 * uDark);
   vColor = mix(vColor, uC2, band * 0.85);
   float twinkle = 0.65 + 0.35 * sin(uTime * 2.3 + aRand.z * 60.0);
-  float light = mix(0.06, 0.2, 1.0 - uDark) + depth * depth * mix(0.62, 0.75, 1.0 - uDark);
-  vAlpha = light * twinkle + push * 0.45 + band * 0.5;
+  float light = mix(0.18, 0.23, 1.0 - uDark) + depth * depth * mix(0.75, 0.8, 1.0 - uDark);
+  vColor = mix(ink,vColor,path);
+  vAlpha = mix(opacity,light * twinkle + push * 0.45 + band * 0.5,path);
+  vAlpha *= 1.0 + 1.5 * curve;
+  if (float(gl_VertexID) >= uFigureCount) vAlpha *= 1.0 - smoothstep(0.65,0.99,path);
 }
 `;
 
@@ -340,8 +394,8 @@ out vec4 outColor;
 void main(){
   vec2 c = gl_PointCoord - 0.5;
   float d = length(c);
-  float core = smoothstep(0.5, 0.0, d);
-  float a = core * core * clamp(vAlpha, 0.0, 1.0);
+  float core = 1.0 - smoothstep(0.0, 0.5, d);
+  float a = core * clamp(vAlpha, 0.0, 1.0);
   outColor = vec4(vColor * a, a);
 }
 `;
@@ -366,32 +420,34 @@ function rotation(yaw: number, pitch: number) {
   const sx = Math.sin(pitch);
   // Column-major mat3 for R = Rx(pitch) * Ry(yaw).
   return new Float32Array([
-    cy, sx * sy, -cx * sy,
-    0, cx, sx,
-    sy, -sx * cy, cx * cy,
+    cy,
+    sx * sy,
+    -cx * sy,
+    0,
+    cx,
+    sx,
+    sy,
+    -sx * cy,
+    cx * cy,
   ]);
 }
 
-const smooth = (t: number) => t * t * (3 - 2 * t);
-
-export function ParticleMorph({ className = "" }: { className?: string }) {
+export function ParticleMorph({ travel }: { travel: MotionValue<number> }) {
   const supported = useSyncExternalStore(noopSubscribe, hasWebGL2, () => true);
   const glRef = useRef<HTMLCanvasElement>(null);
-  const hudRef = useRef<HTMLCanvasElement>(null);
+
   const captionRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     if (!supported) return;
     const canvas = glRef.current;
-    const hudCanvas = hudRef.current;
-    if (!canvas || !hudCanvas) return;
+    if (!canvas) return;
     const gl = canvas.getContext("webgl2", {
       antialias: false,
       premultipliedAlpha: true,
       alpha: true,
     });
-    const hud = hudCanvas.getContext("2d");
-    if (!gl || !hud) return;
+    if (!gl) return;
 
     const vs = compile(gl, gl.VERTEX_SHADER, VERT);
     const fs = compile(gl, gl.FRAGMENT_SHADER, FRAG);
@@ -407,7 +463,8 @@ export function ParticleMorph({ className = "" }: { className?: string }) {
     gl.useProgram(prog);
 
     const small = Math.min(window.innerWidth, window.innerHeight) < 640;
-    const N = small ? 14000 : 26000;
+    // The full-bleed cover needs more samples than the compact figures.
+    const N = small ? 32000 : 76000;
     const rand = mulberry32(20261211);
 
     const family =
@@ -456,6 +513,9 @@ export function ParticleMorph({ className = "" }: { className?: string }) {
 
     const u = (name: string) => gl.getUniformLocation(prog, name);
     const U = {
+      figureCount: u("uFigureCount"),
+      travel: u("uTravel"),
+      tilt: u("uTilt"),
       progress: u("uProgress"),
       time: u("uTime"),
       matFrom: u("uMatFrom"),
@@ -483,11 +543,11 @@ export function ParticleMorph({ className = "" }: { className?: string }) {
     let last = performance.now();
     let time = 0;
     let from = 0;
-    let to = 0;
+    let to = from;
     let phaseStart = 0;
     let morphing = false;
     let yaw = 0.6;
-    // Adaptive quality: a device that can't hold ~30fps draws fewer particles.
+    // Adaptive quality: a device that can't hold ~50fps draws fewer particles.
     // Every figure is shuffled, so a prefix is an even thinning.
     let drawCount = N;
     let sampleFrames = 0;
@@ -508,14 +568,15 @@ export function ParticleMorph({ className = "" }: { className?: string }) {
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(
+        window.devicePixelRatio || 1,
+        1.75,
+        Math.sqrt(4_000_000 / Math.max(1, rect.width * rect.height)),
+      );
       width = rect.width;
       height = rect.height;
-      for (const c of [canvas, hudCanvas]) {
-        c.width = Math.max(1, Math.round(width * dpr));
-        c.height = Math.max(1, Math.round(height * dpr));
-      }
-      hud.setTransform(dpr, 0, 0, dpr, 0, 0);
+      canvas.width = Math.max(1, Math.round(width * dpr));
+      canvas.height = Math.max(1, Math.round(height * dpr));
       gl.viewport(0, 0, canvas.width, canvas.height);
       if (!running) render();
     };
@@ -526,7 +587,8 @@ export function ParticleMorph({ className = "" }: { className?: string }) {
       const y = e.clientY - rect.top;
       tx = (x / rect.width - 0.5) * 2;
       ty = (y / rect.height - 0.5) * 2;
-      const inside = x >= -40 && y >= -40 && x <= rect.width + 40 && y <= rect.height + 40;
+      const inside =
+        x >= -40 && y >= -40 && x <= rect.width + 40 && y <= rect.height + 40;
       mx = inside ? x - rect.width / 2 : 1e5;
       my = inside ? rect.height / 2 - y : 1e5;
     };
@@ -537,7 +599,7 @@ export function ParticleMorph({ className = "" }: { className?: string }) {
       my = 1e5;
     };
     const advance = () => {
-      if (reduceMotion.matches) return;
+      if (reduceMotion.matches || travel.get() < 0.75) return;
       if (morphing) return;
       to = (from + 1) % figures.length;
       morphing = true;
@@ -546,66 +608,12 @@ export function ParticleMorph({ className = "" }: { className?: string }) {
       setCaption();
     };
 
-    function drawHud(dark: boolean, progress: number) {
-      if (!hud) return;
-      const ink = dark ? "235,245,255" : "30,40,50";
-      const cyan = dark ? "34,211,238" : "8,120,150";
-      const amber = dark ? "251,191,36" : "190,105,6";
-      hud.clearRect(0, 0, width, height);
-      const cx = width / 2;
-      const cy = height / 2;
-      const outer = Math.min(width, height) * 0.46;
-
-      hud.lineWidth = 1;
-      hud.strokeStyle = `rgba(${ink},${dark ? 0.22 : 0.3})`;
-      const m = 10;
-      const l = 18;
-      for (const [x, y, dx, dy] of [
-        [m, m, 1, 1],
-        [width - m, m, -1, 1],
-        [m, height - m, 1, -1],
-        [width - m, height - m, -1, -1],
-      ]) {
-        hud.beginPath();
-        hud.moveTo(x, y + dy * l);
-        hud.lineTo(x, y);
-        hud.lineTo(x + dx * l, y);
-        hud.stroke();
-      }
-
-      for (let i = 0; i < 96; i++) {
-        const a = (i / 96) * TAU - time * 0.04;
-        const long = i % 8 === 0;
-        const r1 = outer + (long ? 9 : 4);
-        hud.strokeStyle = `rgba(${ink},${long ? (dark ? 0.3 : 0.38) : dark ? 0.11 : 0.17})`;
-        hud.beginPath();
-        hud.moveTo(cx + Math.cos(a) * outer, cy + Math.sin(a) * outer);
-        hud.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
-        hud.stroke();
-      }
-      hud.lineWidth = 1.5;
-      hud.strokeStyle = `rgba(${cyan},${dark ? 0.65 : 0.75})`;
-      hud.beginPath();
-      hud.arc(cx, cy, outer - 5, time * 0.55, time * 0.55 + 0.9);
-      hud.stroke();
-      hud.strokeStyle = `rgba(${amber},${dark ? 0.55 : 0.65})`;
-      hud.beginPath();
-      hud.arc(cx, cy, outer - 5, -time * 0.38 + Math.PI, -time * 0.38 + Math.PI + 0.4);
-      hud.stroke();
-
-      // Morph progress fills an inner arc from the top.
-      if (progress > 0 && progress < 1) {
-        hud.strokeStyle = `rgba(${cyan},${dark ? 0.5 : 0.6})`;
-        hud.lineWidth = 2;
-        hud.beginPath();
-        hud.arc(cx, cy, outer - 12, -Math.PI / 2, -Math.PI / 2 + progress * TAU);
-        hud.stroke();
-      }
-    }
-
     function render() {
       if (!gl || width === 0) return;
       const dark = document.documentElement.classList.contains("dark");
+      const position = travel.get();
+      const phase = reduceMotion.matches ? Number(position > 0.55) : position;
+      if (phase < 0.75 && !morphing) phaseStart = time;
       let progress = 0;
       if (morphing) {
         progress = Math.min(1, (time - phaseStart) / MORPH);
@@ -625,7 +633,8 @@ export function ParticleMorph({ className = "" }: { className?: string }) {
         if (o === "face") return rotation(px * 0.35, py * 0.25);
         // The galaxy lies in its own plane: spin it about its axis, then
         // lean it toward the viewer so the arms read.
-        if (o === "disc") return rotation(-time * 0.22 + px * 0.4, -1.05 + py * 0.3);
+        if (o === "disc")
+          return rotation(-time * 0.22 + px * 0.4, -1.05 + py * 0.3);
         return rotation(yaw + px * 0.6, -0.28 + py * 0.32);
       };
 
@@ -634,26 +643,37 @@ export function ParticleMorph({ className = "" }: { className?: string }) {
       if (dark) gl.blendFunc(gl.ONE, gl.ONE);
       else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
+      const figureCount = small ? 14000 : 26000;
+      gl.uniform1f(U.figureCount, figureCount);
+      gl.uniform1f(U.travel, phase);
+      gl.uniform2f(U.tilt, px, py);
       gl.uniform1f(U.progress, morphing ? progress : 0);
       gl.uniform1f(U.time, time);
       gl.uniformMatrix3fv(U.matFrom, false, orient(figures[from].orient));
-      gl.uniformMatrix3fv(U.matTo, false, orient(figures[morphing ? to : from].orient));
-      gl.uniform1f(U.scale, Math.min(width, height) * 0.29);
+      gl.uniformMatrix3fv(
+        U.matTo,
+        false,
+        orient(figures[morphing ? to : from].orient),
+      );
+      gl.uniform1f(U.scale, Math.min(width * 0.34, height * 0.244));
       gl.uniform2f(U.res, width, height);
       gl.uniform2f(U.mouse, mx, my);
       gl.uniform1f(U.dpr, dpr);
       gl.uniform1f(U.dark, dark ? 1 : 0);
       if (dark) {
-        gl.uniform3f(U.c1, 34 / 255, 211 / 255, 238 / 255);
-        gl.uniform3f(U.c2, 251 / 255, 191 / 255, 36 / 255);
+        gl.uniform3f(U.c1, 0.06, 0.555, 0.71);
+        gl.uniform3f(U.c2, 0.34, 0.92, 0.98);
         gl.uniform3f(U.c3, 1, 1, 1);
       } else {
-        gl.uniform3f(U.c1, 8 / 255, 105 / 255, 135 / 255);
-        gl.uniform3f(U.c2, 190 / 255, 105 / 255, 6 / 255);
+        gl.uniform3f(U.c1, 0.05, 0.6, 0.68);
+        gl.uniform3f(U.c2, 0.02, 0.31, 0.42);
         gl.uniform3f(U.c3, 20 / 255, 28 / 255, 36 / 255);
       }
-      gl.drawArrays(gl.POINTS, 0, drawCount);
-      drawHud(dark, morphing ? smooth(progress) : 0);
+      gl.drawArrays(
+        gl.POINTS,
+        0,
+        phase >= 0.99 ? Math.min(drawCount, figureCount) : drawCount,
+      );
     }
 
     const frame = (now: number) => {
@@ -664,8 +684,11 @@ export function ParticleMorph({ className = "" }: { className?: string }) {
         sampleFrames++;
         sampleTime += raw;
         if (sampleTime > 2) {
-          if (sampleFrames / sampleTime < 30 && drawCount > N / 4) {
-            drawCount = Math.floor(drawCount / 2);
+          if (sampleFrames / sampleTime < 50 && drawCount > N / 3) {
+            drawCount = Math.max(
+              Math.floor(N / 3),
+              Math.floor(drawCount * 0.7),
+            );
           }
           sampleFrames = 0;
           sampleTime = 0;
@@ -680,7 +703,8 @@ export function ParticleMorph({ className = "" }: { className?: string }) {
     };
 
     const start = () => {
-      if (running || reduceMotion.matches || !visible || document.hidden) return;
+      if (running || reduceMotion.matches || !visible || document.hidden)
+        return;
       running = true;
       last = performance.now();
       raf = requestAnimationFrame(frame);
@@ -692,7 +716,8 @@ export function ParticleMorph({ className = "" }: { className?: string }) {
 
     const io = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      if (visible) start();
+      if (visible && reduceMotion.matches) render();
+      else if (visible) start();
       else stop();
     });
     io.observe(canvas);
@@ -719,7 +744,20 @@ export function ParticleMorph({ className = "" }: { className?: string }) {
     document.documentElement.addEventListener("pointerleave", onLeave);
     canvas.addEventListener("click", advance);
 
-    bindPair(0, 0);
+    let onCover = travel.get() <= 0.55;
+    const onTravel = (position: number) => {
+      if (captionRef.current) {
+        captionRef.current.style.opacity = String(
+          Math.min(1, Math.max(0, (position - 0.74) * 4)),
+        );
+      }
+      const nextCover = position <= 0.55;
+      if (reduceMotion.matches && visible && nextCover !== onCover) render();
+      onCover = nextCover;
+    };
+    const unsubscribe = travel.on("change", onTravel);
+    onTravel(travel.get());
+    bindPair(from, from);
     setCaption();
     time = 1;
     resize();
@@ -727,6 +765,7 @@ export function ParticleMorph({ className = "" }: { className?: string }) {
 
     return () => {
       stop();
+      unsubscribe();
       io.disconnect();
       ro.disconnect();
       mo.disconnect();
@@ -742,31 +781,22 @@ export function ParticleMorph({ className = "" }: { className?: string }) {
       gl.deleteShader(vs);
       gl.deleteShader(fs);
     };
-  }, [supported]);
+  }, [supported, travel]);
 
-  if (!supported) return <NeuralCore className={className} />;
+  if (!supported) return <NeuralCore className="opacity-20" />;
 
   return (
-    <div className={`relative h-full w-full ${className}`}>
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-[18%] rounded-full bg-[radial-gradient(circle,rgba(8,145,178,0.16),transparent_65%)] blur-2xl dark:bg-[radial-gradient(circle,rgba(34,211,238,0.16),transparent_65%)]"
-      />
+    <>
       <canvas
         ref={glRef}
         aria-hidden
-        className="absolute inset-0 block h-full w-full cursor-crosshair"
-      />
-      <canvas
-        ref={hudRef}
-        aria-hidden
-        className="pointer-events-none absolute inset-0 block h-full w-full"
+        className="absolute inset-0 block h-full w-full"
       />
       <span
         ref={captionRef}
         aria-hidden
-        className="pointer-events-none absolute bottom-3 left-8 font-mono text-[10px] uppercase tracking-[0.2em] text-neutral-500 dark:text-neutral-400"
+        className="pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.18em]"
       />
-    </div>
+    </>
   );
 }
