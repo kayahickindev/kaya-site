@@ -3,7 +3,7 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import type { MotionValue } from "framer-motion";
 import { formatCount } from "@/lib/github-contributions";
-import { GRAPH_BEAT, STAGGER, ramp } from "./aperture";
+import { LANDING, STAGGER } from "./aperture";
 import styles from "./CommandCenter.module.css";
 
 // Use the reported total even when the feed's visible days cover a partial week.
@@ -24,14 +24,13 @@ export function ContributionTotal({
     let frame = 0;
     let start = 0;
     const tick = (now: number) => {
-      const time = Math.min(1, Math.max(0, (now - start) / 1850));
-      const glide = ramp(GRAPH_BEAT, 3, travel.get());
-      const amount = Math.max(1 - (1 - time) ** 3, glide);
+      const time = Math.min(1, Math.max(0, (now - start) / 1400));
+      const amount = 1 - (1 - time) ** 3;
       element.textContent = formatCount(total * amount);
       if (amount < 1) frame = requestAnimationFrame(tick);
     };
     const update = () => {
-      if (reduced.matches || travel.get() < GRAPH_BEAT) {
+      if (reduced.matches || travel.get() < LANDING) {
         if (start) {
           cancelAnimationFrame(frame);
           element.textContent = display;

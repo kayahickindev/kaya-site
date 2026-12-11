@@ -57,11 +57,11 @@
 }
 .story {
   position: relative;
-  height: 568svh;
+  height: 200svh;
 }
 .anchor {
   position: absolute;
-  top: 78svh;
+  top: 100svh;
   scroll-margin-top: -5rem;
 }
 .stage {
@@ -163,13 +163,6 @@
 }
 .github:hover .profile {
   color: var(--accent);
-}
-.ending footer {
-  padding: 4svh 0 6svh;
-  border-color: var(--line);
-}
-.ending footer p {
-  color: var(--muted);
 }
 @media (max-width: 46rem) {
   .actions {
@@ -342,18 +335,6 @@
     transform: translateY(5px);
   }
 }
-@keyframes kindle {
-  from {
-    opacity: 0.08;
-  }
-  30% {
-    opacity: 1;
-    fill: var(--accent);
-  }
-  to {
-    opacity: 1;
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
   .stage:not([data-skip]) .title > * {
     display: inline-block;
@@ -393,12 +374,6 @@
   .stage[data-glass] .down svg {
     animation: none;
   }
-  .activity:not([data-play]) rect {
-    opacity: 0.08;
-  }
-  .activity[data-play] rect {
-    animation: kindle 0.36s ease-out backwards;
-  }
 }
 @media (max-width: 46rem) {
   .stage:not([data-skip]) .title > * {
@@ -418,38 +393,24 @@
   }
 }
 
-.traction,
-.activity,
-.signature,
-.ending {
+.scene {
   position: absolute;
   inset: 0;
   opacity: 0;
-  pointer-events: none;
+  padding-inline: var(--gutter);
 }
 .traction {
-  display: flex;
-  align-items: center;
-  padding: 9svh 0 0 9vw;
-}
-.traction + .traction {
-  justify-content: flex-end;
-  padding: 9svh 9vw 0 0;
-}
-.pair {
-  width: 40vw;
+  position: absolute;
+  inset: 13.5svh 7vw auto;
 }
 .metrics {
-  display: grid;
-  gap: 5.6svh;
-  margin-top: 6svh;
-}
-.metric:nth-child(2) {
-  margin-left: 6vw;
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2.2svh;
 }
 .value {
   display: block;
-  font-size: min(9.1vw, 15svh);
+  font-size: min(6.2vw, 9.8svh);
   letter-spacing: -0.052em;
   line-height: 1.12;
   font-variant-numeric: tabular-nums;
@@ -480,7 +441,7 @@
 .unit,
 .caption > span:first-child {
   font:
-    italic min(3.4vw, 5.7svh)/1.06 var(--font-serif),
+    italic min(2.5vw, 4svh)/1.06 var(--font-serif),
     serif;
   letter-spacing: -0.026em;
   color: var(--accent);
@@ -495,49 +456,71 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .traction:not([data-play]) .metrics {
+  .scene:not([data-play]) .metrics {
     opacity: 0;
   }
-  .traction[data-play] .metric {
+  .scene[data-play] .metric {
     animation: settle 0.45s ease-out var(--delay) backwards;
   }
-  .traction[data-play] .reel {
+  .scene[data-play] .reel {
     animation: roll 0.88s cubic-bezier(0.18, 0.73, 0.18, 1) backwards;
   }
 }
-.github {
-  display: contents;
+.terrain {
+  position: absolute;
+  inset: 35svh 5vw 19svh;
+  outline-offset: 3px;
 }
-.github:focus-visible .caption {
-  outline: 2px solid var(--accent);
-  outline-offset: 8px;
+.terrain:focus-visible {
+  outline: 1px solid var(--accent);
+}
+.terrain[data-active] {
+  cursor: crosshair;
+}
+.terrain .tooltip {
+  z-index: 2;
+  font-variant-numeric: tabular-nums;
+}
+.fallback {
+  display: none;
+}
+.stage[data-fallback] .fallback {
+  display: block;
+  position: absolute;
+  inset: auto 2vw 0;
+}
+.stage[data-fallback] .art {
+  mask-image: radial-gradient(ellipse, transparent 34%, black 78%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stage[data-fallback]:has(.scene[data-play]) .art {
+    opacity: 0;
+  }
+}
+.github {
+  position: absolute;
+  top: 39svh;
+  left: 7vw;
+  display: block;
 }
 .caption {
   display: grid;
-  width: max-content;
-  position: absolute;
-  left: 8vw;
-  top: 15svh;
-  pointer-events: auto;
-  gap: 1.9svh;
+  gap: 1.5svh;
 }
 .caption > span:first-child {
-  font-size: min(3.5vw, 5.4svh);
+  font-size: min(2.55vw, 4.1svh);
 }
 .counter {
   display: grid;
   font:
-    500 min(9vw, 14svh)/1.1 var(--font-geist-sans),
+    500 min(6.9vw, 11svh)/1.1 var(--font-geist-sans),
     sans-serif;
-  color: var(--ink);
-  letter-spacing: -0.054em;
+  letter-spacing: -0.055em;
   font-variant-numeric: tabular-nums;
+  color: #101d24;
 }
-.page {
-  --ink: #101d24;
-}
-:global(.dark) .page {
-  --ink: #f2f8fb;
+:global(.dark) .counter {
+  color: #f2f8fb;
 }
 .counter::before {
   content: attr(data-display);
@@ -550,76 +533,84 @@
 .profile {
   color: var(--muted);
 }
-.grid {
+.scene .actions {
   position: absolute;
-  top: 64svh;
-  left: 8vw;
-  width: 84vw;
-  max-width: 155svh;
-  pointer-events: auto;
+  width: max-content;
+  inset: auto 0 8.5svh;
+  margin: auto;
 }
-.ending {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.ending .actions {
-  pointer-events: auto;
-}
-.ending footer {
+.scene footer {
   position: absolute;
   inset: auto var(--gutter) 0;
-  padding: 3.6svh 0;
+  padding: 2svh 0;
+  border-color: var(--line);
   text-align: center;
-  background: linear-gradient(transparent, var(--paper) 48%);
 }
-@media (max-width: 46rem), (max-aspect-ratio: 4/5) {
-  .traction,
-  .traction + .traction {
-    padding: 0 8vw;
-    align-items: flex-start;
-    justify-content: flex-start;
-  }
-  .pair {
-    width: 100%;
-    margin-top: 51svh;
-  }
-  .traction + .traction .pair {
-    margin-top: 18svh;
+.scene footer p {
+  color: var(--muted);
+}
+.scene:not(:has(.terrain)) .traction {
+  top: 34svh;
+}
+@media (max-width: 46rem) and (min-height: 521px), (max-aspect-ratio: 4/5) {
+  .traction {
+    top: max(16.6svh, 110px);
+    left: 7vw;
+    right: 7vw;
   }
   .metrics {
-    margin-top: 3.2svh;
-    gap: 2.4svh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin-top: 1.65svh;
+    row-gap: 1.55svh;
+    column-gap: 4vw;
   }
   .value {
-    font-size: min(17vw, 9svh);
+    font-size: min(11.8vw, 5.85svh);
   }
   .unit {
-    font-size: min(8vw, 4svh);
+    font-size: min(5.7vw, 2.85svh);
   }
-  .metric:nth-child(2) {
-    margin-left: auto;
-    margin-right: 4vw;
+  .github {
+    top: max(43svh, calc(110px + 26svh));
   }
   .caption {
-    top: 18svh;
-    left: 7vw;
-    gap: 1.1svh;
+    gap: 0.95svh;
   }
   .caption > span:first-child {
-    font-size: min(8vw, 4.4svh);
+    font-size: min(5.9vw, 3svh);
   }
   .counter {
-    font-size: min(17vw, 9svh);
+    font-size: min(14vw, 6.6svh);
   }
-  .grid {
-    width: min(86vw, 52svh);
-    left: 50%;
-    margin-left: max(-43vw, -26svh);
-    top: 69svh;
+  .profile {
+    font-size: 0.69rem;
+  }
+  .terrain {
+    inset: 45svh 3vw 19svh;
+  }
+  .scene .actions {
+    bottom: 9svh;
+  }
+  .scene:not(:has(.terrain)) .traction {
+    top: 32svh;
   }
 }
-@media (max-height: 540px) and (min-aspect-ratio: 6/5) {
+@media (max-height: 690px) {
+  .label {
+    font-size: 0.69rem;
+  }
+  .metrics {
+    margin-top: 1.15svh;
+  }
+  .scene .actions {
+    bottom: 7.8svh;
+  }
+  .scene footer {
+    padding: 1.65svh 0;
+  }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 6/5) {
   .title {
     font-size: 10svh;
   }
@@ -636,11 +627,23 @@
     height: 2rem;
     left: calc(50% - 1rem);
   }
-  .caption {
-    top: 23svh;
+  .traction {
+    top: 17svh;
   }
-  .grid {
-    top: 70svh;
+  .value {
+    font-size: 8svh;
+  }
+  .github {
+    top: 42svh;
+  }
+  .counter {
+    font-size: 8svh;
+  }
+  .scene footer {
+    padding: 0.75svh 0;
+  }
+  .terrain {
+    inset: 38svh 5vw 20svh;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -675,19 +678,7 @@
     display: block;
     inset: 0;
     width: 100%;
-    height: 100svh;
+    height: 100%;
     pointer-events: none;
-  }
-  .stage .activity {
-    height: 200svh;
-  }
-  .stage [data-still="4"] {
-    top: 100svh;
-  }
-  .grid {
-    margin-top: 100svh;
-  }
-  .anchor {
-    top: 100svh;
   }
 }

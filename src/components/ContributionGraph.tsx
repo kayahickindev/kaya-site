@@ -1,6 +1,5 @@
 "use client";
 
-import { SWEEP_DELAY, SWEEP_DURATION } from "./aperture";
 import styles from "./CommandCenter.module.css";
 import { useMemo, useRef } from "react";
 import { MotionConfig, motion, useReducedMotion } from "framer-motion";
@@ -88,7 +87,7 @@ export function layoutCells(days: ContributionDay[], weeks: number): Cell[] {
   return cells;
 }
 
-function cellTitle(cell: Cell) {
+export function cellTitle(cell: Cell) {
   return cell.count === 0
     ? `No contributions on ${formatDay(cell.date)}`
     : `${formatCount(cell.count)} contribution${cell.count === 1 ? "" : "s"} on ${formatDay(cell.date)}`;
@@ -175,7 +174,7 @@ export function ContributionGraph({
             className="block h-auto w-full"
           >
             {cells.map(
-              (cell, index) =>
+              (cell) =>
                 cell.x >= start &&
                 cell.x < end && (
                   <rect
@@ -186,9 +185,6 @@ export function ContributionGraph({
                     width={COMPACT_CELL}
                     height={COMPACT_CELL}
                     rx={5}
-                    style={{
-                      animationDelay: `${SWEEP_DELAY + (SWEEP_DURATION * index) / cells.length}ms`,
-                    }}
                     fill={cellFills[cell.level]}
                   />
                 ),

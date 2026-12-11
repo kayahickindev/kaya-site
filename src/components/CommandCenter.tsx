@@ -13,13 +13,7 @@ import {
 import { type PublicMarketingMetricsSnapshot } from "@/lib/marketing-metrics";
 import { ContributionGraph } from "./ContributionGraph";
 import { Footer } from "./Footer";
-import {
-  GRAPH_BEAT,
-  METRICS_BEAT,
-  LAST_BEAT,
-  GRID_BEAT,
-  ramp,
-} from "./aperture";
+import { LANDING, ramp } from "./aperture";
 import { MetricTiles, ContributionTotal } from "./MetricTiles";
 import { ParticleMorph } from "./ParticleMorph";
 import { TopNav } from "./TopNav";
@@ -127,8 +121,6 @@ function metricTiles(metrics: PublicMarketingMetricsSnapshot) {
   ];
 }
 
-// Contributions for the last year, straight from GitHub's calendar. The whole
-// strip links to the profile; with no calendar it renders nothing.
 function GitHubStrip({
   calendar,
   travel,
@@ -141,29 +133,40 @@ function GitHubStrip({
   const caption = "contributions in the last year";
 
   return (
-    <a
-      href={siteConfig.github.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={`${total} ${caption} on GitHub, ${profile}`}
-      className={`${styles.github} group focus-visible:outline-offset-4`}
-    >
-      <span data-grid="" className={styles.grid}>
-        <ContributionGraph calendar={calendar} variant="compact" />
-      </span>
-      <span data-caption="" className={styles.caption}>
-        <span>
-          <ContributionTotal total={calendar.total} travel={travel} /> {caption}
+    <>
+      <div
+        data-terrain=""
+        className={styles.terrain}
+        role="group"
+        aria-label="GitHub contributions by day"
+      >
+        <span data-tipbox="" className={styles.tooltip} hidden />
+        <div className={styles.fallback}>
+          <ContributionGraph calendar={calendar} variant="compact" />
+        </div>
+      </div>
+      <a
+        href={siteConfig.github.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`${total} ${caption} on GitHub, ${profile}`}
+        className={`${styles.github} group focus-visible:outline-offset-4`}
+      >
+        <span data-caption="" className={styles.caption}>
+          <span>
+            <ContributionTotal total={calendar.total} travel={travel} />{" "}
+            {caption}
+          </span>
+          <span className={styles.profile}>
+            {profile}
+            <ArrowUpRight
+              size={13}
+              className="transition motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5"
+            />
+          </span>
         </span>
-        <span className={styles.profile}>
-          {profile}
-          <ArrowUpRight
-            size={13}
-            className="transition motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5"
-          />
-        </span>
-      </span>
-    </a>
+      </a>
+    </>
   );
 }
 
@@ -222,111 +225,74 @@ export function CommandCenter({
     const story = element?.parentElement;
     if (!element || !story) return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    const [cover, first, second, activity, signature, ending] =
+    const [cover, scene] =
       element.querySelectorAll<HTMLElement>("[data-layer]");
-    const caption = element.querySelector<HTMLElement>("[data-caption]");
-    const actions = ending.querySelector<HTMLElement>("[data-actions]");
-    const grid = element.querySelector<HTMLElement>("[data-grid]");
-    const buttons = Array.from(
-      element.querySelectorAll<HTMLAnchorElement>("[data-magnet]"),
-    );
+    const buttons =
+      element.querySelectorAll<HTMLAnchorElement>("[data-magnet]");
     let distance = 1;
-    let snapTimer = 0;
-    let touching = false;
-    const show = (
-      panel: HTMLElement | undefined | null,
-      opacity: number,
-      x = 0,
-      y = 0,
-      scale = 1,
-    ) => {
-      if (!panel) return;
+    let target = 0;
+    let frame = 0;
+    let last = 0;
+    const show = (panel: HTMLElement, opacity: number, transform: string) => {
       const hidden = !reduced.matches && opacity === 0;
       if (panel.inert !== hidden) panel.inert = hidden;
       panel.style.visibility = hidden ? "hidden" : "";
       panel.style.opacity = reduced.matches ? "1" : String(opacity);
-      panel.style.transform = reduced.matches
-        ? ""
-        : `translate3d(${x}vw,${y}svh,0) scale(${scale})`;
+      panel.style.transform = reduced.matches ? "" : transform;
     };
-    const update = () => {
-      const beat = Math.min(LAST_BEAT, Math.max(0, window.scrollY / distance));
-      travel.set(beat);
+
+    const paint = (position: number) => {
+      travel.set(position);
+      const exit = ramp(0.08, 0.39, position);
+      const entry = ramp(LANDING, 0.86, position);
+      show(cover, 1 - exit, `scale(${1 + 0.21 * exit})`);
+      show(scene, entry, `translateY(${(1 - entry) * 2.4}svh)`);
+      scene.toggleAttribute("data-play", position >= LANDING);
+    };
+
+    // An exponential approach with the same response at 60 and 120 Hz.
+    // Only the presentation is interpolated. Scroll position stays native.
+    const glide = (now: number) => {
+      const dt = Math.max(0, Math.min(50, now - last));
+      last = now;
+      const delta = target - travel.get();
+      if (Math.abs(delta) < 0.00025) {
+        paint(target);
+        frame = 0;
+        return;
+      }
+      paint(target - delta * Math.pow(0.9, (dt * 60) / 1000));
+      frame = requestAnimationFrame(glide);
+    };
+    const readScroll = () => {
+      target = Math.max(0, Math.min(1, window.scrollY / distance));
       element.toggleAttribute("data-glass", window.scrollY > 1);
       if (window.scrollY > 0 || reduced.matches)
         element.setAttribute("data-skip", "");
-      const portal = ramp(0.08, 0.37, beat);
-      show(cover, 1 - portal, 0, 0, 1 + portal * 0.28);
-      const enter = ramp(0.475, 0.71, beat);
-      const swap = ramp(1.27, 1.62, beat);
-      const skyline = ramp(2.21, 2.51, beat);
-      show(first, enter * (1 - swap), -10 * (1 - enter) - swap * 16);
-      show(
-        second,
-        ramp(1.46, 1.76, beat) *
-          (1 - (contributions ? skyline : ramp(4.12, 4.45, beat))),
-        14 * (1 - ramp(1.45, 1.88, beat)) + skyline * 9,
-      );
-      first.toggleAttribute("data-play", beat >= METRICS_BEAT);
-      second.toggleAttribute("data-play", beat >= 1.51);
-      const flatten = ramp(3.08, 3.84, beat);
-      const close = ramp(4.14, 4.49, beat);
-      show(
-        activity,
-        contributions ? ramp(GRAPH_BEAT, 2.56, beat) * (1 - close) : 0,
-      );
-      show(caption, 1, 0, 9 * flatten - 3 * (1 - skyline));
-      show(grid, ramp(GRID_BEAT, 3.87, beat));
-      activity.toggleAttribute("data-play", beat >= GRID_BEAT);
-      show(signature, ramp(4.41, 4.78, beat) * (1 - ramp(5.24, 5.77, beat)));
-      const loop = ramp(5.14, 5.96, beat);
-      show(ending, ramp(4.63, 4.96, beat));
-      show(actions, 1, 0, (1 - loop) * 20);
+    };
+    const scroll = () => {
+      readScroll();
+      if (reduced.matches || frame) return;
+      last = performance.now();
+      frame = requestAnimationFrame(glide);
     };
     const measure = () => {
-      distance = Math.max(
-        1,
-        (story.offsetHeight - element.offsetHeight) / LAST_BEAT,
-      );
-      update();
-    };
-    // A small resting zone, never a wheel/touch handler that hijacks scrolling.
-    const cancel = () => window.clearTimeout(snapTimer);
-    const scroll = () => {
-      update();
-      cancel();
-      if (reduced.matches || touching) return;
-      snapTimer = window.setTimeout(() => {
-        const top = Math.round(window.scrollY / distance) * distance;
-        const delta = Math.abs(window.scrollY - top);
-        if (delta > 1 && delta < distance * 0.135)
-          window.scrollTo({ top, behavior: "smooth" });
-      }, 175);
-    };
-    const down = () => {
-      touching = true;
-      cancel();
-    };
-    const up = () => {
-      touching = false;
-      scroll();
+      cancelAnimationFrame(frame);
+      frame = 0;
+      distance = Math.max(1, story.offsetHeight - element.offsetHeight);
+      readScroll();
+      paint(target);
     };
     const reset = () =>
       buttons.forEach((button) => (button.style.translate = ""));
     const attract = (event: PointerEvent) => {
       if (reduced.matches || event.pointerType !== "mouse") return;
-      const beat = travel.get();
-      if (beat > 0.11 && beat < 4.88) return;
-      const button = buttons[beat < 1 ? 0 : 1];
+      const position = travel.get();
+      if (position > 0.11 && position < 0.9) return;
+      const button = buttons[position < 0.5 ? 0 : 1];
       const row = button.parentElement!;
-      const dy =
-        event.clientY -
-        (row.offsetTop +
-          button.offsetHeight / 2 +
-          (beat < 1
-            ? 0
-            : 0.2 * element.clientHeight * (1 - ramp(5.14, 5.96, beat))));
-      const dx = event.clientX - (row.offsetLeft + button.offsetWidth / 2);
+      const dx = event.clientX - row.offsetLeft - button.offsetWidth / 2;
+      const dy = event.clientY - row.offsetTop - button.offsetHeight / 2;
       const pull = 0.26 * (1 - ramp(22, 104, Math.hypot(dx, dy)));
       button.style.translate = pull ? `${dx * pull}px ${dy * pull}px` : "";
     };
@@ -337,20 +303,15 @@ export function CommandCenter({
     const controller = new AbortController();
     const options = { passive: true, signal: controller.signal };
     window.addEventListener("scroll", scroll, options);
-    window.addEventListener("pointerdown", down, options);
-    window.addEventListener("pointerup", up, options);
-    window.addEventListener("pointercancel", up, options);
-    window.addEventListener("keydown", cancel, options);
-    window.addEventListener("wheel", cancel, options);
     window.addEventListener("pointermove", attract, options);
     document.documentElement.addEventListener("pointerleave", reset, options);
     reduced.addEventListener("change", measure, options);
     return () => {
-      cancel();
+      cancelAnimationFrame(frame);
       resize.disconnect();
       controller.abort();
     };
-  }, [travel, contributions]);
+  }, [travel]);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -399,36 +360,18 @@ export function CommandCenter({
                 <ArrowDown size={20} strokeWidth={1.5} />
               </a>
             </div>
-            {[1, 2].map((beat) => (
-              <section data-layer="" key={beat} className={styles.traction}>
-                <canvas aria-hidden data-still={beat} />
-                <div className={styles.pair}>
-                  <p className={styles.label}>Live traction · MyFutureSelf</p>
-                  <MetricTiles
-                    metrics={liveMetricTiles.slice((beat - 1) * 2, beat * 2)}
-                  />
-                </div>
-              </section>
-            ))}
-            <div
-              data-layer=""
-              className={styles.activity}
-              hidden={!contributions}
-            >
-              <canvas aria-hidden data-still="3" />
-              <canvas aria-hidden data-still="4" />
+            <section data-layer="" className={styles.scene}>
+              <canvas aria-hidden data-still="" />
+              <div className={styles.traction}>
+                <p className={styles.label}>Live traction · MyFutureSelf</p>
+                <MetricTiles metrics={liveMetricTiles} />
+              </div>
               {contributions && (
                 <GitHubStrip calendar={contributions} travel={travel} />
               )}
-            </div>
-            <div data-layer="" className={styles.signature}>
-              <canvas aria-hidden data-still="5" />
-            </div>
-            <div data-layer="" className={styles.ending}>
-              <canvas aria-hidden data-still="6" />
               <Actions />
               <Footer />
-            </div>
+            </section>
           </div>
           <div id="activity" className={styles.anchor} />
         </div>
