@@ -2,6 +2,10 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* The landing hero's instrument-panel layout: wide desktop screens only.
+   Narrower or squarer screens get the stacked layout. */
+@custom-variant hud (@media (width >= 80rem) and (min-aspect-ratio: 3/2));
+
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);

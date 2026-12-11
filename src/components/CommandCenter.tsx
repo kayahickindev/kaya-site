@@ -194,20 +194,18 @@ function GitHubStrip({ calendar }: { calendar: ContributionCalendar }) {
         transition={{ duration: 0.42, ease, delay: 0.6 }}
         className="group block rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 focus-visible:ring-offset-4 focus-visible:ring-offset-transparent"
       >
-        <span className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-          <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500 dark:text-neutral-300">
-            {caption}
-          </span>
-          <span className="inline-flex items-center gap-1 font-mono text-xs text-neutral-500 transition group-hover:text-amber-700 dark:text-neutral-400 dark:group-hover:text-amber-300">
-            {profile}
-            <ArrowUpRight
-              size={12}
-              className="transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-            />
-          </span>
+        <span className="mb-2 block text-[11px] font-mono uppercase tracking-[0.18em] hud:text-right text-neutral-500 dark:text-neutral-300">
+          {caption}
         </span>
         <span className="block transition group-hover:opacity-90">
           <ContributionGraph calendar={calendar} variant="compact" />
+        </span>
+        <span className="mt-2 flex items-center justify-end gap-1 font-mono text-xs text-neutral-500 transition group-hover:text-amber-700 dark:text-neutral-400 dark:group-hover:text-amber-300">
+          {profile}
+          <ArrowUpRight
+            size={12}
+            className="transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+          />
         </span>
       </motion.a>
     </MotionConfig>
@@ -229,7 +227,12 @@ export function CommandCenter({
       <div className="relative z-10 grid min-h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] gap-4 px-4 py-3 sm:px-5 sm:py-4 lg:px-7">
         <TopNav />
 
-        <section className="grid grid-cols-1 content-center gap-10 pb-4 lg:grid-cols-[minmax(0,45rem)_minmax(22rem,1fr)] lg:items-center lg:gap-6 lg:pb-6 2xl:grid-cols-[minmax(0,52rem)_minmax(0,1fr)]">
+        {/* Stacked on phones and squarish screens. On wide desktops the
+            animation fills the whole stage (its corner brackets frame the
+            hero) and the readouts sit in the four corners around its ring.
+            The stage is a size container: the ring scales with its height,
+            so the type and the graph size from cqh and cqw to stay clear. */}
+        <section className="relative flex flex-col gap-10 pb-4 md:grid md:grid-cols-2 md:gap-x-12 hud:grid-rows-[auto_1fr_auto] hud:gap-0 hud:px-2 hud:py-7 hud:[container-type:size]">
           <div
             style={
               {
@@ -237,7 +240,7 @@ export function CommandCenter({
                 "--intro-duration": "0.48s",
               } as CSSProperties
             }
-            className="intro-rise flex flex-col gap-6 lg:gap-8 2xl:gap-10"
+            className="intro-rise relative z-10 flex w-fit flex-col gap-6 md:col-span-2 hud:col-span-1 hud:col-start-1 hud:row-start-1 hud:gap-[2.6cqh] hud:self-start"
           >
             <div className="group flex w-fit items-center gap-3">
               <span className="relative block h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-black/10 shadow-[0_4px_16px_-6px_rgba(0,0,0,0.4)] ring-1 ring-amber-400/25 dark:border-white/15">
@@ -260,74 +263,77 @@ export function CommandCenter({
               </span>
             </div>
 
-            <div className="relative max-w-5xl">
+            <div className="relative">
               <div aria-hidden className="aurora" />
               <div className="relative">
+                {/* Two masks, one per line, so the headline always breaks
+                    after "build" and each line rises on its own. */}
                 <RevealHeadline
-                  words={["I", "build", "AI", "agents."]}
-                  className="text-5xl font-semibold leading-[0.95] text-neutral-950 sm:text-6xl sm:leading-[0.92] xl:text-7xl 2xl:text-8xl dark:text-white"
+                  words={["I build", "AI agents."]}
+                  className="text-5xl font-semibold leading-[0.95] text-neutral-950 sm:text-6xl sm:leading-[0.92] lg:text-7xl hud:max-w-[6em] hud:text-[clamp(3rem,8.2cqh,6.5rem)] dark:text-white"
                 />
               </div>
-            </div>
-
-            <div className="flex max-w-[34rem] flex-col gap-7 lg:gap-9 2xl:gap-10">
-              <div>
-                <p className="mb-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500 dark:text-neutral-300">
-                  Live traction · MyFutureSelf
-                </p>
-                <MetricTiles metrics={liveMetricTiles} accent="amber" />
-              </div>
-
-              {contributions ? <GitHubStrip calendar={contributions} /> : null}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href="/work"
-                className="inline-flex h-10 items-center gap-2 rounded-md border border-amber-400/40 bg-amber-400/15 px-4 text-sm font-medium text-amber-800 backdrop-blur transition hover:-translate-y-0.5 hover:border-amber-400/60 hover:bg-amber-400/25 dark:text-amber-200 dark:hover:bg-amber-400/20"
-              >
-                See work
-                <ArrowRight size={16} />
-              </Link>
-              <SocialPill
-                href={siteConfig.social.github}
-                label="GitHub"
-                icon={GitHubIcon}
-                brandClass="hover:bg-[#181717] hover:text-white hover:border-[#181717] dark:hover:bg-white dark:hover:text-neutral-950"
-              />
-              <SocialPill
-                href={siteConfig.social.linkedin}
-                label="LinkedIn"
-                icon={LinkedInIcon}
-                brandClass="hover:bg-[#0a66c2] hover:text-white hover:border-[#0a66c2]"
-              />
-              <SocialPill
-                href={siteConfig.social.twitter}
-                label="X / Twitter"
-                icon={TwitterIcon}
-                brandClass="hover:bg-black hover:text-white hover:border-black dark:hover:bg-white dark:hover:text-neutral-950"
-              />
-              <SocialPill
-                href={siteConfig.social.instagram}
-                label="Instagram"
-                icon={InstagramIcon}
-                brandClass="hover:bg-gradient-to-tr hover:from-amber-500 hover:via-pink-600 hover:to-purple-700 hover:text-white hover:border-transparent"
-              />
             </div>
           </div>
 
           <div
             style={
               {
-                "--intro-x": "16px",
-                "--intro-duration": "0.5s",
+                "--intro-duration": "0.6s",
                 "--intro-delay": "0.08s",
               } as CSSProperties
             }
-            className="intro-rise relative mx-auto aspect-square w-full max-w-[min(640px,calc(100dvh-160px))] lg:max-w-[min(720px,calc(100dvh-140px))]"
+            className="intro-rise relative mx-auto aspect-square w-full max-w-[34rem] md:col-span-2 hud:col-auto hud:absolute hud:inset-y-0 hud:-inset-x-7 hud:mx-0 hud:aspect-auto hud:w-auto hud:max-w-none"
           >
             <ParticleMorph />
           </div>
+
+          <div className="relative z-10 w-full max-w-[34rem] md:col-start-1 md:row-start-3 hud:col-start-2 hud:row-start-1 hud:w-[clamp(17.5rem,24cqh,22rem)] hud:self-start hud:justify-self-end">
+            <p className="mb-2 text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500 dark:text-neutral-300">
+              Live traction · MyFutureSelf
+            </p>
+            <MetricTiles metrics={liveMetricTiles} accent="amber" />
+          </div>
+
+          <div className="relative z-10 flex w-fit flex-wrap items-center gap-2 md:col-start-1 md:row-start-4 hud:col-start-1 hud:row-start-3 hud:mb-4 hud:self-end">
+            <Link
+              href="/work"
+              className="inline-flex h-10 items-center gap-2 rounded-md border border-amber-400/40 bg-amber-400/15 px-4 text-sm font-medium text-amber-800 backdrop-blur transition hover:-translate-y-0.5 hover:border-amber-400/60 hover:bg-amber-400/25 dark:text-amber-200 dark:hover:bg-amber-400/20"
+            >
+              See work
+              <ArrowRight size={16} />
+            </Link>
+            <SocialPill
+              href={siteConfig.social.github}
+              label="GitHub"
+              icon={GitHubIcon}
+              brandClass="hover:bg-[#181717] hover:text-white hover:border-[#181717] dark:hover:bg-white dark:hover:text-neutral-950"
+            />
+            <SocialPill
+              href={siteConfig.social.linkedin}
+              label="LinkedIn"
+              icon={LinkedInIcon}
+              brandClass="hover:bg-[#0a66c2] hover:text-white hover:border-[#0a66c2]"
+            />
+            <SocialPill
+              href={siteConfig.social.twitter}
+              label="X / Twitter"
+              icon={TwitterIcon}
+              brandClass="hover:bg-black hover:text-white hover:border-black dark:hover:bg-white dark:hover:text-neutral-950"
+            />
+            <SocialPill
+              href={siteConfig.social.instagram}
+              label="Instagram"
+              icon={InstagramIcon}
+              brandClass="hover:bg-gradient-to-tr hover:from-amber-500 hover:via-pink-600 hover:to-purple-700 hover:text-white hover:border-transparent"
+            />
+          </div>
+
+          {contributions ? (
+            <div className="relative z-10 w-full max-w-[34rem] md:col-start-2 md:row-span-2 md:row-start-3 md:self-start hud:col-start-2 hud:row-span-1 hud:row-start-3 hud:w-[clamp(18rem,calc(50cqw-41cqh),38rem)] hud:max-w-none hud:self-end hud:justify-self-end">
+              <GitHubStrip calendar={contributions} />
+            </div>
+          ) : null}
         </section>
 
         <Footer />
