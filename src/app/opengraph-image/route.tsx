@@ -1,7 +1,10 @@
 import { ImageResponse } from "next/og";
 import { readFile } from "fs/promises";
 import { join } from "path";
-import { getContributionCalendar } from "@/lib/github-contributions";
+import {
+  CONTRIBUTIONS_FALLBACK,
+  getContributionCalendar,
+} from "@/lib/github-contributions";
 import { getMarketingMetrics } from "@/lib/marketing-metrics";
 import { siteConfig } from "@/data/content";
 
@@ -42,9 +45,9 @@ export async function GET() {
       dataUrl("mfs-4.jpg", "image/jpeg"),
     ]);
 
-  // Contributions are read live; "50K+" is the floor published on the site
-  // (50,991 on 2026-11-02) for when GitHub's calendar cannot be read.
-  const contributions = calendar ? thousands(calendar.total) : "50K+";
+  // Contributions are read live, with the site's shared fallback for when
+  // GitHub's calendar cannot be read.
+  const contributions = calendar ? thousands(calendar.total) : CONTRIBUTIONS_FALLBACK;
 
   const stats = [
     { value: metrics.metrics.arr.display, label: "ARR" },

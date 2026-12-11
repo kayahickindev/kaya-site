@@ -154,14 +154,14 @@ test("removes exact private values from the public profile snapshot", () => {
 test("the recorded snapshot carries the figures the site publishes", () => {
   const recorded = FALLBACK_MARKETING_METRICS.metrics;
 
-  assert.equal(recorded.appDownloads.display, "92K+");
+  assert.equal(recorded.appDownloads.display, "117K+");
   assert.equal(recorded.appStoreRating.display, "4.6");
-  assert.equal(recorded.appStoreReviews.display, "2,335");
-  assert.equal(recorded.fiveStarRatings.display, "2,000+");
-  assert.equal(recorded.futureSelfActions.display, "173K+");
-  assert.equal(recorded.coachingValueDelivered.display, "$15.4M+");
-  assert.equal(recorded.payingSubscribers.display, "5,000+");
-  assert.equal(recorded.arr.display, "$189K");
+  assert.equal(recorded.appStoreReviews.display, "2,968");
+  assert.equal(recorded.fiveStarRatings.display, "2,300+");
+  assert.equal(recorded.futureSelfActions.display, "225K+");
+  assert.equal(recorded.coachingValueDelivered.display, "$18.5M+");
+  assert.equal(recorded.payingSubscribers.display, "6,000+");
+  assert.equal(recorded.arr.display, "$239K");
   assert.equal(recorded.arr.label, "ARR");
 });
 

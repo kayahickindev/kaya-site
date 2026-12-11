@@ -36,11 +36,11 @@ export type PublicMarketingMetricsSnapshot = Omit<
   };
 };
 
-// Last recorded public snapshot, 2026-11-02. Store and product figures are the
-// live feed's snapshot generated 2026-11-02 05:16 UTC (App Store Connect for
-// downloads, rating and ratings count; the MyFutureSelf metrics function for
-// Future Self Actions and coaching value). Paying subscribers and ARR are the
-// figures Kaya verified on 2026-11-02.
+// Last recorded public snapshot, 2026-12-11: the live feed generated
+// 2026-12-11 05:16 UTC (App Store Connect for downloads, rating and ratings
+// count; the MyFutureSelf metrics function for Future Self Actions and coaching
+// value), and the paying subscriber and ARR figures production published from
+// it the same day.
 //
 // Production reads live figures through FOUNDER_METRICS_ACCESS_TOKEN. Without
 // the token every page renders this snapshot, so it has to be correct on its own.
@@ -54,35 +54,35 @@ export const FALLBACK_MARKETING_METRICS: MarketingMetricsSnapshot = {
   generatedAt: "fallback",
   metrics: {
     // The live feed carries the exact download count; this raw is the floor of
-    // the published 92K+ and only ever feeds the `raw > 0` shape check.
-    appDownloads: { raw: 92000, display: "92K+", label: "Downloads" },
+    // the published 117K+ and only ever feeds the `raw > 0` shape check.
+    appDownloads: { raw: 117000, display: "117K+", label: "Downloads" },
     appStoreRating: {
-      raw: 4.637945695931476,
+      raw: 4.637719878706199,
       display: "4.6",
       label: "App Store rating",
     },
-    appStoreReviews: { raw: 2335, display: "2,335", label: "Ratings" },
-    // Feed snapshot 2026-11-10: 905 App Store plus 1,098 Google Play.
-    fiveStarRatings: { raw: 2003, display: "2,000+", label: "5-star ratings" },
+    appStoreReviews: { raw: 2968, display: "2,968", label: "Ratings" },
+    // iOS plus Android, feed snapshot 2026-12-11.
+    fiveStarRatings: { raw: 2313, display: "2,300+", label: "5-star ratings" },
     futureSelfActions: {
-      raw: 173355,
-      display: "173K+",
+      raw: 224557,
+      display: "225K+",
       label: "Future Self Actions",
     },
     coachingValueDelivered: {
-      raw: 15396532,
-      display: "$15.4M+",
+      raw: 18507999,
+      display: "$18.5M+",
       label: "Modeled Coaching Value",
     },
     paidSubscribersEver: {
       raw: 0,
-      display: "4.7K+",
+      display: "5.7K+",
       label: "Active Paid Subscribers",
     },
-    arr: { raw: 0, display: "$189K", label: "ARR" },
+    arr: { raw: 0, display: "$239K", label: "ARR" },
     payingSubscribers: {
-      raw: 5000,
-      display: "5,000+",
+      raw: 6000,
+      display: "6,000+",
       label: "Paying subscribers",
     },
   },

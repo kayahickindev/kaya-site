@@ -31,7 +31,7 @@ export const siteConfig = {
     // beat ending on a number. The full story sits behind "Read the full story".
     summary: (payingSubscribers: string) => [
       "I grew up poor in a farm town and started working in my dad's landscaping business at 13. That money bought my first computer, and I taught myself to code hacking Minecraft servers. I graduated valedictorian, paid my own way through Miami University and finished cum laude.",
-      `MyFutureSelf is my third profitable company. I built the iOS and Android apps, the backend, the AI and the company brain our agents run on 24/7, and I merged 2,800+ PRs in October. Today ${payingSubscribers} people pay for it.`,
+      `MyFutureSelf is my third profitable company. I built the iOS and Android apps, the backend, the AI and the company brain our agents run on 24/7, and I merged nearly 5,000 PRs in November. Today ${payingSubscribers} people pay for it.`,
     ],
     // The LinkedIn About, verbatim. The about page passes in the live paying
     // subscriber figure ("5,000+"), so the last paragraph never goes stale.
@@ -39,7 +39,7 @@ export const siteConfig = {
       "I'm the co-founder and CTO of MyFutureSelf, an AI agent that is your future self. It tells you what to do today and who can help you get there.",
       "I grew up poor in a farm town and started working in my dad's landscaping business at 13. That money bought my first computer, and I went from hacking Minecraft servers to learning how to code in middle school. I graduated valedictorian as a three-sport athlete, then paid my own way through Miami University and finished cum laude.",
       "MyFutureSelf is my third profitable company. I co-founded a web development agency freshman year, then Appointra, a cold outreach agency for AI startups that hit $20K MRR in three months.",
-      "Giancarlo Sarti and I started MyFutureSelf together, and I lead development. I built our iOS and Android apps, the backend, the AI, and the company brain our agents work off 24/7, writing code, fixing bugs and shipping releases. In one month I merged over 3,000 PRs myself.",
+      "Giancarlo Sarti and I started MyFutureSelf together, and I lead development. I built our iOS and Android apps, the backend, the AI, and the company brain our agents work off 24/7, writing code, fixing bugs and shipping releases. In November alone I merged nearly 5,000 PRs myself.",
       `Today ${payingSubscribers} people pay for MyFutureSelf, and we're now bringing it to universities and corporations.`,
     ],
     sidebar: [

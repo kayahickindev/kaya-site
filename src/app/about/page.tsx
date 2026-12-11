@@ -6,6 +6,10 @@ import { DetailDialog } from "@/components/DetailDialog";
 import { ExperienceTimeline } from "@/components/ExperienceTimeline";
 import { SubpageShell } from "@/components/SubpageShell";
 import { siteConfig } from "@/data/content";
+import {
+  contributionsFloor,
+  getContributionCalendar,
+} from "@/lib/github-contributions";
 import { getMarketingMetrics } from "@/lib/marketing-metrics";
 import { cardSurfaceFeatured } from "@/lib/surfaces";
 
@@ -19,20 +23,24 @@ export const metadata: Metadata = {
 };
 
 // GitHub contributions are contributions, never commits: the figure counts
-// commits, pull requests, issues and reviews. 50,991 in the last year (to
-// November 2026), read from GitHub's contribution calendar on 2026-11-02.
+// commits, pull requests, issues and reviews, read live from GitHub's
+// contribution calendar for the last year.
 // The token figure is coding-tool usage across Codex and Claude, and is
 // separate from the training of the Dog AI model.
-const highlightStats = [
+const highlightStatsFor = (contributions: string) => [
   { value: "9 yrs", label: "professional experience" },
   { value: "3-for-3", label: "profitable companies" },
   { value: "100B+", label: "Codex and Claude tokens" },
-  { value: "50K+", label: "GitHub contributions" },
+  { value: contributions, label: "GitHub contributions" },
 ];
 
 export default async function AboutPage() {
-  const metrics = await getMarketingMetrics();
+  const [metrics, calendar] = await Promise.all([
+    getMarketingMetrics(),
+    getContributionCalendar(siteConfig.github.username),
+  ]);
   const m = metrics.metrics;
+  const highlightStats = highlightStatsFor(contributionsFloor(calendar));
   const summary = siteConfig.about.summary(m.payingSubscribers.display);
   const paragraphs = siteConfig.about.paragraphs(m.payingSubscribers.display);
 

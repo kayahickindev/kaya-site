@@ -73,3 +73,13 @@ export function formatCount(value: number) {
     .toString()
     .replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
+
+// The published contributions figure, floored to the thousand ("93K+"), read
+// live from GitHub's calendar. The fallback is the last reading, 93,543 on
+// 2026-12-11, for when the calendar cannot be read.
+export const CONTRIBUTIONS_FALLBACK = "93K+";
+
+export function contributionsFloor(calendar: ContributionCalendar | null) {
+  if (!calendar) return CONTRIBUTIONS_FALLBACK;
+  return `${formatCount(Math.floor(calendar.total / 1000))}K+`;
+}
