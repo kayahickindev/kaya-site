@@ -4,7 +4,7 @@ import { type ComponentType, type CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { MotionConfig, motion } from "framer-motion";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Award } from "lucide-react";
 import { siteConfig } from "@/data/content";
 import {
   formatCount,
@@ -17,7 +17,7 @@ import {
 import { ContributionGraph } from "./ContributionGraph";
 import { Footer } from "./Footer";
 import { MetricTiles } from "./MetricTiles";
-import { NeuralCore } from "./NeuralCore";
+import { ParticleMorph } from "./ParticleMorph";
 import { RevealHeadline } from "./RevealHeadline";
 import { TopNav } from "./TopNav";
 
@@ -293,6 +293,40 @@ export function CommandCenter({
               </div>
             </div>
 
+            <div className="flex max-w-2xl flex-col gap-3">
+              <p className="text-[15px] leading-relaxed text-neutral-600 sm:text-base dark:text-neutral-300">
+                {siteConfig.landing.story}{" "}
+                <Link
+                  href="/about"
+                  className="group inline-flex items-center gap-1 whitespace-nowrap font-medium text-amber-800 underline-offset-4 hover:underline dark:text-amber-200"
+                >
+                  My story
+                  <ArrowRight
+                    size={14}
+                    className="transition group-hover:translate-x-0.5"
+                  />
+                </Link>
+              </p>
+              <ul className="flex flex-wrap gap-1.5">
+                {siteConfig.landing.recognitions.map((r) => (
+                  <li
+                    key={r.label}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white/55 px-2.5 py-1 text-[11px] text-neutral-700 backdrop-blur dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-200"
+                  >
+                    <Award
+                      size={12}
+                      className="text-amber-700 dark:text-amber-300"
+                      aria-hidden
+                    />
+                    <span className="font-medium">{r.label}</span>
+                    <span className="text-neutral-500 dark:text-neutral-400">
+                      {r.source}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
             <div className="flex flex-col gap-5 lg:gap-6 2xl:gap-7">
               <div>
                 <p className="mb-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500 dark:text-neutral-300">
@@ -349,7 +383,7 @@ export function CommandCenter({
             }
             className="intro-rise relative mx-auto aspect-square w-full max-w-[min(640px,calc(100dvh-160px))] lg:max-w-[min(720px,calc(100dvh-140px))]"
           >
-            <NeuralCore />
+            <ParticleMorph />
           </div>
         </section>
 
