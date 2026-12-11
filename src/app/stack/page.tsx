@@ -8,7 +8,7 @@ import { cardSurface } from "@/lib/surfaces";
 export const metadata: Metadata = {
   title: `Stack | ${siteConfig.name}`,
   description:
-    "The product, AI, iOS, backend, and workflow stack Kaya Hickin uses to ship consumer AI products.",
+    "The product, AI, iOS, backend, and workflow stack Kaya Hickin uses to ship AI products.",
   alternates: {
     canonical: `${siteConfig.url}/stack`,
   },

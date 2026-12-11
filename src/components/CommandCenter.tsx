@@ -252,7 +252,7 @@ export function CommandCenter({
                 "--intro-duration": "0.48s",
               } as CSSProperties
             }
-            className="intro-rise flex flex-col gap-4 lg:gap-5 2xl:gap-6"
+            className="intro-rise flex flex-col gap-6 lg:gap-8 2xl:gap-10"
           >
             <div className="group flex w-fit items-center gap-3">
               <span className="relative block h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-black/10 shadow-[0_4px_16px_-6px_rgba(0,0,0,0.4)] ring-1 ring-amber-400/25 dark:border-white/15">
@@ -279,21 +279,13 @@ export function CommandCenter({
               <div aria-hidden className="aurora" />
               <div className="relative">
                 <RevealHeadline
-                  words={[
-                    "I",
-                    "build",
-                    "consumer",
-                    "AI",
-                    "that",
-                    "changes",
-                    "behavior.",
-                  ]}
-                  className="text-4xl font-semibold leading-[0.95] text-neutral-950 sm:text-5xl sm:leading-[0.92] xl:text-6xl 2xl:text-7xl dark:text-white"
+                  words={["I", "build", "AI", "agents."]}
+                  className="text-5xl font-semibold leading-[0.95] text-neutral-950 sm:text-6xl sm:leading-[0.92] xl:text-7xl 2xl:text-8xl dark:text-white"
                 />
               </div>
             </div>
 
-            <div className="flex flex-col gap-5 lg:gap-6 2xl:gap-7">
+            <div className="flex flex-col gap-7 lg:gap-9 2xl:gap-10">
               <div>
                 <p className="mb-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500 dark:text-neutral-300">
                   Live traction · MyFutureSelf

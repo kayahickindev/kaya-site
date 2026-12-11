@@ -47,7 +47,7 @@ export async function generateMetadata(): Promise<Metadata> {
       "Kaya Hickin",
       "MyFutureSelf",
       "Appointra",
-      "consumer AI founder",
+      "AI agents founder",
       "technical co-founder",
       "iOS engineer",
       "Swift",
@@ -61,7 +61,6 @@ export async function generateMetadata(): Promise<Metadata> {
       "Dog AI",
       "full-stack developer",
       "Cincinnati Ohio",
-      "consumer AI startup",
       "three-time founder",
     ],
     robots: {
