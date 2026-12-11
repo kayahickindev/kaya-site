@@ -46,25 +46,23 @@ function MetricTile({
   const { count, ref } = useCountUp(metric.value, 1600, metric.format ?? false, metric.decimals ?? 0);
   const display = metric.display ?? `${metric.prefix ?? ""}${count}${metric.suffix ?? ""}`;
 
-  // A HUD readout: the label on the left, the live figure on the right, one
-  // hairline per row. Right-aligned tabular figures keep the count-up steady.
   return (
     <motion.div
       custom={index}
       initial="hidden"
       animate="show"
       variants={tileVariants}
-      className="flex min-w-0 items-baseline justify-between gap-6 border-t border-black/10 py-2 dark:border-white/10"
+      className="min-w-0"
     >
-      <span className="whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.16em] text-neutral-500 dark:text-neutral-400">
-        {metric.label}
-      </span>
       <span
         ref={ref}
-        className={`text-right text-2xl font-semibold tabular-nums tracking-tight hud:text-[clamp(1.375rem,3.4cqh,2.125rem)] ${valueColorByAccent[accent]}`}
+        className={`block text-2xl font-semibold tabular-nums tracking-tight ${valueColorByAccent[accent]}`}
       >
         {display}
       </span>
+      <div className="mt-1 whitespace-nowrap text-[10px] uppercase tracking-[0.1em] text-neutral-500 dark:text-neutral-400">
+        {metric.label}
+      </div>
     </motion.div>
   );
 }
@@ -79,7 +77,7 @@ export function MetricTiles({
   // useCountUp lands on the final figure at once for reduced motion. Branching
   // here instead would render different text on the server and the client.
   return (
-    <div className="flex flex-col border-b border-black/10 dark:border-white/10">
+    <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
       {metrics.map((metric, index) => (
         <MetricTile
           key={metric.label}
