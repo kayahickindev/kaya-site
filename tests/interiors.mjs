@@ -167,6 +167,14 @@ async function inspectScene(path, width) {
       if (tab.getAttribute("aria-pressed") !== "true") issues.push("inactive portrait tab");
       if (tab === tabs[1] && !document.querySelector("#portrait-story").innerText.includes("Founders, Inc."))
         issues.push("missing Founders, Inc. program");
+      const programs = all('[aria-label="MyFutureSelf startup programs"] li');
+      if (tab === tabs[1]) {
+        const names = programs.map(el => el.textContent.trim());
+        if (names.join("|") !== "NVIDIA Inception|Microsoft for Startups|AWS Activate|Google for Startups Cloud Program|Claude Startups|OpenAI for Startups")
+          issues.push("missing MyFutureSelf program or incorrect attribution");
+        if (width === 375 && innerHeight === 667 && programs.some(el => bounds(el.querySelector("span")).width <= 1))
+          issues.push("program names reduced to a list of vendors");
+      } else if (programs.length) issues.push("programs belong in Education & honors");
       const heading = document.querySelector("#portrait-story h2");
       if (!heading?.offsetWidth || !!document.querySelector("#portrait-story li") !== (tab === tabs[1]))
         issues.push("wrong portrait view");
@@ -356,6 +364,7 @@ export async function verifyInteriors({ url, send, evaluate, viewport, sleep }) 
     const ready = `location.pathname === ${JSON.stringify(path)} && !!document.querySelector("nav[data-marker-ready]")`;
     await waitFor(ready);
     const frames = [...sizes];
+    if (path === "/about") frames.push([375, 667], [768, 568]);
     if (path === "/about") frames.push([320, 400], [320, 460], [338, 320], [445, 320]);
     if (path === "/stack") frames.push([1440, 500]);
     if (path === "/contact") frames.push([500, 500]);
@@ -363,6 +372,18 @@ export async function verifyInteriors({ url, send, evaluate, viewport, sleep }) 
       await viewport(width, height, width < 600);
       const issues = await evaluate(`(${inspectScene.toString()})(${JSON.stringify(path)}, ${width})`);
       assert.deepEqual(issues, [], path + " at " + width + "x" + height + " " + issues.join(", "));
+    }
+    if (path === "/about") {
+      await send("Page.navigate", { url: new URL("/about#honors", url).href });
+      const honors = 'document.querySelectorAll(\'[aria-label="MyFutureSelf startup programs"] li\').length === 6';
+      await waitFor(honors);
+      await evaluate('document.querySelector(\'#portrait-story a[href="/credentials"]\').click()');
+      await waitFor('location.pathname === "/credentials" && !!document.querySelector("[data-credential]")');
+      await evaluate("history.back()");
+      await waitFor('location.hash === "#honors" && ' + honors);
+      await evaluate('document.querySelector(\'nav a[href="/about"]\').click()');
+      await waitFor('!location.hash && !(' + honors + ')');
+      console.log("PASS the honors link survives visiting Credentials and going back");
     }
     if (path === "/work") {
       // Pasting a fragment into the current gallery creates a native entry.
