@@ -167,6 +167,7 @@
   position: relative;
   min-height: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) 48px;
   padding: 7px 7px 0;
   aspect-ratio: 1.599;
@@ -182,23 +183,26 @@
 }
 .imageArea {
   position: relative;
+  display: grid;
+  place-items: center;
+  container-type: size;
   min-height: 0;
   overflow: hidden;
   background: #172219;
   border-radius: 4px;
 }
 .capture {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  width: min(100cqw, 159.9cqh);
+  height: min(100cqh, 62.54cqw);
+  transform-origin: var(--focus);
 }
 .imageArea img {
   object-fit: contain;
   object-position: center;
 }
-.imageArea[data-view="detail"] img {
-  object-fit: cover;
-  object-position: var(--focus);
-  transform: scale(1.65);
+.imageArea[data-view="detail"] .capture {
+  transform: scale(var(--zoom));
 }
 .caption {
   display: flex;
@@ -230,15 +234,18 @@
 .caption button[aria-pressed="true"]::after {
   cursor: zoom-out;
 }
-.detailLabel {
+/* Keep the complete decision area visible, even on a small phone. */
+.capture::after {
+  content: "";
   position: absolute;
-  bottom: 10px;
-  left: 10px;
-  color: #15251b;
-  background: #f4f6ef;
-  border-radius: 4px;
-  font-size: 11px;
-  padding: 7px 10px;
+  inset: var(--inset);
+  opacity: 0;
+  border-radius: 6px;
+  box-shadow: 0 0 0 100vmax #07100eb5;
+  pointer-events: none;
+}
+.imageArea[data-view="detail"] .capture::after {
+  opacity: 1;
 }
 .credit {
   font-size: 10px;
@@ -328,14 +335,15 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .capture {
-    animation: place 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: place 0.42s cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
   .client {
     animation: ink 0.35s ease-out both;
   }
-  .imageArea img {
+  .capture {
     transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
   }
+  .capture::after { transition: opacity .27s ease-out; }
   .siteList button {
     transition:
       background 0.2s,
@@ -344,12 +352,13 @@
   @keyframes place {
     from {
       opacity: 0.5;
-      transform: translateY(14px) translateX(calc(var(--direction) * 8px))
-        scale(0.985);
+      translate: calc(var(--direction) * 8px) 14px;
+      scale: 0.985;
     }
     to {
       opacity: 1;
-      transform: none;
+      translate: 0 0;
+      scale: 1;
     }
   }
   @keyframes ink {
@@ -430,6 +439,9 @@
   }
   .heading {
     padding: 0;
+  }
+  .heading .eyebrow {
+    width: fit-content;
   }
   .stage .heading .title {
     font-size: clamp(30px, 8.7vw, 48px);
@@ -605,6 +617,54 @@
     font-size: 9px;
   }
 }
+@media (width < 520px) and (height < 530px) {
+  .stage {
+    gap: 6px;
+  }
+  .heading .eyebrow, .brief {
+    display: none;
+  }
+  .heading {
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+  }
+  .about {
+    inset-block: 0;
+    min-height: 36px;
+  }
+  .stage .heading .title {
+    margin-top: 0;
+  }
+  .client h2 {
+    font-size: clamp(18px, 5.5vw, 23px);
+    line-height: 1.2;
+  }
+  .gallery {
+    gap: 5px;
+  }
+  .deck {
+    width: min(100%, max(250px, calc((100cqh - 96px) * 1.599 + 16px)));
+    max-height: calc(100% - 20px);
+  }
+  .siteList button {
+    min-height: 34px;
+    justify-content: center;
+    gap: 0;
+    padding: 0;
+  }
+  .siteList .tabNumber { display: none; }
+  .mount {
+    aspect-ratio: auto;
+    grid-template-rows: minmax(0, 1fr) 36px;
+    padding: 4px 4px 0;
+  }
+  .caption :is(button, a) {
+    font-size: 10.5px;
+    min-height: 36px;
+  }
+  .caption button::after { inset: 4px 4px 36px; }
+}
 @media (height <= 499px) and (width >= 520px) {
   .stage {
     grid-template-columns: 29% minmax(0, 1fr);
@@ -659,6 +719,8 @@
     font-size: 10px;
     padding-inline: 7px;
   }
+}
+@media (height <= 499px) {
   .notes {
     gap: 7px;
     padding: 10px 16px;
@@ -677,6 +739,16 @@
     font-size: 12px;
     margin-bottom: 4px;
   }
+}
+@media (height <= 390px) and (width >= 520px) {
+  .stage .heading .title {
+    font-size: clamp(21px, 3.85vw, 32px);
+    max-width: none;
+  }
+  .client h2 {
+    font-size: clamp(16px, 3vw, 26px);
+  }
+  .about { margin-top: 0; min-height: 36px; }
 }
 
 /* In a shallow viewport, move the index beside the browser to give the

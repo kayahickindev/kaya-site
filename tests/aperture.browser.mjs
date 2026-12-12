@@ -54,6 +54,41 @@ const endpoint = async end => {
 };
 const wheel = deltaY => send("Input.dispatchMouseEvent", { type: "mouseWheel", x: 700, y: 450, deltaX: 0, deltaY });
 const clickReach = () => evaluate(`document.querySelector('a[href="#activity"]').click()`);
+const tap = async selector => {
+  const point = await evaluate(`(() => {
+    const box = document.querySelector('${selector}').getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  })()`);
+  await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
+  await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+};
+const tapDuring = async (trigger, animation, destination) => {
+  // Hold the animation itself so the check does not depend on CPU speed.
+  // A synthetic link.click() would miss a snapshot intercepting the real tap.
+  const found = await evaluate(`(async () => {
+    document.querySelector('${trigger}').click();
+    const start = performance.now();
+    while (performance.now() - start < 4500) {
+      await new Promise(requestAnimationFrame);
+      const active = document.getAnimations().find(a => a.animationName === "${animation}" &&
+        a.effect?.pseudoElement?.startsWith("::view-transition-"));
+      if (active) {
+        active.pause();
+        return true;
+      }
+    }
+    return false;
+  })()`);
+  assert.ok(found, "missing animation " + animation);
+  await tap(`nav a[href="${destination}"]`);
+  await evaluate('document.getAnimations().filter(a => a.playState === "paused" && a.effect?.pseudoElement).forEach(a => a.play())');
+  for (let i = 0; i < 80; i++) {
+    if (await evaluate(`location.pathname === "${destination}" && !document.getAnimations().some(a =>
+      a.playState === "running" && a.effect?.pseudoElement?.startsWith("::view-transition-"))`)) return;
+    await sleep(50);
+  }
+  assert.fail("lost tap on " + destination + " during " + animation);
+};
 try {
   for (let i = 0; i < 60 && !socket; i++) {
     try {
@@ -116,6 +151,11 @@ try {
   await endpoint(0);
   await evaluate("history.forward()");
   await endpoint(1);
+  await evaluate('document.querySelector("a.site-mark").click()');
+  await endpoint(0);
+  assert.equal(await evaluate("location.hash"), "");
+  await clickReach();
+  await endpoint(1);
   console.log("PASS reversing a transition and browser history");
 
   await viewport(390, 844, true);
@@ -166,13 +206,19 @@ try {
     await sleep(100);
     const clear = await evaluate(`(() => {
       const bounds = selector => document.querySelector(selector).getBoundingClientRect();
-      const graph = bounds('[data-terrain] [role="img"]');
+      const graph = bounds('[data-terrain] [role="slider"]');
       const caption = bounds('[data-caption]');
       return graph.width > 0 && (graph.top >= caption.bottom || graph.left >= caption.right)
         && graph.bottom <= bounds('section [data-actions]').top;
     })()`);
     assert.ok(clear, "calendar clearance at " + width);
   }
+  await evaluate('document.querySelector("[data-terrain] [role=slider]").focus()');
+  const calendarDay = await evaluate('Number(document.activeElement.ariaValueNow)');
+  await key("ArrowLeft");
+  assert.equal(await evaluate('Number(document.activeElement.ariaValueNow)'), calendarDay - 1);
+  await key("Tab");
+  assert.match((await state()).active, /github.com/);
   await evaluate("window.loss.restoreContext()");
   for (let i = 0; i < 60; i++) {
     if (await evaluate('!!document.querySelector("[data-terrain][role=slider]")')) break;
@@ -209,6 +255,11 @@ try {
   })()`);
   assert.deepEqual(entry, { arrived: true, widths: [390] });
   console.log("PASS Credentials entry keeps the phone viewport stable");
+  await send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  await tapDuring('nav a[href="/about"]', "move-in", "/contact");
+  await tapDuring('[aria-label="Toggle color theme"]', "daylight", "/work");
+  await send("Emulation.setTouchEmulationEnabled", { enabled: false });
+  console.log("PASS the header accepts taps during route and theme transitions");
 
   // Moving between Work and the app should carry just the chosen screen.
   // Exercises a non-default screen so accidentally resetting the selection
@@ -288,6 +339,13 @@ try {
     ["/contact", "false", "idle", 0],
   );
   console.log("PASS Contact flight returns to the keyboard without a copy or navigation");
+  await evaluate(`document.querySelector('${launch}').click()`);
+  await sleep(110);
+  assert.equal(await evaluate(`document.querySelector('${launch}').dataset.flying`), "true");
+  await evaluate('document.querySelector(\'nav a[href="/stack"]\').click()');
+  await sleep(800);
+  assert.equal(await evaluate("location.pathname"), "/stack");
+  console.log("PASS leaving Contact during flight cancels the animation safely");
   assert.deepEqual(errors, []);
   console.log("PASS no uncaught browser errors or blocked security policy requests");
 } finally {

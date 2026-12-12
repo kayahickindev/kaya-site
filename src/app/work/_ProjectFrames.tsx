@@ -4,6 +4,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -21,6 +22,41 @@ function useFrames() {
 const FramesContext = createContext<ReturnType<typeof useFrames> | null>(null);
 
 const ReturningContext = createContext<RefObject<boolean> | null>(null);
+
+// A shared illustration gets a new DOM node when the route changes. Carry
+// its playhead across that commit only. A later visit starts a new run.
+let departing: { slug: string; start: number } | null = null;
+
+export function useIllustration(slug: string) {
+  const figure = useRef<HTMLElement>(null);
+  const started = useRef(0);
+
+  function seek(elapsed: number) {
+    for (const track of figure.current?.getAnimations({ subtree: true }) ?? []) {
+      if (track instanceof CSSAnimation) track.currentTime = elapsed;
+    }
+  }
+
+  useLayoutEffect(() => {
+    const now = performance.now();
+    const previous = departing?.slug === slug ? departing : null;
+    started.current = previous?.start ?? now;
+    if (previous) seek(now - previous.start);
+    return () => {
+      const snapshot = { slug, start: started.current };
+      departing = snapshot;
+      requestAnimationFrame(() => {
+        if (departing === snapshot) departing = null;
+      });
+    };
+  }, [slug]);
+
+  function replay() {
+    started.current = performance.now();
+    seek(0);
+  }
+  return { figure, replay };
+}
 
 // Keep keyboard users at the project they just opened when the gallery
 // remounts, including browser Back and the case study’s All work link.

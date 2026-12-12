@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties } from "react";
-import type { MotionValue } from "framer-motion";
+import type { Travel } from "./aperture";
 import { formatCount } from "@/lib/github-contributions";
 import { LANDING, STAGGER } from "./aperture";
 import styles from "./CommandCenter.module.css";
@@ -13,7 +13,7 @@ export function ContributionTotal({
   travel,
 }: {
   total: number;
-  travel: MotionValue<number>;
+  travel: Travel;
 }) {
   const number = useRef<HTMLSpanElement>(null);
   const display = formatCount(total);
@@ -41,7 +41,7 @@ export function ContributionTotal({
         tick(start);
       }
     };
-    const off = travel.on("change", update);
+    const off = travel.subscribe(update);
     reduced.addEventListener("change", update);
     update();
     return () => {

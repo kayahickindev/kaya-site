@@ -80,6 +80,14 @@
 :global(.dark) .rawImage[data-appearance="light"] {
   display: none;
 }
+/* A theme toggle can arrive on a cold connection. Keep the decoded
+   screen on the glass until its new appearance is ready to paint. */
+:global(.light) .glass:not(:has([data-appearance="light"][data-decoded])) [data-appearance="dark"][data-decoded],
+:global(.dark) .glass:not(:has([data-appearance="dark"][data-decoded])) [data-appearance="light"][data-decoded] {
+  display: block;
+  position: absolute;
+  inset: 0;
+}
 .rawImage {
   display: block;
   width: 100%;

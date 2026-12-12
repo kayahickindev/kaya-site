@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { ContactPlane } from "./ContactPlane";
 import s from "./Contact.module.css";
 
@@ -11,7 +11,12 @@ export function ContactSendoff({ origin, onComplete }: { origin: DOMRect; onComp
   const paper = useRef<HTMLDivElement>(null);
   const trail = useRef<SVGGElement>(null);
 
-  useEffect(() => {
+  // The visitor can leave mid-flight. Cancel the frame in the same commit
+  // that detaches the paper and trail, before the browser paints again.
+  useLayoutEffect(() => {
+    const plane = paper.current;
+    const trace = trail.current;
+    if (!plane || !trace) return;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0, start = 0, finished = false;
     let points: Point[] = [];
@@ -33,7 +38,7 @@ export function ContactSendoff({ origin, onComplete }: { origin: DOMRect; onComp
       cancelAnimationFrame(frame);
       onComplete();
     }
-    function draw(now: number) {
+    const draw = (now: number) => {
       if (!start) start = now;
       const progress = Math.min((now - start) / duration, 1);
       if (progress >= 1) { finish(); return; }
@@ -46,8 +51,8 @@ export function ContactSendoff({ origin, onComplete }: { origin: DOMRect; onComp
       const arc = end === 2 ? height * .28 : end === 4 ? height * .2 : 0;
       const y = mix(2) - Math.sin(raw * Math.PI) * arc;
       const hidden = end === 3;
-      paper.current!.style.transform = `translate(${x}px, ${y}px) rotate(${roll}deg) scale(${scale})`;
-      paper.current!.style.opacity = hidden ? "0" : "1";
+      plane.style.transform = `translate(${x}px, ${y}px) rotate(${roll}deg) scale(${scale})`;
+      plane.style.opacity = hidden ? "0" : "1";
       // Follow the actual fold behind the nose, including the paper's rotation.
       const angle = roll * Math.PI / 180;
       const tx = (0.348 - .5) * width * scale, ty = (.54 - .5) * height * scale;
@@ -59,10 +64,10 @@ export function ContactSendoff({ origin, onComplete }: { origin: DOMRect; onComp
       });
       points = points.filter((point) => now - point.time < 480);
       const d = points.map((point, i) => `${i ? "L" : "M"}${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(" ");
-      for (const path of trail.current!.children) path.setAttribute("d", d);
-      trail.current!.style.opacity = `${Math.min(progress * 14, 1, (1 - progress) * 8)}`;
+      for (const path of trace.children) path.setAttribute("d", d);
+      trace.style.opacity = `${Math.min(progress * 14, 1, (1 - progress) * 8)}`;
       frame = requestAnimationFrame(draw);
-    }
+    };
     function interrupt() {
       if (reduce.matches || document.hidden) finish();
     }

@@ -1,7 +1,23 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { metricsUpdatedLabel } from "../src/components/aperture.ts";
+import { createTravel, metricsUpdatedLabel } from "../src/components/aperture.ts";
 import { storeReach } from "../src/data/store-reach.ts";
+
+test("the home animation has one position and stops notifying detached panels", () => {
+  const travel = createTravel();
+  const orbit: number[] = [];
+  const panel: number[] = [];
+  travel.subscribe(() => orbit.push(travel.get()));
+  const detach = travel.subscribe((position) => panel.push(position));
+  assert.equal(travel.get(), 0);
+  travel.set(0.36);
+  travel.set(0.36);
+  travel.set(0.15);
+  detach();
+  travel.set(0);
+  assert.deepEqual(orbit, [0.36, 0.15, 0]);
+  assert.deepEqual(panel, [0.36, 0.15]);
+});
 
 test("the caption uses the published UTC date rather than the visitor's date", () => {
   assert.equal(metricsUpdatedLabel("2026-12-11T00:16:00Z"), "updated Dec 11");

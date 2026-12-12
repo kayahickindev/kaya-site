@@ -203,6 +203,15 @@ async function inspectScene(path, width) {
           !(await image.decode().then(() => true, () => false)))
         issues.push("wrong credential or missing document");
       else documents.add(image.src);
+      if (record.dataset.credential === "microsoft-secure-ai") {
+        const verification = viewer?.querySelector('a[href^="https:"]');
+        verification?.focus();
+        verification?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+        await check();
+        if (!verification || verification.isConnected ||
+            document.activeElement !== viewer?.querySelector("img")?.closest("a"))
+          issues.push("losing the verification link should focus the certificate");
+      }
       if (record === records.at(-1)) {
         viewer?.querySelector('[aria-label="Next record"]').click();
         await check();
@@ -309,11 +318,15 @@ async function inspectScene(path, width) {
       await check();
       const images = all('button[data-offset="0"] img').filter((img) => img.offsetWidth);
       await Promise.all(images.map((image) => image.decode()));
+      const url = images[0]?.currentSrc ? new URL(images[0].currentSrc) : null;
+      const source = url?.searchParams.get("url") ?? url?.pathname;
       if (images.length !== 1 || !images[0].naturalWidth ||
           !document.documentElement.classList.contains(images[0].dataset.appearance) ||
-          !images[0].currentSrc.endsWith(`/${screens[index]}${images[0].dataset.appearance === "light" ? "-light" : ""}.webp`) ||
+          source !== `/products/myfutureself/screens/${screens[index]}${images[0].dataset.appearance === "light" ? "-light" : ""}.webp` ||
           choice.getAttribute("aria-current") !== "step")
         issues.push("wrong app appearance or selection");
+      if (all('button[data-offset][inert] img').length)
+        issues.push("hidden phones should not request screenshots");
     }
     choices[0]?.click();
     await check();
@@ -362,6 +375,8 @@ export async function verifyInteriors({ url, send, evaluate, viewport, sleep }) 
       await evaluate("history.back()");
       await waitFor('location.hash === "#dog-ai" && ' + selected);
       await waitFor('document.activeElement === document.querySelector(\'main a[href="/work/dog-ai"]\')');
+      await evaluate('document.querySelector(\'nav a[href="/work"]\').click()');
+      await waitFor('!location.hash && document.querySelector("#tab-myfutureself")?.ariaSelected === "true"');
       console.log("PASS Back restores a same-page Work fragment");
     }
     console.log("PASS", path, "fits all", frames.length, "viewports");

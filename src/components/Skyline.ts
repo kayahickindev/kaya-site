@@ -1,5 +1,5 @@
 import type { ContributionCalendar } from "@/lib/github-contributions";
-import { cellTitle, layoutCells } from "./ContributionGraph";
+import { cellTitle, dayForKey, layoutCells } from "./ContributionGraph";
 
 // One instanced cuboid per calendar day. Particles and faces use the
 // same projection throughout the approach, including on the reverse trip.
@@ -263,21 +263,15 @@ export function createSkyline(
     "keydown",
     (event) => {
       const current = Number(terrain.getAttribute("aria-valuenow")) - 1;
-      const keys: Record<string, number> = {
-        ArrowRight: current + 1,
-        ArrowLeft: current - 1,
-        ArrowUp: current + 7,
-        ArrowDown: current - 7,
-        Home: 0,
-        End: last,
-      };
       if (event.key === "Escape") {
         clear();
         return;
       }
-      if (!(event.key in keys)) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const next = dayForKey(event.key, current, last);
+      if (next === undefined) return;
       event.preventDefault();
-      setDay(Math.max(0, Math.min(last, keys[event.key])));
+      setDay(next);
       invalidate();
     },
     options,
@@ -291,6 +285,7 @@ export function createSkyline(
   );
   window.addEventListener("scroll", clear, { ...options, passive: true });
   return {
+    isReading: () => selected !== -1,
     measure() {
       rect.set([
         terrain.offsetLeft,

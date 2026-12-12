@@ -2,7 +2,6 @@
 
 import styles from "./CommandCenter.module.css";
 import { useMemo, useRef } from "react";
-import { MotionConfig, motion, useReducedMotion } from "framer-motion";
 import {
   formatCount,
   type ContributionCalendar,
@@ -95,149 +94,136 @@ export function cellTitle(cell: Cell) {
 
 const cellFills = [0, 1, 2, 3, 4].map((level) => `var(--gh-${level})`);
 
-const CELL = 11;
-const GAP = 3;
-const PITCH = CELL + GAP;
+const CELL = 10;
+const PITCH = 14;
 
-const COMPACT_CELL = 10;
-const COMPACT_GAP = 4;
-const COMPACT_PITCH = COMPACT_CELL + COMPACT_GAP;
+export function dayForKey(key: string, current: number, last: number) {
+  switch (key) {
+    case "ArrowRight":
+      return Math.min(last, current + 1);
+    case "ArrowLeft":
+      return Math.max(0, current - 1);
+    case "ArrowUp":
+      return Math.min(last, current + 7);
+    case "ArrowDown":
+      return Math.max(0, current - 7);
+    case "Home":
+      return 0;
+    case "End":
+      return last;
+  }
+}
 
+// Only mount these cells when the WebGL chart is unavailable. The fallback
+// keeps the same keys, real dates and day-by-day readings as the skyline.
 export function ContributionGraph({
   calendar,
-  variant = "full",
 }: {
   calendar: ContributionCalendar;
-  variant?: "full" | "compact";
 }) {
+  const graph = useRef<HTMLSpanElement>(null);
   const tip = useRef<HTMLSpanElement>(null);
-  const reducedMotion = useReducedMotion();
-  const weeks = 53;
-  const cells = useMemo(
-    () => layoutCells(calendar.days, weeks),
-    [calendar.days],
-  );
+  const active = useRef<SVGRectElement | null>(null);
+  const cells = useMemo(() => layoutCells(calendar.days, 53), [calendar.days]);
+  if (!cells.length) return null;
+  const last = cells.length - 1;
 
-  if (variant === "compact") {
-    // The same weeks form one desktop strip or two rows on a phone.
-    return (
-      <span
-        role="img"
-        aria-label="GitHub contribution calendar for the last year"
-        className={styles.calendar}
-        onPointerLeave={() => {
-          if (tip.current) tip.current.hidden = true;
-        }}
-        onPointerOver={(event) => {
-          const node = event.target;
-          const tooltip = tip.current;
-          if (!(node instanceof SVGRectElement) || !tooltip) return;
-          const rect = node.getBoundingClientRect();
-          const bounds = event.currentTarget.getBoundingClientRect();
-          tooltip.textContent = node.getAttribute("data-tip");
-          tooltip.style.setProperty(
-            "--x",
-            `${rect.left + rect.width / 2 - bounds.left}px`,
-          );
-          tooltip.style.top = `${rect.top - bounds.top}px`;
-          tooltip.hidden = false;
-        }}
-      >
-        {[
-          [0, 26],
-          [26, weeks],
-        ].map(([start, end]) => (
-          <svg
-            key={start}
-            data-weeks={end - start}
-            viewBox={`0 0 ${(end - start) * COMPACT_PITCH - COMPACT_GAP} ${7 * COMPACT_PITCH - COMPACT_GAP}`}
-            className="block h-auto w-full"
-          >
-            {cells.map(
-              (cell) =>
-                cell.x >= start &&
-                cell.x < end && (
-                  <rect
-                    key={cell.date}
-                    data-tip={cellTitle(cell)}
-                    x={(cell.x - start) * COMPACT_PITCH}
-                    y={cell.y * COMPACT_PITCH}
-                    width={COMPACT_CELL}
-                    height={COMPACT_CELL}
-                    rx={5}
-                    fill={cellFills[cell.level]}
-                  />
-                ),
-            )}
-          </svg>
-        ))}
-        <span ref={tip} hidden className={styles.tooltip} />
-      </span>
+  function highlight(cell: SVGRectElement | null) {
+    const tooltip = tip.current;
+    const surface = graph.current;
+    if (!tooltip || !surface) return;
+    active.current?.removeAttribute("data-reading");
+    active.current = cell;
+    tooltip.hidden = !cell;
+    if (!cell) return;
+    cell.setAttribute("data-reading", "");
+    const index = Number(cell.dataset.day);
+    const text = cellTitle(cells[index]);
+    const rect = cell.getBoundingClientRect();
+    const bounds = surface.getBoundingClientRect();
+    surface.setAttribute("aria-valuenow", String(index + 1));
+    surface.setAttribute("aria-valuetext", text);
+    tooltip.textContent = text;
+    tooltip.style.setProperty(
+      "--x",
+      rect.left + rect.width / 2 - bounds.left + "px",
+    );
+    tooltip.style.top = rect.top - bounds.top + "px";
+  }
+
+  function show(index: number) {
+    highlight(
+      graph.current?.querySelector<SVGRectElement>(`[data-day="${index}"]`) ??
+        null,
     );
   }
 
-  const width = weeks * PITCH - GAP;
-  const height = 7 * PITCH - GAP;
-
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-end gap-3">
-        <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500 dark:text-neutral-400">
-          A year of shipping
-        </p>
-        <span aria-hidden className="h-3 w-px bg-neutral-400/30" />
-        <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500 dark:text-neutral-400">
-          {formatCount(calendar.total)} contributions
-        </p>
-      </div>
-      {/* MotionConfig skips the scale-in for reduced motion and keeps the
-          fade, with the same markup on the server and the client. */}
-      <MotionConfig reducedMotion="user">
-        <div className="overflow-x-auto">
-          <svg
-            width={width}
-            height={height}
-            viewBox={`0 0 ${width} ${height}`}
-            className="mx-auto block max-w-full"
-            preserveAspectRatio="xMidYMid meet"
-            role="img"
-            aria-label="GitHub contribution calendar for the last year"
-          >
-            {cells.map((cell) => (
-              <motion.rect
-                key={cell.date}
-                x={cell.x * PITCH}
-                y={cell.y * PITCH}
-                width={CELL}
-                height={CELL}
-                rx={2}
-                fill={cellFills[cell.level]}
-                className="cursor-pointer transition-opacity hover:opacity-80"
-                initial={{ opacity: 0, scale: 0.6 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{
-                  duration: 0.25,
-                  delay: reducedMotion ? 0 : cell.x * 0.006 + cell.y * 0.01,
-                  ease: [0.21, 0.47, 0.32, 0.98],
-                }}
-              >
-                <title>{cellTitle(cell)}</title>
-              </motion.rect>
-            ))}
-          </svg>
-        </div>
-      </MotionConfig>
-      <div className="flex items-center justify-end gap-1.5 text-[11px] text-neutral-500 dark:text-neutral-400">
-        <span>Less</span>
-        {[0, 1, 2, 3, 4].map((lvl) => (
-          <span
-            key={lvl}
-            className="block h-2.5 w-2.5 rounded-sm"
-            style={{ background: cellFills[lvl] }}
-          />
-        ))}
-        <span>More</span>
-      </div>
-    </div>
+    <span
+      ref={graph}
+      className={styles.calendar}
+      role="slider"
+      tabIndex={0}
+      aria-label="My GitHub activity by day"
+      aria-describedby="activity-hint"
+      aria-valuemin={1}
+      aria-valuemax={cells.length}
+      aria-valuenow={cells.length}
+      aria-valuetext={cellTitle(cells[last])}
+      onFocus={(e) => {
+        if (e.currentTarget.matches(":focus-visible"))
+          show(Number(e.currentTarget.ariaValueNow) - 1);
+      }}
+      onBlur={() => highlight(null)}
+      onPointerLeave={(e) => {
+        if (e.pointerType === "mouse") highlight(null);
+      }}
+      onPointerOver={(e) => {
+        if (e.target instanceof SVGRectElement) highlight(e.target);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") return highlight(null);
+        if (e.metaKey || e.altKey || e.ctrlKey) return;
+        const next = dayForKey(
+          e.key,
+          Number(e.currentTarget.ariaValueNow) - 1,
+          last,
+        );
+        if (next === undefined) return;
+        e.preventDefault();
+        show(next);
+      }}
+    >
+      {[
+        [0, 26],
+        [26, 53],
+      ].map(([start, end]) => (
+        <svg
+          key={start}
+          data-weeks={end - start}
+          aria-hidden="true"
+          viewBox={`0 0 ${(end - start) * PITCH - 4} ${7 * PITCH - 4}`}
+          className="block h-auto w-full"
+        >
+          {cells.map(
+            (cell, index) =>
+              cell.x >= start &&
+              cell.x < end && (
+                <rect
+                  key={cell.date}
+                  data-day={index}
+                  x={(cell.x - start) * PITCH}
+                  y={cell.y * PITCH}
+                  width={CELL}
+                  height={CELL}
+                  rx={5}
+                  fill={cellFills[cell.level]}
+                />
+              ),
+          )}
+        </svg>
+      ))}
+      <span ref={tip} hidden className={styles.tooltip} aria-hidden="true" />
+    </span>
   );
 }

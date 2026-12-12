@@ -7,7 +7,9 @@ export const sites = [
     brief: "Requesting a lawn care quote.",
     note: "A before-and-after photo shows what the crew can do. A homeowner can ask for a price on the same page.",
     focus: "Before & after",
-    position: "83% 55%",
+    position: "95% 50%",
+    zoom: 1.22,
+    inset: "14% 7.2% 12.2% 51.8%",
     color: "#a9be87",
   },
   {
@@ -18,7 +20,9 @@ export const sites = [
     brief: "Finding a barber nearby.",
     note: "Hours, locations and directions help a customer find their way to the shop.",
     focus: "Hours & locations",
-    position: "50% 100%",
+    position: "5% 100%",
+    zoom: 1.99,
+    inset: "70.7% 50.5% 10.8% 5.7%",
     color: "#cfaa7e",
   },
   {
@@ -29,7 +33,9 @@ export const sites = [
     brief: "Choosing commercial roofing.",
     note: "The site connects contractors with a local team that represents roofing manufacturers.",
     focus: "Commercial roofing",
-    position: "10% 65%",
+    position: "8% 36%",
+    zoom: 1.6,
+    inset: "24.4% 39.6% 36.2% 6.9%",
     color: "#a9b8ed",
   },
 ];

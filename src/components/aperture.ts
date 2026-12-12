@@ -16,3 +16,24 @@ export function metricsUpdatedLabel(generatedAt: string): string {
     timeZone: "UTC",
   }).format(date)}`;
 }
+
+// One clock drives the counter, orbit and panels without a React render
+// for every frame. Subscribers always read the same normalized position.
+export function createTravel() {
+  let position = 0;
+  const listeners = new Set<(value: number) => void>();
+  return {
+    get: () => position,
+    set(value: number) {
+      if (position === value) return;
+      position = value;
+      for (const notify of listeners) notify(value);
+    },
+    subscribe(notify: (value: number) => void) {
+      listeners.add(notify);
+      return () => listeners.delete(notify);
+    },
+  };
+}
+
+export type Travel = ReturnType<typeof createTravel>;
