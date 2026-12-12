@@ -1,0 +1,271 @@
+.demo {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  isolation: isolate;
+  container: app-demo / size;
+  color: var(--ink);
+  --device-ratio: 0.47156;
+  --screen-color: #101824;
+}
+
+.demo button {
+  -webkit-tap-highlight-color: transparent;
+}
+.demo button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.device {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 14% / 7%;
+  background: linear-gradient(
+    112deg,
+    #e2e3e4 0%,
+    #555b60 12%,
+    #1e242a 35%,
+    #9ca1a4 64%,
+    #343a40 87%,
+    #d4d6d8
+  );
+  box-shadow:
+    inset 0 0 0 1px #dce0e26b,
+    inset 0 0 0 3px #090d12,
+    1px 2px 1px #0009,
+    0 12px 24px -12px #0009,
+    0 30px 48px -28px #000a;
+}
+
+.device::before,
+.device::after {
+  content: "";
+  position: absolute;
+  width: 1.5%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #5b6267, #b5b9bc, #30363b);
+}
+
+.device::before {
+  left: -1px;
+  top: 22%;
+  height: 12%;
+}
+
+.device::after {
+  right: -1px;
+  top: 27%;
+  height: 9%;
+}
+
+.glass {
+  display: block;
+  position: absolute;
+  inset: 1.2% 2.4%;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 12% / 6%;
+  background: var(--screen-color);
+  box-shadow: 0 0 0 1px #070a0e;
+}
+
+:global(.light) .rawImage[data-appearance="dark"],
+:global(.dark) .rawImage[data-appearance="light"] {
+  display: none;
+}
+.rawImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* The sensor area is visible in a few of the native light-mode captures.
+   Match its measured bounds (415, 42 to 791, 152 on a 1206 × 2622 display)
+   so it stays in the same place across all six screens and appearances. */
+.device .glass::after {
+  content: "";
+  position: absolute;
+  inset: 1.59% auto auto 50%;
+  translate: -50% 0;
+  width: 31.3%;
+  height: 4.23%;
+  border-radius: 100px;
+  background: #000;
+  pointer-events: none;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  --phone-height: min(740px, calc(100cqh - 42px), 106cqw);
+  --orbit: min(26cqw, calc(var(--phone-height) * 0.36));
+}
+.demo[data-tour] .stage {
+  --phone-height: min(calc(100cqh - 68px), 116cqw, 780px);
+  inset: 0 0 52px;
+  perspective: 1600px;
+}
+.demo[data-tour] .stage::before {
+  content: "";
+  position: absolute;
+  inset: 3% 0;
+  background: radial-gradient(ellipse closest-side, #4585db38, transparent);
+}
+.phone {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  height: var(--phone-height);
+  aspect-ratio: var(--device-ratio);
+  border-radius: 14% / 7%;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  cursor: pointer;
+  transform: translateX(calc(var(--side) * var(--orbit)))
+    rotateY(calc(var(--side) * -21deg)) scale(0.81);
+  filter: brightness(0.78);
+  z-index: 1;
+}
+.phone[data-offset^="-"] {
+  --side: -1;
+}
+.phone:is([data-offset="1"], [data-offset="2"]) {
+  --side: 1;
+}
+.phone[data-offset="0"] {
+  cursor: pointer;
+  transform: translateX(0) rotateY(0deg) scale(1);
+  filter: brightness(1);
+  z-index: 2;
+}
+.phone[inert] {
+  transform: translateX(calc(var(--side) * var(--orbit) * 0.66)) rotateY(0deg)
+    scale(0.65);
+  opacity: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+:global(.light) .phone:not([data-offset="0"], :hover) {
+  filter: brightness(0.94);
+}
+.phone:hover {
+  filter: brightness(1);
+}
+
+.demo:not([data-tour]) .phone[data-offset="0"] {
+  transform: translateX(-28%) rotate(-4deg);
+}
+.demo:not([data-tour]) .phone[data-offset="1"] {
+  transform: translate(33%, 4%) rotate(8deg) scale(0.84);
+  filter: brightness(0.9);
+}
+.demo:not([data-tour]) .phone[data-offset="1"]:hover {
+  filter: brightness(1);
+}
+.transport {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: min(5px, 1cqw);
+  position: absolute;
+  inset: auto 0 0;
+}
+.control {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 50px;
+  background: transparent;
+  color: var(--muted);
+  flex-shrink: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.control svg {
+  flex-shrink: 0;
+}
+.control:hover {
+  background: var(--panel);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.control:active {
+  background: color-mix(in srgb, var(--accent) 12%, var(--paper));
+}
+.chapters {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+  height: 44px;
+}
+
+.chapters button {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  width: clamp(24px, 8.3cqw, 34px);
+  height: 44px;
+  border: 0;
+  padding: 0 3px;
+  background: transparent;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.chapters button span {
+  width: 100%;
+  height: 2px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--muted) 35%, transparent);
+}
+
+.chapters button[aria-current] span {
+  height: 3px;
+  background: var(--accent);
+}
+.chapters button:hover span {
+  background: var(--ink);
+}
+
+@container app-demo (height < 300px) {
+  .stage {
+    --phone-height: min(calc(100cqh - 28px), 100cqw);
+  }
+  .demo[data-tour] .stage {
+    --phone-height: min(calc(100cqh - 58px), 102cqw);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .phone {
+    transition:
+      transform 0.36s cubic-bezier(0.22, 0.79, 0.2, 1),
+      opacity 0.24s,
+      filter 0.28s;
+  }
+  .phone[inert] {
+    transition:
+      transform 0.32s ease,
+      opacity 0.15s,
+      filter 0.2s;
+  }
+  .chapters button span {
+    transition: background-color 0.23s;
+  }
+}

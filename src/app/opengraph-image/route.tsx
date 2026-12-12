@@ -1,245 +1,128 @@
 import { ImageResponse } from "next/og";
-import { readFile } from "fs/promises";
-import { join } from "path";
-import {
-  CONTRIBUTIONS_FALLBACK,
-  getContributionCalendar,
-} from "@/lib/github-contributions";
-import { getMarketingMetrics } from "@/lib/marketing-metrics";
-import { siteConfig } from "@/data/content";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 
 export const runtime = "nodejs";
+export const dynamic = "force-static";
 
-// The link preview mirrors the home page: the headline, three figures and the
-// three-phone fan on the site's dark grid with the amber glow.
-//
-// Satori cannot decode webp, so public/og/ holds small JPEG copies of the App
-// Store composites (2 center, 3 left, 4 right, 280px wide) and a grayscale
-// 144px headshot, plus the Geist TTFs the card is set in.
+// ImageResponse has no access to the page's CSS variables or next/font output.
+// Mirror the shared dark palette; social crawlers receive one fixed composition.
+const PAPER = "#060d14";
+const INK = "#f2f8fb";
+const ACCENT = "#76e3f2";
+const MUTED = "#a6b8c3";
 const OG_DIR = join(process.cwd(), "public", "og");
 
-async function dataUrl(file: string, type: string) {
-  const buffer = await readFile(join(OG_DIR, file));
-  return `data:${type};base64,${buffer.toString("base64")}`;
-}
-
-// 16846 -> "16.8K+": rounded down so the card never overstates the figure.
-function thousands(value: number) {
-  return `${Math.floor(value / 100) / 10}K+`;
-}
-
-const AMBER = "#fde68a";
-const MUTED = "#a3a3a3";
+// Fixed points on a tilted elliptical band retain the home aperture's silhouette.
+// No randomness, filters or particles in the reading area. SVG is rasterized by
+// ImageResponse, keeping the geometry independent of Satori's CSS support.
+const aperture = `data:image/svg+xml;base64,${Buffer.from(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+    <g transform="translate(600 315) rotate(-15)">
+      <ellipse rx="602" ry="228" fill="none" stroke="${ACCENT}" stroke-opacity="0.24" stroke-width="0.8"/>
+      ${Array.from({ length: 2400 }, (_, i) => {
+        const angle = i * 2.399963229728653;
+        const seed = Math.sin((i + 1) * 127.1) * 43758.5453;
+        const spread = seed - Math.floor(seed);
+        const band = spread * spread;
+        const x = Math.cos(angle) * (602 + band * 62);
+        const y = Math.sin(angle) * (228 + band * 38);
+        const radius = 0.5 + ((i * 13) % 11) / 16;
+        const opacity = (0.18 + (1 - band) * 0.44) *
+          (0.65 + Math.abs(Math.sin(angle + 0.6)) * 0.35);
+        return `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${radius.toFixed(2)}" fill="${i % 7 === 0 ? INK : ACCENT}" opacity="${opacity.toFixed(2)}"/>`;
+      }).join("")}
+    </g>
+  </svg>`,
+).toString("base64")}`;
 
 export async function GET() {
-  const [metrics, calendar, regular, semibold, mono, headshot, left, center, right] =
-    await Promise.all([
-      getMarketingMetrics(),
-      getContributionCalendar(siteConfig.github.username),
-      readFile(join(OG_DIR, "geist-regular.ttf")),
-      readFile(join(OG_DIR, "geist-semibold.ttf")),
-      readFile(join(OG_DIR, "geist-mono-regular.ttf")),
-      dataUrl("headshot.jpg", "image/jpeg"),
-      dataUrl("mfs-3.jpg", "image/jpeg"),
-      dataUrl("mfs-2.jpg", "image/jpeg"),
-      dataUrl("mfs-4.jpg", "image/jpeg"),
-    ]);
-
-  // Contributions are read live, with the site's shared fallback for when
-  // GitHub's calendar cannot be read.
-  const contributions = calendar ? thousands(calendar.total) : CONTRIBUTIONS_FALLBACK;
-
-  const stats = [
-    { value: metrics.metrics.arr.display, label: "ARR" },
-    {
-      value: metrics.metrics.payingSubscribers.display,
-      label: "Paying subscribers",
-    },
-    { value: contributions, label: "GitHub contributions in the last year" },
-  ];
-
-  // Fan geometry, in px: the center composite is FAN_H tall; the sides are 84%
-  // of it, turned 6 degrees outward and tucked behind.
-  const FAN_H = 400;
-  const centerW = Math.round((FAN_H * 900) / 1948);
-  const sideH = Math.round(FAN_H * 0.84);
-  const sideW = Math.round((sideH * 900) / 1948);
-  const fanCenterX = 935;
-  const fanBottom = 545;
-
-  const phone = {
-    position: "absolute" as const,
-    borderRadius: 16,
-    border: "1px solid rgba(255,255,255,0.12)",
-    boxShadow: "0 24px 48px rgba(0,0,0,0.55)",
-  };
+  const [regular, headshot] = await Promise.all([
+    readFile(join(OG_DIR, "geist-regular.ttf")),
+    readFile(join(OG_DIR, "headshot.jpg")),
+  ]);
 
   return new ImageResponse(
     (
       <div
         style={{
-          width: "1200px",
-          height: "630px",
+          width: 1200,
+          height: 630,
           display: "flex",
           position: "relative",
-          backgroundColor: "#050505",
-          backgroundImage:
-            "linear-gradient(to right, rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px)",
-          backgroundSize: "72px 72px",
+          overflow: "hidden",
+          backgroundColor: PAPER,
+          color: INK,
           fontFamily: "Geist",
-          color: "#ffffff",
         }}
       >
-        {/* Glows: cyan top right, amber bottom left, amber behind the fan. */}
+        {/* Native images are required inside ImageResponse. */}
+        <img
+          alt=""
+          src={aperture}
+          width={1200}
+          height={630}
+          style={{ position: "absolute", top: 0, left: 0 }}
+        />
         <div
           style={{
+            display: "flex",
             position: "absolute",
-            top: 0,
+            top: 209,
             left: 0,
             width: 1200,
-            height: 630,
-            display: "flex",
-            backgroundImage:
-              "radial-gradient(circle at 90% 4%, rgba(34,211,238,0.16), transparent 42%), radial-gradient(circle at 4% 100%, rgba(251,191,36,0.20), transparent 48%), radial-gradient(circle at 78% 58%, rgba(251,191,36,0.20), transparent 36%)",
-          }}
-        />
-
-        {/* Left column */}
-        <div
-          style={{
-            position: "absolute",
-            left: 64,
-            top: 0,
-            bottom: 0,
-            width: 620,
-            display: "flex",
-            flexDirection: "column",
             justifyContent: "center",
+            alignItems: "center",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center" }}>
-            <img
-              alt=""
-              src={headshot}
-              width={60}
-              height={60}
-              style={{
-                borderRadius: 16,
-                border: "1px solid rgba(251,191,36,0.35)",
-              }}
-            />
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                marginLeft: 16,
-              }}
-            >
-              <div style={{ fontSize: 24, fontWeight: 600 }}>Kaya Hickin</div>
-              <div style={{ fontSize: 18, color: MUTED, marginTop: 2 }}>
-                Co-founder &amp; CTO, MyFutureSelf
-              </div>
+          <img
+            alt=""
+            src={`data:image/jpeg;base64,${headshot.toString("base64")}`}
+            width={56}
+            height={56}
+            style={{ borderRadius: 28, marginRight: 16 }}
+          />
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            <div style={{ fontSize: 23, lineHeight: 1.3 }}>Kaya Hickin</div>
+            <div style={{ fontSize: 20, color: MUTED, marginTop: 3 }}>
+              Co-founder &amp; CTO
             </div>
           </div>
-
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              marginTop: 36,
-              fontSize: 54,
-              fontWeight: 600,
-              lineHeight: 1.0,
-              letterSpacing: "-0.02em",
-            }}
-          >
-            <div>I build AI agents.</div>
-          </div>
-
-          <div style={{ display: "flex", marginTop: 40 }}>
-            {stats.map((stat, index) => (
-              <div
-                key={stat.label}
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  width: 198,
-                  marginLeft: index === 0 ? 0 : 12,
-                  padding: "16px 16px",
-                  borderRadius: 10,
-                  border: "1px solid rgba(255,255,255,0.12)",
-                  backgroundColor: "rgba(255,255,255,0.045)",
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: 34,
-                    fontWeight: 600,
-                    color: AMBER,
-                    letterSpacing: "-0.01em",
-                  }}
-                >
-                  {stat.value}
-                </div>
-                <div
-                  style={{
-                    marginTop: 6,
-                    fontFamily: "Geist Mono",
-                    fontSize: 12,
-                    color: MUTED,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.06em",
-                    lineHeight: 1.35,
-                  }}
-                >
-                  {stat.label}
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
-
-        {/* Three-phone fan */}
-        <img
-          alt=""
-          src={left}
-          width={sideW}
-          height={sideH}
+        <h1
           style={{
-            ...phone,
-            left: fanCenterX - sideW * 1.31,
-            top: fanBottom - FAN_H * 0.05 - sideH,
-            transform: "rotate(-6deg)",
-            transformOrigin: "50% 100%",
-            opacity: 0.86,
+            display: "flex",
+            position: "absolute",
+            top: 285,
+            left: 0,
+            width: 1200,
+            margin: 0,
+            alignItems: "baseline",
+            justifyContent: "center",
+            fontSize: 85,
+            fontWeight: 400,
+            lineHeight: 1.1,
+            letterSpacing: "-0.045em",
           }}
-        />
-        <img
-          alt=""
-          src={right}
-          width={sideW}
-          height={sideH}
+        >
+          <span>Building</span>
+          <span style={{ marginLeft: 22, color: ACCENT }}>
+            MyFutureSelf.
+          </span>
+        </h1>
+        <div
           style={{
-            ...phone,
-            left: fanCenterX + sideW * 0.31,
-            top: fanBottom - FAN_H * 0.05 - sideH,
-            transform: "rotate(6deg)",
-            transformOrigin: "50% 100%",
-            opacity: 0.86,
+            display: "flex",
+            position: "absolute",
+            top: 40,
+            left: 60,
+            fontSize: 18,
+            color: MUTED,
+            letterSpacing: "0.02em",
           }}
-        />
-        <img
-          alt=""
-          src={center}
-          width={centerW}
-          height={FAN_H}
-          style={{
-            ...phone,
-            left: fanCenterX - centerW / 2,
-            top: fanBottom - FAN_H,
-            boxShadow: "0 30px 60px rgba(0,0,0,0.6)",
-          }}
-        />
+        >
+          kayahickin.com
+        </div>
       </div>
     ),
     {
@@ -247,8 +130,6 @@ export async function GET() {
       height: 630,
       fonts: [
         { name: "Geist", data: regular, weight: 400, style: "normal" },
-        { name: "Geist", data: semibold, weight: 600, style: "normal" },
-        { name: "Geist Mono", data: mono, weight: 400, style: "normal" },
       ],
     },
   );

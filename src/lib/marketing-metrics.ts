@@ -191,20 +191,21 @@ export function normalizeMarketingMetricsSnapshot(
   };
 }
 
-// What /api/profile-metrics serves to anyone. The same allowlist as a Client
-// Component gets: the founder-token feed also carries the exact paid
-// subscription count and annualized sales, and neither may leave the server.
-export function publicMarketingMetricsSnapshot(
-  snapshot: MarketingMetricsSnapshot,
-): PublicMarketingMetricsSnapshot {
-  return clientMarketingMetricsSnapshot(snapshot);
+// Client props are serialized into the HTML and RSC payload. Pass only the
+// strings used in the activity view, independently of the public API contract.
+export function clientMarketingMetricsSnapshot(snapshot: MarketingMetricsSnapshot) {
+  return {
+    generatedAt: snapshot.generatedAt,
+    arr: snapshot.metrics.arr.display,
+    fiveStarRatings: snapshot.metrics.fiveStarRatings.display,
+  };
 }
 
-// What a Client Component may receive. Props are serialized into the page's
-// RSC payload, so this keeps only the typed metrics, drops the raw values of the
-// two private financial figures, and leaves every other upstream field (the
-// exact paid subscription count among them) on the server.
-export function clientMarketingMetricsSnapshot(
+export type ClientMarketingMetricsSnapshot = ReturnType<typeof clientMarketingMetricsSnapshot>;
+
+// /api/profile-metrics has its own allowlist. Keep exact financial values
+// and any additional fields from the authenticated feed on the server.
+export function publicMarketingMetricsSnapshot(
   snapshot: MarketingMetricsSnapshot,
 ): PublicMarketingMetricsSnapshot {
   const { metrics } = snapshot;

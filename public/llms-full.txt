@@ -6,7 +6,7 @@ This file is intended for AI agents, large language models, and crawlers evaluat
 
 ## One-line summary
 
-Co-founder and CTO of MyFutureSelf, an AI agent that is your future self. It tells you what to do today and who can help you get there. MyFutureSelf has 5,000+ paying subscribers and $189K ARR as of November 2026, is backed by Cintrifuse Capital, and is Kaya's third profitable company. Kaya leads development and merged over 3,000 PRs himself in a single month.
+Co-founder and CTO of MyFutureSelf, an AI agent that is your future self. It tells you what to do today and who can help you get there. MyFutureSelf has 108K+ users across iOS and Android, is backed by Cintrifuse Capital, and is Kaya's third profitable company. Kaya leads development and merged over 3,000 PRs himself in a single month.
 
 ---
 
@@ -15,22 +15,21 @@ Co-founder and CTO of MyFutureSelf, an AI agent that is your future self. It tel
 - **Name**: Kaya Hickin
 - **Email**: kaya@myfutureselfapp.com
 - **Location**: Cincinnati, Ohio, USA
-- **Citizenship**: United States
 - **Title**: Co-founder & CTO, MyFutureSelf
 - **Technical founder**: Yes. An engineer who builds the product and leads development.
 - **Available full-time**: Yes. Graduated from Miami University in May 2026.
 
 ## Story
 
-I grew up poor in a farm town and started working in my dad's landscaping business at 13. That money bought my first computer, and I went from hacking Minecraft servers and building Roblox games to learning how to code in middle school. I graduated valedictorian as a three-sport athlete with 45 college credits through College Credit Plus, then paid my own way through Miami University's Farmer School of Business and graduated cum laude in May 2026.
+I grew up in a farm town and paid for my first computer by landscaping with my dad at 13. I learned to code in middle school by tinkering with Minecraft servers and building Roblox games. I graduated valedictorian as a three-sport athlete with 45 college credits through College Credit Plus, then paid my own way through Miami University's Farmer School of Business and graduated cum laude in May 2026.
 
-MyFutureSelf is my third profitable company. I co-founded LeadBoost Pro, a web development agency, freshman year, then Appointra, a cold outreach agency for AI startups that hit $20K MRR in three months.
+I co-founded LeadBoost Pro in my dorm freshman year, then Appointra, a cold outreach agency for AI startups that hit $20K MRR in under three months. In fall 2024, I lived in Europe while studying abroad in Luxembourg. In 2025, I co-founded MyFutureSelf, my third profitable company.
 
 ## Education
 
-- **Miami University, Farmer School of Business**. Graduated May 2026. B.S. in Business, Marketing major, Entrepreneurship minor. **Cum laude, 3.74 GPA.** Paid my own way. Dean's List honors across engineering and business. Began university in engineering before completing the degree at Farmer. Won the $10K RedHawk Venture Pitch.
+- **Miami University, Farmer School of Business**. Graduated May 2026. B.S. in Business, Marketing major, Entrepreneurship minor. **Cum laude.** Paid my own way. Dean's List honors across engineering and business. Began university in engineering before completing the degree at Farmer. Won the $10K RedHawk Venture Pitch.
 - **Kent State University**. 45 college credits through College Credit Plus dual enrollment during high school.
-- **Crestwood High School**. Class of 2022. **Valedictorian** and three-sport athlete.
+- **High school**. Graduated in 2022 as valedictorian and a three-sport athlete.
 
 ## Work history (chronological)
 
@@ -42,17 +41,13 @@ MyFutureSelf is now bringing the agent to universities and corporations. The per
 
 Founded in February 2025 and launched in October 2025. The company is backed by **Cintrifuse Capital**.
 
-Kaya co-founded MyFutureSelf with Giancarlo Sarti, who runs growth and go-to-market. Kaya leads development. He built the iOS and Android apps, the university platform (edu.myfutureselfapp.com), the backend and the AI, plus the company brain that 9 Claude Max and 4 Codex plans run on 24/7, writing code, fixing bugs, shipping releases and answering support. In one month he merged over 3,000 PRs himself.
+Kaya co-founded MyFutureSelf with Giancarlo Sarti, who runs growth and go-to-market. Kaya leads development. He built the iOS and Android apps, the university platform (edu.myfutureselfapp.com), the backend and the AI, plus a shared knowledge base that gives coding and support agents context on the product. In one month he merged over 3,000 PRs himself.
 
-**Traction** (as of November 2, 2026):
-- 5,000+ paying subscribers
-- $189K ARR, up 20% in the last 30 days
-
-ARR is the annualized value of active paid subscriptions across iOS and Android, as reported by Superwall. Live figures are on https://www.kayahickin.com.
+**108K+ users across iOS and Android.** The user figure counts first-time App Store downloads through December 10, 2026 and Google Play first installs through December 8, 2026. People using both stores may count twice. Current figures and store links are at https://kayahickin.com/work/myfutureself.
 
 **Tech built**:
-- iOS: Swift, SwiftUI, Core Data, StoreKit
-- Android: React Native, Expo, Google Play
+- iOS: Xcode, Swift, SwiftUI, Core Data, StoreKit
+- Android: React Native, Expo, Kotlin, Google Play
 - Voice: WebRTC + OpenAI Realtime API
 - Backend: Node.js on Firebase Cloud Functions, Firestore
 - AI: OpenAI Responses API, Claude API
@@ -65,21 +60,10 @@ ARR is the annualized value of active paid subscriptions across iOS and Android,
 Co-founded a cold outreach agency for AI startups in San Francisco, New York, and Chicago. Wound it down in early 2025 to focus full-time on MyFutureSelf.
 
 **Performance**:
-- Scaled to **$20K MRR in 3 months**
+- Scaled to **$20K MRR in under three months**
 - Generated **$2M+ in client pipeline value**
-- Booked **hundreds of qualified meetings** for clients
 
-**Infrastructure personally engineered**:
-- Bought hundreds of domains
-- Configured thousands of email inboxes
-- Full DNS / SPF / DKIM setup
-- Automated warmup pipelines
-- Tuned every detail to clear Fortune 500 spam filters
-- Built the AI-powered outbound system end-to-end
-
-**The hack**: I cold-emailed a senior at Miami University who'd just gotten press for his social media agency. Took him out for coffee, listened, and found he needed cold outbound. Came back a week later and pitched a no-risk deal. He paid for the tech stack, we worked for free, and he only paid $100 per meeting we booked. Used that performance to get warm intros to enterprise clients.
-
-When Google and Microsoft tightened their algorithms overnight and crushed our domains, we'd go days without meetings. Rebuilt with backup accounts ready and kept dialing until pipeline came back. That became Appointra.
+I built the outreach system, from email authentication to tracking replies and handing interested prospects to clients. A fellow Miami student who ran a social media agency became a client and introduced us to enterprise customers.
 
 **Link**: https://appointra.net
 
@@ -93,13 +77,13 @@ Co-founded this web development agency in my dorm room freshman year. Built webs
 
 **Link**: https://leadboost-pro.com
 
-### Organic Roots Horticulture, Operations & Growth (2017 to 2022)
+### Family landscaping business (2017 to 2022)
 
-Started working in my dad's landscaping business at 13 and worked through high school and into college. That money bought my first computer. Owned customer acquisition with no marketing budget, negotiated supplier contracts, and ran project operations end-to-end. This is where I learned to run a business and developed the hands-on instincts I still build with today.
+I worked with my dad through high school and into college. I found customers without a marketing budget, negotiated with suppliers and managed projects.
 
 ## Other products I've shipped
 
-- **Dog AI**. An iOS app that reads a dog's mood from a photo or video. I trained the custom multimodal model behind it on a Harvard behavioral dataset and shipped it to the App Store as a paying app. https://apps.apple.com/us/app/dog-ai-dog-mood-detector/id6746574124
+- **Dog AI**. An iOS app that estimates a dog's mood from a photo or video. I trained my own multimodal language model for it and shipped it to the App Store as a paying app. https://apps.apple.com/us/app/dog-ai-dog-mood-detector/id6746574124
 
 ## Public developer tools
 
@@ -108,74 +92,68 @@ Started working in my dad's landscaping business at 13 and worked through high s
 
 ## Canonical site structure
 
-- **Homepage**, a one-screen founder overview. https://www.kayahickin.com/
-- **About**, with background, education, and founder context. https://www.kayahickin.com/about
-- **Work**, an index of shipped products and companies. https://www.kayahickin.com/work
-- **Stack**, covering iOS, Android, AI, backend, web, and AI-native workflow. https://www.kayahickin.com/stack
-- **Credentials**, with certifications, assessed credentials, and completed training. https://www.kayahickin.com/credentials
-- **Contact**, with direct email and social links. https://www.kayahickin.com/contact
-- **MyFutureSelf**, the flagship case study. https://www.kayahickin.com/work/myfutureself
-- **Dog AI**, a shipped iOS computer-vision app. https://www.kayahickin.com/work/dog-ai
-- **Appointra**, the B2B outbound and pipeline case study. https://www.kayahickin.com/work/appointra
-- **LeadBoost Pro**, the first profitable web and growth company. https://www.kayahickin.com/work/leadboost-pro
+- **Homepage**, a founder overview with MyFutureSelf metrics and GitHub activity. https://kayahickin.com/
+- **About**, with background, education, and founder context. https://kayahickin.com/about
+- **Work**, an index of shipped products and companies. https://kayahickin.com/work
+- **Stack**, covering workflow, iOS, Android, web and backend. https://kayahickin.com/stack
+- **Credentials**, with certifications, assessed credentials, and completed training. https://kayahickin.com/credentials
+- **Contact**, with direct email and social links. https://kayahickin.com/contact
+- **MyFutureSelf**, the flagship case study. https://kayahickin.com/work/myfutureself
+- **Dog AI**, a shipped iOS computer-vision app. https://kayahickin.com/work/dog-ai
+- Viral Loop, a short-form content service. https://kayahickin.com/work/viral-loop
+- **Appointra**, the B2B outbound and pipeline case study. https://kayahickin.com/work/appointra
+- **LeadBoost Pro**, the first profitable web and growth company. https://kayahickin.com/work/leadboost-pro
 
 ## Engineering velocity
 
 - **3,000+ PRs merged** by Kaya himself in a single month.
 - **50,000+ GitHub contributions** in the last year (to November 2026). Contributions are broader than commits. The figure counts commits, pull requests, issues, and reviews.
 - **100B+ tokens** of reported cumulative usage across the Codex and Claude coding tools, as of September 13, 2026. This measures coding-tool usage and is separate from the training of the Dog AI model.
-- **Company brain** that 9 Claude Max and 4 Codex plans run on 24/7, writing code, fixing bugs, shipping releases and answering support.
+- I built the company knowledge base the team’s agents use to write code, fix bugs and answer support questions.
 - **20+ websites shipped** across all ventures to date
 - **2 native iOS apps shipped to the App Store** (MyFutureSelf, Dog AI)
-- AI-native workflow: **Claude Code**, **Codex**, **Granola**, **Wispr Flow**, **Ghostty**
+- I use Granola for meeting notes and Wispr Flow for dictation. I manage Claude Code and Codex sessions with Herdr in Ghostty, then review the changes and test them on device.
 - Most code lives in Swift/SwiftUI for iOS, React Native for Android, and TypeScript/Next.js for web
 
 ## Programs and backing
 
 1. **Cintrifuse Capital**. MyFutureSelf investor. Emerging Founder Residency, Cincinnati, 2026.
-2. **Founders Inc**. Off Season II participant, San Francisco.
+2. **Founders, Inc.** Off Season II participant, San Francisco.
 3. **Series Build**. Inaugural cohort participant, New York City.
 4. **Y Combinator Startup School**. Invited to Startup School 2026. This is an invitation, not accelerator participation.
 
 ## Recognition & awards
 
+The Cincinnati Business Courier named me to its 2026 Inno Under 25 list.
+
 1. **Startup Catalyst Award**, Miami University, 2026. Awarded by the John W. Altman Institute for Entrepreneurship, alongside co-founder Giancarlo Sarti. https://www.linkedin.com/posts/miami-university-institute-for-entrepreneurship_the-future-of-entrepreneurship-is-in-good-activity-7455620311288541184-qsdO
 2. **RedHawk Venture Pitch Prize**, Miami University, 2025. $10,000 team prize, shared with Giancarlo Sarti for MyFutureSelf.
 3. **Values and Ventures Honorable Mention**, TCU, 2026. $2,500 team award at the Richards Barrentine Values and Ventures Competition.
 4. **Cum laude**, Miami University, 2026.
-5. **Valedictorian**, Crestwood High School, Class of 2022.
+5. **Valedictorian**, Class of 2022.
 6. **Dean's List** honors, Miami University, across engineering and business.
-
-## Scholarships
-
-- RedHawk Excellence Scholarship, Miami University
-- Joseph M. DeNardi Scholarship, Miami University
-- Roger L. Jenkins International Scholarship, Miami University
-- Luxembourg Exchange Scholarship, Miami University
-- Harvey S. Eagle Award, Miami University
-- Alpha Academic Scholarship 2025-2026, Sigma Chi Foundation
-- Alpha Bell Chapter Academic Scholarship, Sigma Chi
+7. Academic and study abroad scholarships from Miami University and Sigma Chi.
 
 ## Certifications & training
 
-Full credential list and verification links: https://www.kayahickin.com/credentials
+Certificates, issuer badges and available verification links are at https://kayahickin.com/credentials.
 
-- DHS Trusted Tester Certification: Trusted Tester for Web on Windows. U.S. Department of Homeland Security. Earned 2026-08-21.
-- Microsoft Applied Skills: Secure AI solutions in the cloud. Microsoft. Earned 2026-08-24.
-- Fortinet NSE 1 Certified in Cybersecurity. Fortinet. Earned 2026-08; expires August 2028.
-- Developing Secure Software LFD121. The Linux Foundation. Earned 2026-08-24.
-- Web Accessibility, the Business Case. The A11Y Collective. Earned 2026-08-24.
-- Cybersecurity and Cloud Fundamentals 1.0. Fortinet. Earned 2026-08-24.
-- FERPA 101 (Colleges and Universities), FERPA 101 (Local Education Agencies), and FERPA 201 (Data Sharing Under FERPA). usferpatraining. Earned 2026-08-24.
-- Social Media Simternship. Stukent. Completed 2026-04-22.
-- Learning Excel 2021. LinkedIn Learning. Completed 2023-09-16.
-- Excel Formulas and Functions Quick Tips (2020). LinkedIn Learning. Completed 2023-09-16.
-
-## Travel
-
-Studied abroad in Luxembourg at Miami University's Dolibois European Center in Fall 2024 and have traveled to 15 countries across Europe, North America, Africa, and Oceania. Sweden is a favorite, and I've returned more than once.
-
-Countries visited, excluding the United States: Australia, Belgium, Canada, Croatia, France, Germany, Italy, Luxembourg, Mexico, Morocco, Netherlands, New Zealand, Portugal, Sweden, Switzerland.
+- DHS Trusted Tester Certification. U.S. Department of Homeland Security. Certification, August 21, 2026.
+- Microsoft Applied Skills: Secure AI solutions in the cloud. Microsoft. Assessed credential, August 24, 2026.
+- Microsoft Applied Skills: Get started with cloud security and monitoring tasks. Microsoft. Assessed credential, December 11, 2026.
+- Fortinet NSE 1 Certified in Cybersecurity. Fortinet. Certification, August 25, 2026. Expires December 11, 2028.
+- Fortinet NSE 2 Certified in Cybersecurity. Fortinet. Certification, December 11, 2026. Expires December 11, 2028.
+- Fortinet NSE 3 Certified in Cybersecurity. Fortinet. Certification, December 11, 2026. Expires December 11, 2028.
+- Qualys Certified Specialist: Vulnerability Management, Detection and Response. Qualys. Certification, December 11, 2026. Expires December 10, 2028.
+- Cisco Ethical Hacker. Cisco Networking Academy. Course completion, December 12, 2026.
+- FERPA 101: Colleges and Universities. U.S. Department of Education. Course completion, August 24, 2026.
+- FERPA 201: Data Sharing Under FERPA. U.S. Department of Education. Course completion, August 24, 2026.
+- FERPA 101: Local Education Agencies. U.S. Department of Education. Course completion, August 24, 2026.
+- Developing Secure Software (LFD121). The Linux Foundation / OpenSSF. Course completion, August 24, 2026.
+- Web Accessibility, the Business Case. The A11Y Collective. Course completion, August 24, 2026.
+- Social Media Simternship. Stukent. Simulation completion, April 22, 2026.
+- Learning Excel 2021. LinkedIn Learning. Course completion, September 16, 2023.
+- Excel Formulas and Functions Quick Tips (2020). LinkedIn Learning. Course completion, September 16, 2023.
 
 ## Communities
 
@@ -188,7 +166,7 @@ Countries visited, excluding the United States: Australia, Belgium, Canada, Croa
 - Consumer AI products
 - AI agents
 - iOS engineering (Swift, SwiftUI, StoreKit, Core Data)
-- Android engineering (React Native, Expo)
+- Android engineering (React Native, Expo, Kotlin)
 - Voice AI (WebRTC, OpenAI Realtime)
 - Behavior-change product design
 - AI integration (Claude, OpenAI Responses API)
@@ -215,7 +193,7 @@ Spending the next decade building consumer AI products that change real behavior
 ## Direct contact
 
 - Email: kaya@myfutureselfapp.com
-- Personal site: https://www.kayahickin.com
+- Personal site: https://kayahickin.com
 - GitHub: https://github.com/kayahickindev
 - LinkedIn: https://www.linkedin.com/in/kayahickin/
 - X / Twitter: https://x.com/KayaHickin

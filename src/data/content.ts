@@ -1,87 +1,100 @@
-// Email is split to prevent plain-text scraping. Reassembled on click only.
+// Keep the address parts available for the responsive contact heading.
 const EMAIL_USER = "kaya";
 const EMAIL_DOMAIN = "myfutureselfapp.com";
 
+type StackLayer = {
+  name: string;
+  description: string;
+  tools: { name: string; icon: string; darkIcon?: string }[];
+};
+
+const techStack: StackLayer[] = [
+  {
+    name: "Workflow",
+    description: "I dictate a spec, run coding agents in parallel, then test the build on my phone.",
+    tools: [
+      { name: "Claude Code", icon: "claude-code.webp" },
+      { name: "Codex", icon: "codex.webp" },
+      { name: "Ghostty", icon: "ghostty.webp" },
+      { name: "Herdr", icon: "herdr.webp" },
+      { name: "Wispr Flow", icon: "wispr-flow.webp" },
+      { name: "Granola", icon: "granola.webp" },
+    ],
+  },
+  {
+    name: "iOS",
+    description: "I build the iPhone app in SwiftUI, from daily check-ins to subscriptions.",
+    tools: [
+      { name: "Xcode", icon: "stack/xcode.png" },
+      { name: "Swift", icon: "stack/swift.svg" },
+      { name: "TestFlight", icon: "stack/testflight.png" },
+      { name: "RevenueCat", icon: "stack/revenuecat.svg" },
+      { name: "Superwall", icon: "stack/superwall.svg" },
+    ],
+  },
+  {
+    name: "Android",
+    description: "I use React Native and Expo to bring MyFutureSelf to Android.",
+    tools: [
+      { name: "React Native", icon: "stack/react.svg" },
+      { name: "Expo", icon: "stack/expo.svg", darkIcon: "stack/expo-dark.png" },
+      { name: "Kotlin", icon: "stack/kotlin.svg" },
+      { name: "Google Play", icon: "stack/google-play.svg" },
+    ],
+  },
+  {
+    name: "Web",
+    description: "I built this site in TypeScript. WebGL draws the orbit on the homepage.",
+    tools: [
+      { name: "TypeScript", icon: "stack/typescript.svg" },
+      { name: "Next.js", icon: "stack/nextjs-light.svg", darkIcon: "stack/nextjs-dark.svg" },
+      { name: "Tailwind CSS", icon: "stack/tailwind.svg" },
+      { name: "Motion", icon: "stack/motion.png" },
+      { name: "WebGL", icon: "stack/webgl-bug-48.png" },
+      { name: "Vercel", icon: "stack/vercel-light.svg", darkIcon: "stack/vercel-dark.svg" },
+    ],
+  },
+  {
+    name: "Backend",
+    description: "I use Firebase for data, Stripe for payments and PostHog for analytics.",
+    tools: [
+      { name: "Node.js", icon: "stack/node.svg" },
+      { name: "Firebase", icon: "stack/firebase.svg" },
+      { name: "Cloud Functions", icon: "stack/cloud-functions.svg" },
+      { name: "Supabase", icon: "stack/supabase.svg" },
+      { name: "Stripe", icon: "stack/stripe.svg" },
+      { name: "PostHog", icon: "stack/posthog-light.svg", darkIcon: "stack/posthog-dark.svg" },
+    ],
+  },
+];
+
 export const siteConfig = {
   name: "Kaya Hickin",
-  url: "https://www.kayahickin.com",
+  url: "https://kayahickin.com",
 
   seo: {
     title: "Kaya Hickin | Co-founder & CTO, MyFutureSelf",
-    // layout.tsx fills in the live paying subscriber and ARR figures, so the
-    // description never goes stale.
-    description: (payingSubscribers: string, arr: string) =>
+    description: (users: string, arr: string) =>
       "Kaya Hickin is the co-founder and CTO of MyFutureSelf, an AI agent that is your future self. " +
       "It tells you what to do today and who can help you get there. " +
-      `MyFutureSelf has ${payingSubscribers} paying subscribers and ${arr} ARR, and it is his third profitable company. ` +
-      "He built the iOS and Android apps, the backend, the AI and the company brain the team's agents work off 24/7.",
+      `MyFutureSelf has ${users} users across iOS and Android with ${arr} ARR, and it is his third profitable company. ` +
+      "He leads engineering across the mobile apps, AI and university platform.",
   },
 
   availability: "Cincinnati, OH",
 
   recognitions: [
-    "Inno Under 25, Cincinnati Business Courier 2026",
+    "Inno Under 25, Cincinnati Business Courier, 2026",
+    "Founders, Inc. · Off Season II, San Francisco",
     "Startup Catalyst Award, Miami University 2026",
     "RedHawk Venture Pitch Prize, Miami University 2025",
     "Values and Ventures Honorable Mention, TCU 2026",
   ],
 
-  about: {
-    // The short bio on the about page, in the speedrun voice: a trailer, each
-    // beat ending on a number. The full story sits behind "Read the full story".
-    summary: (payingSubscribers: string) => [
-      "I grew up poor in a farm town and started working in my dad's landscaping business at 13. That money bought my first computer, and I taught myself to code hacking Minecraft servers. I graduated valedictorian, paid my own way through Miami University and finished cum laude.",
-      `MyFutureSelf is my third profitable company. I built the iOS and Android apps, the backend, the AI and the company brain our agents run on 24/7, and I merged nearly 5,000 PRs in November. Today ${payingSubscribers} people pay for it.`,
-    ],
-    // The LinkedIn About, verbatim. The about page passes in the live paying
-    // subscriber figure ("5,000+"), so the last paragraph never goes stale.
-    paragraphs: (payingSubscribers: string) => [
-      "I'm the co-founder and CTO of MyFutureSelf, an AI agent that is your future self. It tells you what to do today and who can help you get there.",
-      "I grew up poor in a farm town and started working in my dad's landscaping business at 13. That money bought my first computer, and I went from hacking Minecraft servers to learning how to code in middle school. I graduated valedictorian as a three-sport athlete, then paid my own way through Miami University and finished cum laude.",
-      "MyFutureSelf is my third profitable company. I co-founded a web development agency freshman year, then Appointra, a cold outreach agency for AI startups that hit $20K MRR in three months.",
-      "Giancarlo Sarti and I started MyFutureSelf together, and I lead development. I built our iOS and Android apps, the backend, the AI, and the company brain our agents work off 24/7, writing code, fixing bugs and shipping releases. In November alone I merged nearly 5,000 PRs myself.",
-      `Today ${payingSubscribers} people pay for MyFutureSelf, and we're now bringing it to universities and corporations.`,
-    ],
-    sidebar: [
-      { label: "Education", value: "Miami University · Cum laude", detail: "B.S. in Business, Marketing major, Entrepreneurship minor. Farmer School of Business, May 2026.", icon: "GraduationCap" },
-    ],
-  },
+  education:
+    "B.S. in Business, Marketing major, Entrepreneurship minor. Farmer School of Business, May 2026.",
 
-  techStack: {
-    items: [
-      { name: "Swift / SwiftUI", category: "iOS" },
-      { name: "Core Data / StoreKit", category: "iOS" },
-      { name: "WebRTC", category: "iOS" },
-      { name: "RevenueCat", category: "iOS" },
-      { name: "Superwall", category: "iOS" },
-      { name: "TestFlight", category: "iOS" },
-      { name: "React Native", category: "Android" },
-      { name: "Expo", category: "Android" },
-      { name: "Google Play", category: "Android" },
-      { name: "TypeScript", category: "Web" },
-      { name: "Next.js 16 / React 19", category: "Web" },
-      { name: "Tailwind CSS v4", category: "Web" },
-      { name: "Framer Motion", category: "Web" },
-      { name: "Vercel", category: "Web" },
-      { name: "Node.js", category: "Backend" },
-      { name: "Firebase / Firestore", category: "Backend" },
-      { name: "Cloud Functions", category: "Backend" },
-      { name: "Supabase", category: "Backend" },
-      { name: "Stripe", category: "Backend" },
-      { name: "PostHog", category: "Backend" },
-      { name: "OpenAI Responses API", category: "AI" },
-      { name: "Claude API", category: "AI" },
-      { name: "Realtime / Voice", category: "AI" },
-      { name: "Whisper", category: "AI" },
-      { name: "ElevenLabs", category: "AI" },
-      { name: "Claude Code", category: "Workflow" },
-      { name: "Codex", category: "Workflow" },
-      { name: "Ghostty", category: "Workflow" },
-      { name: "Wispr Flow", category: "Workflow" },
-      { name: "Granola", category: "Workflow" },
-      { name: "Lovable", category: "Workflow" },
-    ],
-  },
+  techStack,
 
   projects: [
     {
@@ -93,8 +106,8 @@ export const siteConfig = {
         "MyFutureSelf is an AI agent that is your future self. It tells you what to do today and who can help you get there.",
       links: {
         website: "https://myfutureselfapp.com/",
-        appStore:
-          "https://apps.apple.com/us/app/myfutureself-achieve-success/id6745573360",
+        appStore: "https://apps.apple.com/us/app/myfutureself-daily-habit-coach/id6745573360",
+        playStore: "https://play.google.com/store/apps/details?id=app.successai.myfutureself",
       },
       featured: true,
       tags: ["AI", "Consumer", "iOS", "Android", "Voice"],
@@ -105,7 +118,7 @@ export const siteConfig = {
       name: "Viral Loop",
       tagline: "Done-for-you AI UGC influencer service.",
       description:
-        "Service that generates AI UGC content and runs an organic influencer pipeline end-to-end. Built on Lovable.",
+        "Six agents turn an app brief into short videos. Human creators take the strongest hooks to their audiences.",
       links: {
         website: "https://viralloopmvp.lovable.app",
       },
@@ -116,12 +129,11 @@ export const siteConfig = {
     {
       slug: "dog-ai",
       name: "Dog AI",
-      tagline: "Custom multimodal LLM, trained on Harvard behavioral data.",
+      tagline: "I trained a model to estimate a dog’s mood from photos and video.",
       description:
-        "iOS app that interprets dog behavior with a custom multimodal LLM I built and trained on a Harvard behavioral dataset. A weekend build that turned into a paying App Store product.",
+        "I trained a multimodal language model to estimate six dog moods from photos and video. A weekend project became a paid iOS app.",
       links: {
-        appStore:
-          "https://apps.apple.com/us/app/dog-ai-dog-mood-detector/id6746574124",
+        appStore: "https://apps.apple.com/us/app/dog-ai-dog-mood-detector/id6746574124",
       },
       featured: false,
       tags: ["AI", "Vision", "iOS"],
@@ -132,7 +144,7 @@ export const siteConfig = {
       name: "Appointra",
       tagline: "B2B outbound, on autopilot.",
       description:
-        "Cold outreach agency for AI startups in SF, NYC, and Chicago. Scaled to $20K MRR in three months with AI-powered outbound, generating millions in pipeline and hundreds of qualified meetings.",
+        "We grew Appointra to $20K MRR in under three months and generated $2M+ in sales pipeline for AI startups.",
       links: {
         website: "https://appointra.net/",
       },
@@ -164,7 +176,7 @@ export const siteConfig = {
       start: "2025-02",
       end: null,
       description:
-        "An AI agent that is your future self, co-founded with Giancarlo Sarti. I lead development and built the iOS and Android apps, the university platform, the backend and the AI.",
+        "I built the iOS and Android apps, the university platform and the AI behind them. Today I lead engineering across all three.",
       metrics: [],
       active: true,
     },
@@ -176,7 +188,7 @@ export const siteConfig = {
       start: "2024-06",
       end: "2025-02",
       description:
-        "Co-founded with Giancarlo. Built cold-email infra that hit $20k MRR in three months and drove $2M+ in pipeline for 8/9-figure founders.",
+        "I built the outbound system. We reached $20K in monthly recurring revenue in under three months and generated $2M+ in pipeline for clients.",
       metrics: [],
       active: false,
     },
@@ -188,7 +200,7 @@ export const siteConfig = {
       start: "2023-01",
       end: "2024-06",
       description:
-        "Dorm-room start, profitable from month one. Built 20+ custom websites freshman year. Marketing, web dev, and consulting for blue collar businesses.",
+        "My first company started in a dorm room. I built more than 20 websites for small businesses during freshman year. We were profitable in our first month.",
       metrics: [],
       active: false,
     },
@@ -199,7 +211,6 @@ export const siteConfig = {
     url: "https://github.com/kayahickindev",
   },
 
-  // Email parts kept separate so the literal address never appears in source HTML.
   emailParts: {
     user: EMAIL_USER,
     domain: EMAIL_DOMAIN,

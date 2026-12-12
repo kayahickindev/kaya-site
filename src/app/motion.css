@@ -1,0 +1,210 @@
+/* The header has its own snapshot. Only the page beneath it changes direction. */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(.masthead) {
+    z-index: 3;
+    animation-duration: 320ms;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  /* The live nav marker already moves. Only one header should be legible. */
+  ::view-transition-old(.masthead) {
+    animation: none;
+    opacity: 0;
+  }
+  ::view-transition-new(.masthead) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  /* Expand one edge of the orbit over the retreating page. The origin is
+     relative to the viewport even when the home snapshot is two screens tall. */
+  ::view-transition-old(.scene-orbit) {
+    --drift: -2.5vw;
+    animation: recede 295ms cubic-bezier(.42, 0, .26, 1) both;
+    transform-origin: 50% 50dvh;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-new(.scene-orbit) {
+    --edge: 113vw;
+    animation: horizon 435ms cubic-bezier(.54, .04, .2, 1) both;
+    transform-origin: 50% 50dvh;
+    mix-blend-mode: normal;
+    background: var(--paper);
+  }
+
+  /* Between interiors, clear the outgoing type before its replacement
+     becomes legible. The crest of the movement stays close to the header. */
+  ::view-transition-old(.scene-next), ::view-transition-new(.scene-previous) {
+    --shift: clamp(-42px, -3.5vw, -16px);
+  }
+  ::view-transition-old(.scene-previous), ::view-transition-new(.scene-next) {
+    --shift: clamp(16px, 3.5vw, 42px);
+  }
+  ::view-transition-old(.scene-next), ::view-transition-old(.scene-previous) {
+    animation: move-out 110ms ease-in both;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-new(.scene-next), ::view-transition-new(.scene-previous) {
+    animation: move-in 235ms 95ms cubic-bezier(.19,.72,.21,1) both;
+    mix-blend-mode: normal;
+  }
+  @keyframes move-out {
+    to { opacity: 0; transform: translateX(var(--shift)); }
+  }
+  @keyframes move-in {
+    from { opacity: 0; transform: translateX(var(--shift)); }
+  }
+  @keyframes recede {
+    to {
+      opacity: 0;
+      transform: translateX(var(--drift)) scale(.95);
+    }
+  }
+  @keyframes horizon {
+    from {
+      clip-path: ellipse(11vw 30dvh at var(--edge) 62dvh);
+      transform: scale(1.04);
+    }
+    to {
+      clip-path: ellipse(127vw 170dvh at var(--edge) 50dvh);
+      transform: none;
+    }
+  }
+  ::view-transition-old(.scene-inspect),
+  ::view-transition-old(.scene-overview) {
+    animation: 125ms ease-out both depart;
+  }
+  ::view-transition-new(.scene-inspect),
+  ::view-transition-new(.scene-overview) {
+    animation: 335ms 128ms cubic-bezier(0.16, 0.85, 0.21, 1) both land;
+  }
+  ::view-transition-old(.scene-inspect),
+  ::view-transition-new(.scene-overview) {
+    --zoom: 0.96;
+  }
+  ::view-transition-old(.scene-overview),
+  ::view-transition-new(.scene-inspect) {
+    --zoom: 1.04;
+  }
+  @keyframes depart {
+    to {
+      opacity: 0;
+      transform: scale(var(--zoom));
+    }
+  }
+  @keyframes land {
+    from {
+      opacity: 0;
+      transform: scale(var(--zoom));
+    }
+  }
+  @keyframes retreat {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+    }
+  }
+  /* Theme changes originate at the switch, even after keyboard activation. */
+  html[data-theme-change]::view-transition-old(root),
+  html[data-theme-change]::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  html[data-theme-change]::view-transition-new(root) {
+    animation: daylight 560ms cubic-bezier(0.44, 0.05, 0.12, 1) both;
+  }
+  @keyframes daylight {
+    from {
+      clip-path: circle(0 at var(--sun-center));
+    }
+    to {
+      clip-path: circle(var(--sun-radius) at var(--sun-center));
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* A single selected object carries through the route change. Its previous
+     rails and controls depart independently of the new layout. */
+  ::view-transition-group(.case-anchor),
+  ::view-transition-group(.case-title) {
+    animation-duration: 415ms;
+    animation-timing-function: cubic-bezier(.25, .82, .22, 1);
+    animation-fill-mode: both;
+    z-index: 2;
+  }
+  ::view-transition-group(.case-title) {
+    animation-duration: 285ms;
+    animation-timing-function: cubic-bezier(.19, .86, .18, 1);
+  }
+  ::view-transition-old(.case-anchor),
+  ::view-transition-old(.case-title) {
+    animation: none;
+    opacity: 0;
+  }
+  ::view-transition-new(.case-anchor),
+  ::view-transition-new(.case-title) {
+    animation: none;
+    mix-blend-mode: normal;
+    width: 100%;
+    height: 100%;
+  }
+  /* The LeadBoost title changes line count between layouts. */
+  ::view-transition-old(title-leadboost-pro) {
+    opacity: 1;
+    animation: 100ms ease-out both retreat;
+    mix-blend-mode: normal;
+    object-fit: contain;
+    object-position: left center;
+  }
+  ::view-transition-new(title-leadboost-pro) {
+    animation: 160ms 120ms ease-out both arrive;
+    object-fit: contain;
+    object-position: left center;
+  }
+}
+
+/* Carry one creator into the wider edit. Only the portrait frame has enough
+   height to supply both crops without distortion. */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(.case-clip) {
+    overflow: clip;
+    animation-duration: 390ms;
+    animation-timing-function: cubic-bezier(.23,.76,.23,1);
+    z-index: 1;
+  }
+  ::view-transition-old(.case-clip),
+  ::view-transition-new(.case-clip) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 32%;
+    mix-blend-mode: normal;
+    animation: none;
+  }
+  ::view-transition-new(.case-clip) {
+    animation: 110ms 185ms ease-out both arrive;
+  }
+  /* On the way back the incoming portrait supplies the full-height frame. */
+  :root:has(#tab-viral-loop)::view-transition-new(.case-clip) {
+    animation: none;
+  }
+  :root:has(#tab-viral-loop)::view-transition-group(.case-clip) {
+    border-radius: 12px;
+  }
+  ::view-transition-group(.case-script) {
+    animation-duration: 0s;
+    z-index: 2;
+  }
+  ::view-transition-old(.case-script) { animation: none; opacity: 0; }
+  ::view-transition-new(.case-script) { animation: 145ms 265ms ease-out both arrive; }
+}

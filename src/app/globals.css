@@ -5,20 +5,37 @@
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --font-serif: var(--font-serif);
+}
 
-  /* Signature accent — warm amber. Pairs with serif display + neutral base. */
-  --color-accent-50: #fbf3e8;
-  --color-accent-100: #f4dfbf;
-  --color-accent-200: #e9c594;
-  --color-accent-300: #ddaa6a;
-  --color-accent-400: #d49b5a;
-  --color-accent-500: #c98a45;
-  --color-accent-600: #a36e35;
-  --color-accent-700: #7d5325;
-  --color-accent-800: #573917;
-  --color-accent-900: #3b250d;
-  --color-accent-950: #1f1306;
+:root {
+  --paper: #f5f9fa;
+  --ink: #101d24;
+  --accent: #006f80;
+  --muted: #475960;
+  --line: #10354228;
+  --panel: #fff9;
+  --button-ink: #fff;
+  --gutter: clamp(1.25rem, 5vw, 8rem);
+  --gh-0: #dce6e7;
+  --gh-1: #afdbdc;
+  --gh-2: #6cbbbf;
+  --gh-3: #31949c;
+  --gh-4: #066676;
+}
+
+.dark {
+  --paper: #060d14;
+  --ink: #f2f8fb;
+  --accent: #76e3f2;
+  --muted: #a6b8c3;
+  --line: #abcddd33;
+  --panel: #c6e9ff08;
+  --button-ink: #03141c;
+  --gh-0: #15262f;
+  --gh-1: #153844;
+  --gh-2: #1e6373;
+  --gh-3: #3099ab;
+  --gh-4: #66d8e4;
 }
 
 html {
@@ -27,225 +44,309 @@ html {
 }
 
 body {
-  background-color: #ffffff;
-}
-
-.dark body {
-  background-color: #070605;
-  background-image:
-    radial-gradient(ellipse 80% 60% at 50% -10%, rgba(212, 155, 90, 0.08), transparent 60%),
-    radial-gradient(ellipse 50% 40% at 100% 100%, rgba(212, 155, 90, 0.04), transparent 60%);
-  background-attachment: fixed;
+  background: var(--paper);
+  color: var(--ink);
 }
 
 ::selection {
-  background-color: #d49b5a;
-  color: #1a1208;
+  background: var(--accent);
+  color: var(--button-ink);
 }
 
-.dark ::selection {
-  background-color: #d49b5a;
-  color: #1a1208;
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 5px;
 }
 
-/* GitHub contribution graph colors — accent-tinted in dark, neutral in light */
-:root {
-  --gh-0: #ebedf0;
-  --gh-1: #f4dfbf;
-  --gh-2: #e9c594;
-  --gh-3: #ddaa6a;
-  --gh-4: #c98a45;
-
-  --gh-em-0: #ebedf0;
-  --gh-em-1: #c8e8d4;
-  --gh-em-2: #84cda7;
-  --gh-em-3: #3fa168;
-  --gh-em-4: #1f7d4d;
+button,
+summary {
+  cursor: pointer;
 }
 
-.dark {
-  --gh-0: #1a1610;
-  --gh-1: #4d381f;
-  --gh-2: #8a5e30;
-  --gh-3: #a36e35;
-  --gh-4: #d49b5a;
-
-  --gh-em-0: #0f1612;
-  --gh-em-1: #173a28;
-  --gh-em-2: #246b44;
-  --gh-em-3: #3fa168;
-  --gh-em-4: #52d39a;
-}
-
-/* Motion tokens for custom animation utilities */
-:root {
-  --motion-ease-standard: cubic-bezier(0.21, 0.47, 0.32, 0.98);
-  --motion-duration-pulse: 2.4s;
-  --motion-duration-float: 6s;
-  --motion-distance-float: 8px;
-}
-
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #404040;
-  border-radius: 3px;
-}
-
-.dark ::-webkit-scrollbar-thumb {
-  background: #525252;
-}
-
-/* Display serif utility */
 .font-serif {
-  font-family: var(--font-serif), ui-serif, Georgia, serif;
-  letter-spacing: -0.02em;
+  font-family: var(--font-serif), Georgia, serif;
 }
 
-/* Grain noise overlay (used on hero) */
-.grain {
+.site-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.site-mark {
+  display: flex;
+  align-items: center;
+  letter-spacing: -0.045em;
+  width: fit-content;
+  height: 2.5rem;
+  font-size: 1rem;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.site-mark:hover { color: var(--accent); }
+
+.site-header nav {
+  display: flex;
+  justify-content: space-between;
+  gap: clamp(0.1rem, 0.9vw, 1.4rem);
+}
+
+.site-header nav a {
+  display: grid;
+  align-items: center;
+  min-height: 2.5rem;
+  padding-inline: clamp(0.35rem, 0.95vw, 0.75rem);
+  font-weight: 500;
+  transition: color 180ms;
+}
+
+.site-header nav a:is(:hover, [aria-current]) {
+  color: var(--accent);
+}
+.site-header nav a[aria-current] {
+  text-decoration: underline;
+  text-underline-offset: 0.55em;
+  text-decoration-thickness: 1px;
+}
+
+.interior {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-height: 100dvh;
+  padding-inline: var(--gutter);
+  background: radial-gradient(
+    ellipse at 78% 0%,
+    color-mix(in srgb, var(--accent) 5%, transparent),
+    transparent 62%
+  );
+}
+
+.interior > header {
   position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.06;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml;utf8,<svg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  inset: clamp(1rem, 3svh, 2.75rem) var(--gutter) auto;
+  z-index: 3;
 }
 
-.dark .grain {
-  opacity: 0.10;
-}
-
-/* Soft accent glow utility */
-.accent-glow {
-  background: radial-gradient(ellipse 60% 50% at 50% 50%, rgba(212, 155, 90, 0.18), transparent 70%);
-}
-
-.dark .accent-glow {
-  background: radial-gradient(ellipse 60% 50% at 50% 50%, rgba(212, 155, 90, 0.22), transparent 70%);
-}
-
-/* Live status pulse */
-@keyframes accent-pulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.55; transform: scale(0.85); }
-}
-
-.accent-pulse {
-  animation: accent-pulse var(--motion-duration-pulse) var(--motion-ease-standard) infinite;
-}
-
-/* Subtle float animation for featured visuals */
-@keyframes gentle-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(calc(var(--motion-distance-float) * -1)); }
-}
-
-.gentle-float {
-  animation: gentle-float var(--motion-duration-float) var(--motion-ease-standard) infinite;
-}
-
-/* Aurora drift — slow, multi-stop gradient drift behind hero text */
-@keyframes aurora-drift {
-  0%   { transform: translate3d(0%, 0%, 0) scale(1); }
-  33%  { transform: translate3d(-6%, 3%, 0) scale(1.06); }
-  66%  { transform: translate3d(5%, -3%, 0) scale(1.04); }
-  100% { transform: translate3d(0%, 0%, 0) scale(1); }
-}
-
-.aurora {
-  position: absolute;
-  inset: -20%;
-  pointer-events: none;
-  filter: blur(60px);
-  background:
-    radial-gradient(40% 50% at 20% 30%, rgba(8, 145, 178, 0.20), transparent 65%),
-    radial-gradient(35% 45% at 80% 30%, rgba(217, 119, 6, 0.22), transparent 65%),
-    radial-gradient(45% 55% at 50% 80%, rgba(244, 114, 182, 0.16), transparent 65%);
-  animation: aurora-drift 18s ease-in-out infinite;
-  will-change: transform;
-}
-
-.dark .aurora {
-  background:
-    radial-gradient(40% 50% at 20% 30%, rgba(34, 211, 238, 0.18), transparent 65%),
-    radial-gradient(35% 45% at 80% 30%, rgba(251, 191, 36, 0.20), transparent 65%),
-    radial-gradient(45% 55% at 50% 80%, rgba(244, 114, 182, 0.14), transparent 65%);
-}
-
-/* Entry animations that are safe to server-render. The markup is identical
-   with or without reduced motion and the media query below switches them off,
-   so reduced-motion visitors see the content at first paint and hydration
-   never mismatches. `backwards` leaves no transform behind once they finish,
-   so fixed-position descendants keep the viewport as their containing block. */
-@keyframes intro-rise {
-  from {
-    opacity: 0;
-    transform: translate3d(var(--intro-x, 0px), var(--intro-y, 0px), 0);
+@layer components {
+  .page-title {
+    font-size: clamp(2.75rem, 5.8vw, 5.25rem);
+    font-weight: 500;
+    line-height: 1.04;
+    letter-spacing: -0.061em;
+    text-wrap: balance;
   }
-}
 
-.intro-rise {
-  animation: intro-rise var(--intro-duration, 0.42s)
-    cubic-bezier(0.21, 0.47, 0.32, 0.98) var(--intro-delay, 0s) backwards;
-}
-
-@keyframes dialog-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.985);
+  .page-title em {
+    color: var(--accent);
+    font:
+      italic 400 1.12em/0.94 var(--font-serif),
+      Georgia,
+      serif;
+    letter-spacing: -0.035em;
   }
-}
 
-@keyframes signal-pulse {
-  0%,
-  100% {
-    opacity: 0.18;
-    transform: scale(0.8);
+  .eyebrow {
+    color: var(--accent);
+    font:
+      500 0.75rem/1.5 var(--font-geist-mono),
+      monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
   }
-  50% {
-    opacity: 0.6;
-    transform: scale(1.05);
-  }
-}
 
-.signal-dot {
-  animation: signal-pulse var(--pulse-duration, 6.8s) ease-in-out
-    var(--pulse-delay, 0s) infinite backwards;
+  .accent {
+    color: var(--accent);
+  }
+  .muted {
+    color: var(--muted);
+  }
+
+  .surface {
+    border-radius: 1.25rem;
+    background: var(--panel);
+    border: 1px solid var(--line);
+  }
+
+  .primary-link,
+  .text-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    min-height: 2.75rem;
+    font-weight: 550;
+    font-size: 0.9375rem;
+    transition:
+      color 180ms,
+      background-color 180ms;
+  }
+
+  .primary-link {
+    background-color: var(--accent);
+    color: var(--button-ink);
+    border-radius: 100vw;
+    padding: 0.85rem 1.55rem;
+  }
+
+  .primary-link:hover {
+    background-color: color-mix(in srgb, var(--accent) 85%, var(--ink));
+  }
+  .text-link {
+    color: var(--accent);
+  }
+  .text-link:hover {
+    color: var(--ink);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
+}
 
-  .intro-rise,
-  .signal-dot,
-  dialog[open] {
-    animation: none;
+/* Reserve the actual navigation and bottom safe area before sizing any artwork. */
+.interior {
+  --head: clamp(64px, 9.4svh, 94px);
+  --foot: max(env(safe-area-inset-bottom), clamp(14px, 3svh, 32px));
+  --scene-height: calc(100dvh - var(--head) - var(--foot));
+  padding-block: var(--head) var(--foot);
+}
+.interior > header {
+  top: calc((var(--head) - 40px) / 2);
+}
+.interior nav a {
+  position: relative;
+}
+.interior nav a[aria-current] {
+  text-decoration: none;
+}
+.interior nav a::after {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+  left: 10%;
+  width: 80%;
+  height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+}
+.interior nav a:is(:hover, [aria-current])::after {
+  transform: scaleX(1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .interior nav a::after {
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
-
-  .accent-pulse,
-  .gentle-float,
-  .aurora,
-  .animate-pulse,
-  .animate-bounce {
-    animation: none;
+}
+@media (width >= 900px) {
+  .site-header { font-size: clamp(15px, 1.1vw, 18px); }
+  .site-header nav { gap: clamp(8px, 1.15vw, 24px); }
+  .site-mark { font-size: clamp(16px, 1.18vw, 20px); }
+}
+@media (width<640px) {
+  .interior {
+    --head: 64px;
+    --foot: max(12px, env(safe-area-inset-bottom));
+    --gutter: clamp(14px, 5vw, 28px);
   }
-
-  .accent-pulse {
-    opacity: 1;
-    transform: scale(1);
+  .site-header {
+    grid-template-columns: auto 1fr auto;
+    gap: clamp(6px, 2.3vw, 16px);
   }
+  .interior > header {
+    inset-inline: 3.4vw;
+    top: calc((var(--head) - 44px) / 2);
+  }
+  .site-mark,
+  .site-header nav a {
+    min-height: 44px;
+  }
+  .site-mark,
+  .site-header button {
+    position: relative;
+  }
+  .site-mark::before,
+  .site-header button::before {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
+  .site-mark::before {
+    inset-block: 0;
+  }
+  .site-header nav {
+    grid-column: 2;
+    grid-row: 1;
+    width: 100%;
+    gap: 0;
+    font-size: clamp(11px, 3.35vw, 14px);
+  }
+  .site-header nav a {
+    flex-grow: 1;
+    justify-items: center;
+    padding-inline: 0;
+  }
+  .site-header > div {
+    grid-column: 3;
+  }
+  .site-mark {
+    font-size: clamp(13px, 3vw, 16px);
+  }
+  .site-header button {
+    width: 32px;
+    height: 32px;
+  }
+}
+@media (width < 480px) {
+  .site-mark {
+    width: min-content;
+    white-space: normal;
+    line-height: 1.02;
+    font-size: clamp(12px, 3.55vw, 16px);
+  }
+  .site-header nav { font-size: clamp(10.5px, 3.15vw, 14px); }
+}
+@media (height<525px) {
+  .interior {
+    --head: 50px;
+    --foot: 8px;
+    --gutter: 3vw;
+  }
+  .site-header nav {
+    font-size: min(3.35vw, 0.8rem);
+  }
+}
 
-  .gentle-float {
-    transform: none;
+/* A single traveling rule connects committed routes. Absolute positioning keeps
+   nav wrapping, page dimensions, and native focus/scroll behavior unchanged. */
+.site-header nav {
+  position: relative;
+}
+.nav-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 1px;
+  background: var(--accent);
+  transform-origin: left center;
+  opacity: 0;
+  pointer-events: none;
+}
+.site-header nav[data-marker-ready] a[aria-current] {
+  text-decoration: none;
+}
+.interior nav[data-marker-ready] a:is(:hover, [aria-current])::after {
+  transform: scaleX(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-header nav a,
+  .site-header nav a::after,
+  .site-header button {
+    transition: none;
   }
 }

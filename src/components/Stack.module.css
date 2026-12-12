@@ -1,0 +1,397 @@
+.stage {
+  --metal-top: color-mix(in srgb, var(--ink) 21%, var(--paper));
+  --metal-mid: color-mix(in srgb, var(--ink) 6%, var(--paper));
+  --metal-bottom: color-mix(in srgb, var(--ink) 14%, var(--paper));
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: clamp(26px, 4vw, 72px);
+  align-items: center;
+  height: min(780px, var(--scene-height));
+  max-width: calc(var(--scene-height) * 2.24 + 90px);
+  margin-inline: auto;
+}
+.stack {
+  position: relative;
+  height: 100%;
+  min-width: 0;
+  isolation: isolate;
+  container-type: size;
+  touch-action: pinch-zoom;
+}
+.stack button {
+  position: absolute;
+  /* The label, hit target and engraving share an origin at y=156.36 in the SVG. */
+  --plate: min(77%, 83cqh);
+  --interval: 13.25%;
+  top: calc(29.25% + var(--layer) * var(--interval));
+  left: 0;
+  width: 100%;
+  height: var(--interval);
+  pointer-events: none;
+  text-align: left;
+  color: var(--muted);
+}
+.stack button > svg {
+  position: absolute;
+  width: var(--plate);
+  right: 1%;
+  top: 50%;
+  transform: translateY(-79%);
+  overflow: visible;
+  pointer-events: none;
+}
+.silhouette {
+  pointer-events: visiblePainted;
+  cursor: pointer;
+  stroke: color-mix(in srgb, var(--ink) 35%, var(--paper));
+  stroke-width: 0.7;
+}
+.edge {
+  fill: color-mix(in srgb, var(--ink) 5%, var(--paper));
+}
+.rightEdge {
+  fill: color-mix(in srgb, var(--ink) 11%, var(--paper));
+}
+.seam {
+  opacity: 0.45;
+}
+.well {
+  fill: var(--paper);
+}
+.engraving {
+  pointer-events: none;
+  stroke: color-mix(in srgb, var(--ink) 24%, var(--paper));
+  stroke-width: 0.55;
+}
+.bevel {
+  stroke: color-mix(in srgb, var(--ink) 55%, var(--paper));
+}
+.channels {
+  stroke: currentColor;
+  opacity: 0.24;
+  stroke-width: 0.68;
+}
+.refraction {
+  opacity: 0.22;
+  stroke: none;
+}
+.etch {
+  stroke: var(--muted);
+  stroke-width: 0.7;
+  opacity: 0.46;
+}
+.stack button[aria-pressed="true"] .etch {
+  opacity: 0.95;
+  stroke: var(--paper);
+  color: var(--paper);
+}
+.stack button[aria-pressed="true"] .refraction {
+  opacity: 1;
+}
+.trace {
+  stroke: var(--accent);
+  stroke-width: 1.8;
+  opacity: 0;
+}
+.label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(99% - var(--plate));
+  font-size: clamp(13px, 1.35vw, 19px);
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  font-weight: 500;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.label::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, transparent, var(--line));
+}
+.stack button[aria-pressed="true"] .label::after {
+  background: linear-gradient(90deg, transparent, var(--accent));
+}
+.label::before {
+  content: "";
+  position: absolute;
+  left: -9px;
+  top: 25%;
+  height: 50%;
+  width: 2px;
+  background: transparent;
+}
+.stack button[aria-pressed="true"] .label::before {
+  background: var(--accent);
+}
+.leader {
+  stroke: var(--line);
+  color: var(--line);
+  stroke-width: 0.7;
+}
+.stack button[aria-pressed="true"] {
+  --metal-top: color-mix(in srgb, var(--accent) 26%, var(--ink));
+  --metal-mid: color-mix(in srgb, var(--ink) 79%, var(--accent));
+  --metal-bottom: color-mix(in srgb, var(--ink) 39%, var(--accent));
+  color: var(--ink);
+}
+.stack button[aria-pressed="true"] .channels {
+  stroke: var(--paper);
+  opacity: 0.34;
+}
+.stack button[aria-pressed="true"] .trace {
+  opacity: 1;
+}
+.stack button[aria-pressed="true"] .leader {
+  stroke: var(--accent);
+  color: var(--accent);
+}
+.stack button[aria-pressed="true"] .label {
+  color: var(--accent);
+}
+.stack button[aria-pressed="true"] .edge {
+  fill: color-mix(in srgb, var(--accent) 18%, var(--paper));
+}
+.stack button[aria-pressed="true"] .rightEdge {
+  fill: color-mix(in srgb, var(--accent) 34%, var(--paper));
+}
+.stack button:is(:hover, :focus-visible):not([aria-pressed="true"]) {
+  --metal-top: color-mix(in srgb, var(--accent) 32%, var(--paper));
+  --metal-mid: color-mix(in srgb, var(--accent) 18%, var(--paper));
+  color: var(--ink);
+}
+.stack button[data-down] .face {
+  filter: brightness(0.86);
+}
+.stack button:focus-visible {
+  outline: none;
+}
+.stack button:focus-visible .silhouette {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.stack button:focus-visible .label {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.cursor {
+  transform: translate(var(--px, 0px), var(--py, 0px));
+  opacity: 0;
+  stroke: var(--accent);
+  stroke-width: 0.8;
+}
+.stack button[aria-pressed="true"] .cursor {
+  stroke: var(--paper);
+  color: var(--paper);
+}
+.stack button:hover .cursor,
+.stack[data-tracking="mouse"] button[data-down] .cursor,
+.stack[data-tracking="pen"] button[data-down] .cursor {
+  opacity: 0.8;
+}
+.copy {
+  container-type: inline-size;
+  min-width: 0;
+}
+.heading h1 {
+  font-size: min(17cqw, 9.2svh, 80px);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.065em;
+  margin: 0 0 clamp(12px, 2.8svh, 27px);
+}
+.heading span {
+  color: var(--accent);
+}
+.detail p {
+  font-size: clamp(15px, 4.55cqw, 20px);
+  letter-spacing: -0.018em;
+  line-height: 1.45;
+  text-wrap: pretty;
+  min-height: 4.35em;
+}
+.detail ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(3, 1fr);
+  column-gap: min(4cqw, 24px);
+  height: clamp(120px, 20svh, 198px);
+  margin-top: clamp(12px, 2svh, 22px);
+}
+.detail ul:not(:has(li:nth-child(5))) {
+  grid-template-rows: repeat(2, 1fr);
+}
+.detail li {
+  display: flex;
+  align-items: center;
+  gap: min(2.5cqw, 13px);
+  font-size: clamp(12px, 3.9cqw, 18px);
+  letter-spacing: -0.02em;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.2;
+}
+.logo {
+  flex: none;
+  --mark: clamp(18px, min(8cqw, 5svh), 36px);
+  width: var(--mark);
+}
+.logo img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+/* Compensate for the transparent padding in the macOS icon exports. */
+.logo[data-brand$=".webp"]:not(
+    [data-brand="claude-code.webp"],
+    [data-brand="ghostty.webp"]
+  ) {
+  width: calc(var(--mark) * 1.22);
+  margin: calc(var(--mark) * -0.11);
+}
+.logo:is(
+    [data-brand="claude-code.webp"],
+    [data-brand="ghostty.webp"],
+    [data-brand="stack/testflight.png"]
+  )
+  img {
+  border-radius: 22%;
+}
+.logo[data-brand="stack/webgl-bug-48.png"] {
+  border-radius: 22%;
+  background: #fff;
+  padding: 0.8%;
+}
+.logo[data-brand="stack/swift.svg"] {
+  width: max(30px, var(--mark));
+}
+.logo:is([data-brand="stack/react.svg"], [data-brand="stack/tailwind.svg"]) {
+  border-radius: 22%;
+  background: #182831;
+  padding: 1.1%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .detail {
+    animation: develop 0.25s ease-out;
+  }
+  .stack button[aria-pressed="true"] .trace {
+    animation: trace 0.48s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .stack button {
+    transition: color 0.15s;
+  }
+  @keyframes develop {
+    from {
+      opacity: 0.35;
+    }
+  }
+  @keyframes trace {
+    from {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 0;
+    }
+  }
+}
+@media (width < 900px) {
+  .stack button {
+    --plate: min(72%, 83cqh);
+  }
+}
+@media (width < 760px) and (height >= 525px),
+  (width < 480px),
+  (760px <= width < 1000px) and (orientation: portrait) {
+  .stage {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+    height: min(1040px, var(--scene-height));
+    gap: clamp(10px, 1.8svh, 24px);
+  }
+  .stack {
+    width: min(100%, 54svh, 610px);
+    margin: auto;
+  }
+  .stack button {
+    --plate: min(72%, 73cqh);
+    --interval: 15%;
+    top: calc(23.5% + var(--layer) * var(--interval));
+  }
+  .label {
+    font-size: clamp(12px, 3.6vw, 17px);
+  }
+  .copy {
+    width: min(100%, 600px);
+    margin-inline: auto;
+  }
+  .heading h1 {
+    font-size: clamp(32px, 5.1svh, 52px);
+    margin-bottom: 8px;
+  }
+  .detail p {
+    font-size: clamp(14px, 4cqw, 17px);
+    min-height: 2.9em;
+  }
+  .detail ul {
+    height: clamp(96px, 15.8svh, 150px);
+    margin: 10px 0 5px;
+  }
+  .detail li {
+    font-size: clamp(12px, 4cqw, 16px);
+  }
+  .logo {
+    --mark: clamp(18px, min(7.5cqw, 3.6svh), 30px);
+  }
+}
+@media (width < 760px) and (height < 700px) {
+  .label {
+    font-size: 12px;
+  }
+}
+@media (width < 760px) and (525px <= height < 700px),
+  (width < 480px) and (height < 525px) {
+  .stack {
+    width: min(100%, 48svh);
+  }
+  .stack button {
+    --plate: min(72%, 70cqh);
+    --interval: 16.125%;
+    top: calc(19.9% + var(--layer) * var(--interval));
+  }
+  .detail p {
+    font-size: 13px;
+  }
+  .detail ul {
+    height: clamp(78px, 15.5svh, 100px);
+    margin: 5px 0;
+  }
+}
+@media (height < 525px) and (width >= 480px) {
+  .stage {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 18px;
+  }
+  .heading h1 {
+    font-size: min(17cqw, 10.2svh);
+    margin-bottom: 6px;
+  }
+  .detail p {
+    font-size: clamp(12px, 4.3cqw, 15px);
+    min-height: 4.05em;
+    line-height: 1.35;
+  }
+  .detail ul {
+    height: clamp(81px, 24svh, 113px);
+    margin: 5px 0 7px;
+  }
+  .detail li {
+    font-size: clamp(10px, 4.35cqw, 14px);
+    gap: min(2cqw, 9px);
+  }
+}
