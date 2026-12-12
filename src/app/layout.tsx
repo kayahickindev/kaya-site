@@ -4,15 +4,10 @@ import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
 import { Providers } from "./providers";
 import "./globals.css";
+import "./motion.css";
 import { siteConfig } from "@/data/content";
-import {
-  getMarketingMetrics,
-  type MarketingMetricsSnapshot,
-} from "@/lib/marketing-metrics";
-import {
-  contributionsFloor,
-  getContributionCalendar,
-} from "@/lib/github-contributions";
+import { storeReach } from "@/data/store-reach";
+import { getMarketingMetrics, type MarketingMetricsSnapshot } from "@/lib/marketing-metrics";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -32,8 +27,8 @@ const instrumentSerif = Instrument_Serif({
 });
 
 function tractionDescription(metrics: MarketingMetricsSnapshot) {
-  const { payingSubscribers, arr } = metrics.metrics;
-  return siteConfig.seo.description(payingSubscribers.display, arr.display);
+  const { arr } = metrics.metrics;
+  return siteConfig.seo.description(storeReach.users, arr.display);
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -93,7 +88,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-function personJsonLd(metrics: MarketingMetricsSnapshot, contributions: string) {
+function personJsonLd(metrics: MarketingMetricsSnapshot) {
   return {
     "@context": "https://schema.org",
     "@type": "Person",
@@ -106,16 +101,9 @@ function personJsonLd(metrics: MarketingMetricsSnapshot, contributions: string) 
       tractionDescription(metrics) +
       " Freshman year he co-founded LeadBoost Pro, a web development agency " +
       "that was profitable from month one. He then co-founded Appointra, a " +
-      "cold outreach agency for AI startups, and grew it to $20K MRR in three " +
-      "months. " +
-      "In November 2026 alone he merged nearly 5,000 PRs himself. " +
-      `${contributions} GitHub contributions in the last ` +
-      "year across product and infra, a figure that counts " +
-      "commits, pull requests, issues and reviews, and 100B+ tokens across " +
-      "the Codex and Claude coding tools.",
+      "cold outreach agency for AI startups, and grew it to $20K MRR in under three " +
+      "months.",
     email: "kaya@myfutureselfapp.com",
-    gender: "Male",
-    nationality: "American",
     homeLocation: { "@type": "Place", name: "Cincinnati, Ohio, USA" },
     workLocation: { "@type": "Place", name: "Cincinnati, Ohio, USA" },
     alumniOf: [
@@ -130,7 +118,8 @@ function personJsonLd(metrics: MarketingMetricsSnapshot, contributions: string) 
       "RedHawk Venture Pitch Prize, Miami University, 2025 ($10,000 team prize)",
       "Values and Ventures Honorable Mention, TCU, 2026 ($2,500 team award)",
       "Cum laude, Miami University, 2026",
-      "Valedictorian, Crestwood High School, 2022",
+      "Inno Under 25, Cincinnati Business Courier, 2026",
+      "High school valedictorian, 2022",
       "Dean's List honors, Miami University",
     ],
     knowsAbout: [
@@ -149,11 +138,11 @@ function personJsonLd(metrics: MarketingMetricsSnapshot, contributions: string) 
       "Behavior change product design",
       "B2B outbound systems",
       "Cold email infrastructure (DNS, SPF, DKIM, warmup)",
-      "AI-native software development with Claude Code, Codex, and autonomous overnight agents",
+      "Software development with Claude Code and Codex",
       "Granola",
       "Wispr Flow",
       "Ghostty",
-      "OpenClaw",
+      "Herdr",
     ],
     worksFor: {
       "@type": "Organization",
@@ -169,7 +158,8 @@ function personJsonLd(metrics: MarketingMetricsSnapshot, contributions: string) 
       "https://www.linkedin.com/in/kayahickin/",
       "https://www.instagram.com/kayahickin/",
       "https://myfutureselfapp.com/",
-      "https://apps.apple.com/us/app/myfutureself-achieve-success/id6745573360",
+      "https://apps.apple.com/us/app/myfutureself-daily-habit-coach/id6745573360",
+      "https://play.google.com/store/apps/details?id=app.successai.myfutureself",
     ],
     hasOccupation: [
       {
@@ -200,11 +190,12 @@ function orgJsonLd(metrics: MarketingMetricsSnapshot) {
       "bringing the agent to universities and corporations, where the person " +
       "who can help you most is already in your network through your school " +
       "or company. The agent finds them and connects you. " +
-      `It has ${metrics.metrics.payingSubscribers.display} paying subscribers and ` +
+      `It has ${storeReach.users} users across iOS and Android with ` +
       `${metrics.metrics.arr.display} ARR.`,
     funder: { "@type": "Organization", name: "Cintrifuse Capital" },
     sameAs: [
-      "https://apps.apple.com/us/app/myfutureself-achieve-success/id6745573360",
+      "https://apps.apple.com/us/app/myfutureself-daily-habit-coach/id6745573360",
+      "https://play.google.com/store/apps/details?id=app.successai.myfutureself",
     ],
   };
 }
@@ -214,24 +205,21 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [metrics, calendar] = await Promise.all([
-    getMarketingMetrics(),
-    getContributionCalendar(siteConfig.github.username),
-  ]);
-  const contributions = contributionsFloor(calendar);
+  const metrics = await getMarketingMetrics();
   return (
     <html
+      data-scroll-behavior="smooth"
       lang="en"
       className={`dark ${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable}`}
       suppressHydrationWarning
     >
-      <body className="min-h-dvh bg-white dark:bg-[#070605] text-neutral-900 dark:text-neutral-100 font-sans antialiased">
+      <body className="min-h-dvh font-sans antialiased">
         <Script
           id="person-json-ld"
           type="application/ld+json"
           strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(personJsonLd(metrics, contributions)).replace(/</g, "\\u003c"),
+            __html: JSON.stringify(personJsonLd(metrics)).replace(/</g, "\\u003c"),
           }}
         />
         <Script
@@ -243,7 +231,7 @@ export default async function RootLayout({
           }}
         />
         <Providers>{children}</Providers>
-        <Analytics />
+        {process.env.VERCEL === "1" && <Analytics />}
       </body>
     </html>
   );

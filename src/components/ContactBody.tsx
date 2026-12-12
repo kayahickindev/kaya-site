@@ -1,9 +1,10 @@
 "use client";
 
-import type { ComponentType } from "react";
-import { Copy, Mail, MapPin } from "lucide-react";
+import s from "./Contact.module.css";
+import { ContactFlight } from "./ContactFlight";
+import { useEffect, useState, useRef, type ComponentType } from "react";
+import { ArrowUpRight, Check, Copy } from "lucide-react";
 import { siteConfig } from "@/data/content";
-import { cardSurface } from "@/lib/surfaces";
 
 function GitHubIcon({ size = 32 }: { size?: number }) {
   return (
@@ -37,23 +38,11 @@ function InstagramIcon({ size = 32 }: { size?: number }) {
   );
 }
 
-function openEmail() {
-  const { user, domain } = siteConfig.emailParts;
-  window.location.assign(`mailto:${user}@${domain}`);
-}
-
-function copyEmail() {
-  const { user, domain } = siteConfig.emailParts;
-  navigator.clipboard?.writeText(`${user}@${domain}`).catch(() => {});
-}
-
 type Social = {
   href: string;
   label: string;
   handle: string;
   icon: ComponentType<{ size?: number }>;
-  brandClass: string;
-  restTint: string;
 };
 
 const socials: Social[] = [
@@ -62,107 +51,132 @@ const socials: Social[] = [
     label: "GitHub",
     handle: "@kayahickindev",
     icon: GitHubIcon,
-    brandClass:
-      "hover:bg-[#181717] hover:text-white hover:border-[#181717] dark:hover:bg-white dark:hover:text-neutral-950 dark:hover:border-white",
-    restTint: "text-neutral-700 dark:text-neutral-300",
   },
   {
     href: siteConfig.social.linkedin,
     label: "LinkedIn",
     handle: "in/kayahickin",
     icon: LinkedInIcon,
-    brandClass: "hover:bg-[#0a66c2] hover:text-white hover:border-[#0a66c2]",
-    restTint: "text-[#0a66c2]/60",
   },
   {
     href: siteConfig.social.twitter,
     label: "X",
     handle: "@KayaHickin",
     icon: XIcon,
-    brandClass:
-      "hover:bg-black hover:text-white hover:border-black dark:hover:bg-white dark:hover:text-neutral-950 dark:hover:border-white",
-    restTint: "text-neutral-700 dark:text-neutral-300",
   },
   {
     href: siteConfig.social.instagram,
     label: "Instagram",
     handle: "@kayahickin",
     icon: InstagramIcon,
-    brandClass:
-      "hover:bg-gradient-to-tr hover:from-amber-500 hover:via-pink-600 hover:to-purple-700 hover:text-white hover:border-transparent",
-    restTint: "text-pink-600/60",
   },
 ];
 
-export function ContactPanel() {
+const { user, domain } = siteConfig.emailParts;
+const address = `${user}@${domain}`;
+
+const localClock = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+function CincinnatiTime() {
+  const [time, setTime] = useState("");
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    function refresh() {
+      clearTimeout(timer);
+      if (document.hidden) return;
+      const now = Date.now();
+      setTime(localClock.format(now));
+      timer = setTimeout(refresh, 60_000 - now % 60_000);
+    }
+    refresh();
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
+
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-3 pt-10 sm:pt-14 text-center">
-      <div className={`${cardSurface} relative w-full overflow-hidden p-8 sm:p-10`}>
-        <div aria-hidden className="aurora pointer-events-none absolute inset-0" style={{ opacity: 0.35 }} />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(168,85,247,0.18),transparent_55%)] dark:bg-[radial-gradient(circle_at_50%_0%,rgba(196,181,253,0.16),transparent_55%)]"
-        />
-        <p className="relative text-3xl font-semibold tracking-tight text-neutral-950 sm:text-4xl xl:text-5xl dark:text-white">
-          kaya<span className="text-neutral-400 dark:text-neutral-600">@</span>myfutureselfapp.com
-        </p>
-        <div className="relative mt-6 flex flex-wrap items-center justify-center gap-2">
-          <button
-            type="button"
-            onClick={openEmail}
-            className="inline-flex h-11 items-center gap-2 rounded-md bg-neutral-950 px-5 text-sm font-medium text-white transition hover:-translate-y-0.5 hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"
-          >
-            <Mail size={16} />
-            Email me
-          </button>
-          <button
-            type="button"
-            onClick={copyEmail}
-            className="inline-flex h-11 items-center gap-2 rounded-md border border-black/15 bg-white/55 px-4 text-sm font-medium text-neutral-800 transition hover:-translate-y-0.5 hover:border-black/30 hover:bg-white dark:border-white/15 dark:bg-white/[0.04] dark:text-neutral-200 dark:hover:border-white/30 dark:hover:bg-white/[0.08]"
-          >
-            <Copy size={14} />
-            Copy address
-          </button>
-        </div>
+    <p className={s.eyebrow}>
+      Cincinnati, Ohio
+      {time && <span>{time}</span>}
+    </p>
+  );
+}
 
-        <div className="relative mt-7 flex flex-col items-center gap-3 border-t border-black/10 pt-6 dark:border-white/10">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white/55 px-2.5 py-1 text-[11px] font-medium text-neutral-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-200">
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 accent-pulse" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-300" />
-            </span>
-            Currently open
+export function ContactPanel() {
+  const [status, setStatus] = useState<"idle" | "copied" | "manual">("idle");
+  const addressRef = useRef<HTMLSpanElement>(null);
+  const copying = useRef(false);
+  const [selected, setSelected] = useState(false);
+  const resetStatus = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(resetStatus.current), []);
+
+  async function copyEmail() {
+    if (copying.current) return;
+    copying.current = true;
+    try {
+      await navigator.clipboard.writeText(address);
+      setStatus("copied");
+      clearTimeout(resetStatus.current);
+      resetStatus.current = setTimeout(() => setStatus("idle"), 3000);
+    } catch {
+      clearTimeout(resetStatus.current);
+      setStatus("manual");
+      const selection = window.getSelection();
+      try {
+        if (addressRef.current && selection) selection.selectAllChildren(addressRef.current);
+        setSelected(selection?.toString() === address);
+      } catch {
+        setSelected(false);
+      }
+    } finally {
+      copying.current = false;
+    }
+  }
+
+  return (
+    <div className={s.contact} data-status={status}>
+      <div className={s.message}>
+        <CincinnatiTime />
+        <h1>
+          <span ref={addressRef} className={s.address}>
+            <span className={s.recipient}>{user}<span className={s.at}>@</span></span><wbr /><span className={s.domain}>{domain}</span>
           </span>
-          <p className="max-w-md text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
-            Open to partnering with AI engineers, angel and VC investors, and anyone building something cool.
-          </p>
-          <p className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500 dark:text-neutral-300">
-            <MapPin size={12} />
-            Cincinnati, Ohio
-          </p>
+        </h1>
+        <div className={s.actions}>
+          <button type="button" className={`primary-link ${s.copy}`} onClick={copyEmail}>
+            {status === "copied" ? <Check size={16} /> : <Copy size={16} />}
+            {status === "copied" ? "Address copied" : "Copy email address"}
+          </button>
         </div>
+        <p role="status" aria-atomic="true" className={s.status}>
+          {status === "copied" && <span className="sr-only">Email address copied.</span>}
+          {status === "manual" && (selected
+            ? "Couldn’t copy. The address is selected. Copy manually."
+            : "Couldn’t copy. Select the address and copy manually.")}
+        </p>
       </div>
-
-      <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-4">
-        {socials.map(({ href, label, handle, icon: Icon, brandClass, restTint }) => (
-          <a
-            key={label}
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`${label}, ${handle}`}
-            className={`group flex flex-col items-center justify-center gap-2 rounded-md border border-black/10 bg-white/55 px-3 py-4 text-center backdrop-blur transition hover:-translate-y-0.5 dark:border-white/10 dark:bg-white/[0.04] ${brandClass}`}
-          >
-            <span className={`transition ${restTint} group-hover:text-current`}>
-              <Icon size={22} />
-            </span>
-            <div className="flex flex-col items-center leading-tight">
-              <p className="text-sm font-semibold tracking-tight">{label}</p>
-              <p className="text-[11px] opacity-70">{handle}</p>
-            </div>
-          </a>
+      <ContactFlight />
+      <ul className={s.socials} aria-label="Find Kaya elsewhere">
+        {socials.map(({ href, label, handle, icon: Icon }) => (
+          <li key={href}>
+            <a href={href} target="_blank" rel="noopener noreferrer">
+              <span className={s.socialName}>
+                <Icon size={36} />
+                {label}
+                <ArrowUpRight size={14} />
+              </span>
+              <span className={s.handle}>{handle}</span>
+            </a>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 }

@@ -4,16 +4,18 @@ import { useEffect, useRef, type ComponentType } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { MotionConfig, type MotionValue, useMotionValue } from "framer-motion";
-import { ArrowDown, ArrowRight, ArrowUpRight } from "lucide-react";
-import { siteConfig } from "@/data/content";
 import {
-  formatCount,
-  type ContributionCalendar,
-} from "@/lib/github-contributions";
-import { type PublicMarketingMetricsSnapshot } from "@/lib/marketing-metrics";
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  MousePointer2,
+} from "lucide-react";
+import { storeReach } from "@/data/store-reach";
+import { siteConfig } from "@/data/content";
+import type { ContributionCalendar } from "@/lib/github-contributions";
+import type { ClientMarketingMetricsSnapshot } from "@/lib/marketing-metrics";
 import { ContributionGraph } from "./ContributionGraph";
-import { Footer } from "./Footer";
-import { LANDING, ramp } from "./aperture";
+import { LANDING, ramp, metricsUpdatedLabel } from "./aperture";
 import { MetricTiles, ContributionTotal } from "./MetricTiles";
 import { ParticleMorph } from "./ParticleMorph";
 import { TopNav } from "./TopNav";
@@ -100,22 +102,18 @@ function SocialPill({
   );
 }
 
-function metricTiles(metrics: PublicMarketingMetricsSnapshot) {
+function metricTiles(metrics: ClientMarketingMetricsSnapshot) {
   return [
     {
-      display: metrics.metrics.payingSubscribers.display,
-      label: "paying subscribers",
+      display: storeReach.downloads,
+      label: "Total downloads",
     },
     {
-      display: metrics.metrics.arr.display,
+      display: metrics.arr,
       label: "ARR",
     },
     {
-      display: metrics.metrics.appDownloads.display,
-      label: "downloads",
-    },
-    {
-      display: metrics.metrics.fiveStarRatings.display,
+      display: metrics.fiveStarRatings,
       label: "5-star ratings",
     },
   ];
@@ -128,59 +126,75 @@ function GitHubStrip({
   calendar: ContributionCalendar;
   travel: MotionValue<number>;
 }) {
-  const profile = `github.com/${calendar.username}`;
-  const total = formatCount(calendar.total);
-  const caption = "contributions in the last year";
-
   return (
     <>
       <div
         data-terrain=""
         className={styles.terrain}
         role="group"
-        aria-label="GitHub contributions by day"
+        aria-label="My GitHub activity by day"
+        aria-describedby="activity-hint"
       >
         <span data-tipbox="" className={styles.tooltip} hidden />
         <div className={styles.fallback}>
           <ContributionGraph calendar={calendar} variant="compact" />
         </div>
       </div>
-      <a
-        href={siteConfig.github.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`${total} ${caption} on GitHub, ${profile}`}
-        className={`${styles.github} group focus-visible:outline-offset-4`}
-      >
-        <span data-caption="" className={styles.caption}>
-          <span>
-            <ContributionTotal total={calendar.total} travel={travel} />{" "}
-            {caption}
+      <div className={styles.github}>
+        <a
+          href={siteConfig.github.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group"
+        >
+          <span data-caption="" className={styles.caption}>
+            <span className={styles.activityTotal}>
+              <ContributionTotal total={calendar.total} travel={travel} />{" "}
+              contributions
+            </span>
+            <span className={styles.profile}>
+              <GitHubIcon size={15} /> GitHub · Last 12 months
+              <ArrowUpRight
+                size={13}
+                className="transition motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5"
+              />
+            </span>
           </span>
-          <span className={styles.profile}>
-            {profile}
-            <ArrowUpRight
-              size={13}
-              className="transition motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5"
-            />
-          </span>
-        </span>
-      </a>
+        </a>
+        <div className={styles.dayCue} aria-hidden="true">
+          <MousePointer2 size={13} /> Explore by day
+          <span data-peak="" />
+        </div>
+        <p id="activity-hint" className="sr-only">
+          Explore the days by hovering or tapping. When the skyline is focused,
+          use the arrow keys to change day, Home for the first day and End for
+          the latest.
+        </p>
+      </div>
     </>
   );
 }
 
-function Actions() {
+function Actions({ cover = false }: { cover?: boolean }) {
   return (
     <div data-actions="" className={`${styles.actions} flex items-center`}>
       <Link
         data-magnet=""
+        transitionTypes={["orbit"]}
         href="/work"
         className={`${styles.work} inline-flex items-center font-medium`}
       >
         See work
         <ArrowRight size={16} />
       </Link>
+      {!cover && <SocialLinks />}
+    </div>
+  );
+}
+
+function SocialLinks() {
+  return (
+    <>
       <SocialPill
         href={siteConfig.social.github}
         label="GitHub"
@@ -205,7 +219,7 @@ function Actions() {
         icon={InstagramIcon}
         brandClass="hover:bg-gradient-to-tr hover:from-amber-500 hover:via-pink-600 hover:to-purple-700 hover:text-white hover:border-transparent"
       />
-    </div>
+    </>
   );
 }
 
@@ -213,102 +227,165 @@ export function CommandCenter({
   metrics,
   contributions,
 }: {
-  metrics: PublicMarketingMetricsSnapshot;
+  metrics: ClientMarketingMetricsSnapshot;
   contributions: ContributionCalendar | null;
 }) {
   const liveMetricTiles = metricTiles(metrics);
+  const updated = metricsUpdatedLabel(metrics.generatedAt);
   const stage = useRef<HTMLDivElement>(null);
   const travel = useMotionValue(0);
 
   useEffect(() => {
     const element = stage.current;
-    const story = element?.parentElement;
-    if (!element || !story) return;
+    if (!element) return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const [cover, scene] =
       element.querySelectorAll<HTMLElement>("[data-layer]");
     const buttons =
       element.querySelectorAll<HTMLAnchorElement>("[data-magnet]");
-    let distance = 1;
+    const heading = element.querySelector<HTMLElement>("#traction-heading")!;
+    const reachLink = element.querySelector<HTMLAnchorElement>(
+      'a[href="#activity"]',
+    )!;
+    const back = element.querySelector<HTMLButtonElement>("[data-back]")!;
     let target = 0;
     let frame = 0;
-    let last = 0;
-    const show = (panel: HTMLElement, opacity: number, transform: string) => {
-      const hidden = !reduced.matches && opacity === 0;
-      if (panel.inert !== hidden) panel.inert = hidden;
-      panel.style.visibility = hidden ? "hidden" : "";
-      panel.style.opacity = reduced.matches ? "1" : String(opacity);
-      panel.style.transform = reduced.matches ? "" : transform;
-    };
 
-    const paint = (position: number) => {
+    function paint(position: number) {
       travel.set(position);
-      const exit = ramp(0.08, 0.39, position);
-      const entry = ramp(LANDING, 0.86, position);
-      show(cover, 1 - exit, `scale(${1 + 0.21 * exit})`);
-      show(scene, entry, `translateY(${(1 - entry) * 2.4}svh)`);
+      const exit = ramp(0.06, 0.4, position);
+      const entry = ramp(LANDING, 0.9, position);
+      cover.style.opacity = String(1 - exit);
+      scene.style.opacity = String(entry);
+      cover.style.visibility = exit === 1 ? "hidden" : "";
+      scene.style.visibility = entry === 0 ? "hidden" : "";
+      cover.style.transform = `translateY(${-2 * exit}svh)`;
+      scene.style.transform = `translateY(${(1 - entry) * 2.4}svh)`;
       scene.toggleAttribute("data-play", position >= LANDING);
-    };
+    }
 
-    // An exponential approach with the same response at 60 and 120 Hz.
-    // Only the presentation is interpolated. Scroll position stays native.
-    const glide = (now: number) => {
-      const dt = Math.max(0, Math.min(50, now - last));
-      last = now;
-      const delta = target - travel.get();
-      if (Math.abs(delta) < 0.00025) {
-        paint(target);
-        frame = 0;
-        return;
-      }
-      paint(target - delta * Math.pow(0.9, (dt * 60) / 1000));
-      frame = requestAnimationFrame(glide);
-    };
-    const readScroll = () => {
-      target = Math.max(0, Math.min(1, window.scrollY / distance));
-      element.toggleAttribute("data-glass", window.scrollY > 1);
-      if (window.scrollY > 0 || reduced.matches)
-        element.setAttribute("data-skip", "");
-    };
-    const scroll = () => {
-      readScroll();
-      if (reduced.matches || frame) return;
-      last = performance.now();
-      frame = requestAnimationFrame(glide);
-    };
-    const measure = () => {
+    // Both panels occupy the same viewport. Only the destination can take focus.
+    const finish = (focus: boolean) => {
       cancelAnimationFrame(frame);
       frame = 0;
-      distance = Math.max(1, story.offsetHeight - element.offsetHeight);
-      readScroll();
       paint(target);
+      if (focus) (target ? heading : reachLink).focus({ preventScroll: true });
     };
-    const reset = () =>
+    const switchPanel = (open: boolean, animate: boolean) => {
+      cancelAnimationFrame(frame);
+      target = open ? 1 : 0;
+      cover.inert = open;
+      scene.inert = !open;
+      element.toggleAttribute("data-glass", open);
+      if (open) element.setAttribute("data-skip", "");
+      const from = travel.get();
+      if (!animate || reduced.matches || from === target) {
+        finish(animate);
+        return;
+      }
+      const start = performance.now();
+      const tick = (now: number) => {
+        const t = (now - start) / 740;
+        if (t >= 1) return finish(true);
+        paint(from + (target - from) * ramp(0, 1, t));
+        frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
+    };
+    const sync = () => {
+      const open = location.hash === "#activity";
+      if (open !== Boolean(target)) switchPanel(open, true);
+    };
+    const close = () => {
+      history.replaceState(
+        history.state,
+        "",
+        location.pathname + location.search,
+      );
+      sync();
+    };
+    const keyboard = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey
+      )
+        return;
+      if (event.key === "Tab" && frame) finish(true);
+      if (event.key === "Escape" && target) close();
+    };
+    const surname = cover.querySelector<HTMLElement>("h1 em")!;
+    const reset = () => {
       buttons.forEach((button) => (button.style.translate = ""));
+      surname.style.removeProperty("--light-x");
+      surname.style.removeProperty("--light-y");
+    };
     const attract = (event: PointerEvent) => {
       if (reduced.matches || event.pointerType !== "mouse") return;
       const position = travel.get();
       if (position > 0.11 && position < 0.9) return;
       const button = buttons[position < 0.5 ? 0 : 1];
-      const row = button.parentElement!;
-      const dx = event.clientX - row.offsetLeft - button.offsetWidth / 2;
-      const dy = event.clientY - row.offsetTop - button.offsetHeight / 2;
+      const rect = button.getBoundingClientRect();
+      if (position === 0) {
+        const name = surname.getBoundingClientRect();
+        const x = event.clientX - name.left;
+        const y = event.clientY - name.top;
+        if (
+          x > -name.height &&
+          x < name.width + name.height &&
+          Math.abs(y - name.height / 2) < name.height * 1.5
+        ) {
+          surname.style.setProperty("--light-x", x + "px");
+          surname.style.setProperty("--light-y", y + "px");
+        } else if (surname.style.getPropertyValue("--light-x")) {
+          surname.style.removeProperty("--light-x");
+          surname.style.removeProperty("--light-y");
+        }
+      }
+      const dx = event.clientX - rect.left - rect.width / 2;
+      const dy = event.clientY - rect.top - rect.height / 2;
       const pull = 0.26 * (1 - ramp(22, 104, Math.hypot(dx, dy)));
       button.style.translate = pull ? `${dx * pull}px ${dy * pull}px` : "";
     };
-    const resize = new ResizeObserver(measure);
-    resize.observe(element);
-    measure();
-    element.setAttribute("data-ready", "");
     const controller = new AbortController();
     const options = { passive: true, signal: controller.signal };
-    window.addEventListener("scroll", scroll, options);
+    reachLink.addEventListener(
+      "click",
+      (event) => {
+        if (
+          event.button !== 0 ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey
+        )
+          return;
+        event.preventDefault();
+        if (location.hash !== "#activity")
+          history.pushState(history.state, "", "#activity");
+        sync();
+      },
+      { signal: controller.signal },
+    );
+    back.addEventListener("click", close, options);
+    window.addEventListener("keydown", keyboard, options);
+    window.addEventListener("hashchange", sync, options);
+    window.addEventListener("popstate", sync, options);
+    switchPanel(location.hash === "#activity", false);
+    element.setAttribute("data-ready", "");
     window.addEventListener("pointermove", attract, options);
     document.documentElement.addEventListener("pointerleave", reset, options);
-    reduced.addEventListener("change", measure, options);
+    reduced.addEventListener(
+      "change",
+      () => {
+        reset();
+        finish(false);
+      },
+      options,
+    );
     return () => {
       cancelAnimationFrame(frame);
-      resize.disconnect();
       controller.abort();
     };
   }, [travel]);
@@ -316,64 +393,69 @@ export function CommandCenter({
   return (
     <MotionConfig reducedMotion="user">
       <main className={styles.page}>
-        <div className={styles.story}>
-          <div ref={stage} className={styles.stage} data-story="">
-            <div className={styles.navigation}>
-              <TopNav />
+        <div ref={stage} className={styles.stage} data-story="">
+          <div className={styles.navigation}>
+            <TopNav />
+          </div>
+          <div className={styles.art}>
+            <ParticleMorph travel={travel} calendar={contributions} />
+          </div>
+          <div data-layer="" className={styles.cover}>
+            <div className={styles.portrait}>
+              <Image
+                src="/og/headshot.jpg"
+                alt=""
+                width={128}
+                height={128}
+                preload
+              />
             </div>
-            <div className={styles.art}>
-              <ParticleMorph travel={travel} calendar={contributions} />
-            </div>
-            <div data-layer="" className={styles.cover}>
-              <div
-                className={`${styles.identity} group flex w-fit items-center gap-3`}
-              >
-                <span className="relative block size-11 sm:size-12 shrink-0 overflow-hidden rounded-full border border-black/10 dark:border-white/15">
-                  <Image
-                    src="/headshot.jpg"
-                    alt="Kaya Hickin"
-                    width={56}
-                    height={56}
-                    priority
-                    className="h-full w-full object-cover grayscale transition duration-500 group-hover:grayscale-0"
-                  />
-                </span>
-                <span className="leading-tight">
-                  <span className="block text-[15px] font-semibold text-neutral-950 dark:text-white">
-                    Kaya Hickin
-                  </span>
-                  <span className="mt-1 block text-xs text-neutral-600 xl:text-[13px] dark:text-neutral-300">
-                    Co-founder &amp; CTO · Cincinnati, OH
-                  </span>
-                </span>
-              </div>
-
-              <h1 className={styles.title}>
-                <span>I build</span> <em>AI agents.</em>
-              </h1>
-              <Actions />
+            <h1 className={styles.title}>
+              <span>Kaya</span>{" "}
+              <em>
+                Hickin<span>.</span>
+              </em>
+            </h1>
+            <div className={styles.identity}>
+              <p>
+                Co-founder &amp; CTO at <strong>MyFutureSelf</strong>
+              </p>
               <a
-                className={styles.down}
                 href="#activity"
-                aria-label="Live traction · MyFutureSelf"
+                aria-controls="activity"
+                aria-label={`${storeReach.users} users. View downloads, revenue and ${contributions ? "GitHub activity" : "ratings"}`}
+                title={`See activity. ${storeReach.definition}`}
               >
-                <ArrowDown size={20} strokeWidth={1.5} />
+                {storeReach.users} users
+                <ArrowUpRight size={16} aria-hidden />
               </a>
             </div>
-            <section data-layer="" className={styles.scene}>
-              <canvas aria-hidden data-still="" />
-              <div className={styles.traction}>
-                <p className={styles.label}>Live traction · MyFutureSelf</p>
-                <MetricTiles metrics={liveMetricTiles} />
-              </div>
-              {contributions && (
-                <GitHubStrip calendar={contributions} travel={travel} />
-              )}
-              <Actions />
-              <Footer />
-            </section>
+            <Actions cover />
+            <div className={styles.networks}>
+              <SocialLinks />
+            </div>
           </div>
-          <div id="activity" className={styles.anchor} />
+          <section
+            id="activity"
+            data-layer=""
+            className={styles.scene}
+            aria-labelledby="traction-heading"
+            inert
+          >
+            <div className={styles.traction}>
+              <h2 id="traction-heading" tabIndex={-1} className={styles.label}>
+                MyFutureSelf{updated && ` · ${updated}`}
+              </h2>
+              <MetricTiles metrics={liveMetricTiles} />
+            </div>
+            {contributions && (
+              <GitHubStrip calendar={contributions} travel={travel} />
+            )}
+            <Actions />
+            <button className={styles.back} data-back="">
+              <ArrowLeft size={16} aria-hidden /> Back to intro
+            </button>
+          </section>
         </div>
       </main>
     </MotionConfig>

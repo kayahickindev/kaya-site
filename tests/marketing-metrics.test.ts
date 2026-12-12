@@ -100,13 +100,21 @@ test("paying subscribers are floored to the thousand, never the exact count", ()
   assert.equal(payingSubscribersMetric(12345).display, "12,000+");
 });
 
-test("the client snapshot carries only typed metrics and published figures", () => {
+test("only the two displayed values and update time reach the homepage", () => {
   const normalized = normalizeMarketingMetricsSnapshot(currentSnapshot);
   assert.ok(normalized);
-  const client = clientMarketingMetricsSnapshot(normalized);
-  const serialized = JSON.stringify(client);
+  assert.deepEqual(clientMarketingMetricsSnapshot(normalized), {
+    generatedAt: currentSnapshot.generatedAt,
+    arr: "$189K",
+    fiveStarRatings: "2,000+",
+  });
+});
 
-  assert.deepEqual(Object.keys(client.metrics).sort(), [
+test("removes exact private values from the public profile snapshot", () => {
+  const normalized = normalizeMarketingMetricsSnapshot(currentSnapshot);
+  assert.ok(normalized);
+  const publicSnapshot = publicMarketingMetricsSnapshot(normalized);
+  assert.deepEqual(Object.keys(publicSnapshot.metrics).sort(), [
     "appDownloads",
     "appStoreRating",
     "appStoreReviews",
@@ -117,20 +125,6 @@ test("the client snapshot carries only typed metrics and published figures", () 
     "paidSubscribersEver",
     "payingSubscribers",
   ]);
-  assert.deepEqual(client.metrics.arr, { display: "$189K", label: "ARR" });
-  assert.deepEqual(client.metrics.paidSubscribersEver, {
-    display: "4.7K+",
-    label: "Active Paid Subscribers",
-  });
-  assert.equal(client.metrics.payingSubscribers.display, "5,000+");
-  assert.equal(serialized.includes("5432"), false);
-  assert.equal(serialized.includes("annualizedSales"), false);
-});
-
-test("removes exact private values from the public profile snapshot", () => {
-  const normalized = normalizeMarketingMetricsSnapshot(currentSnapshot);
-  assert.ok(normalized);
-  const publicSnapshot = publicMarketingMetricsSnapshot(normalized);
 
   assert.deepEqual(publicSnapshot.metrics.arr, {
     display: "$189K",

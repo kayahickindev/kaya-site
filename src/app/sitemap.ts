@@ -9,6 +9,7 @@ const routes = [
   { path: "/credentials", changeFrequency: "monthly", priority: 0.8 },
   { path: "/contact", changeFrequency: "monthly", priority: 0.7 },
   { path: "/work/myfutureself", changeFrequency: "weekly", priority: 0.9 },
+  { path: "/work/viral-loop", changeFrequency: "monthly", priority: 0.7 },
   { path: "/work/dog-ai", changeFrequency: "monthly", priority: 0.7 },
   { path: "/work/appointra", changeFrequency: "monthly", priority: 0.7 },
   { path: "/work/leadboost-pro", changeFrequency: "monthly", priority: 0.7 },

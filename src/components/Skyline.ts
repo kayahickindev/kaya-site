@@ -103,17 +103,26 @@ void main(){
   float roof=1.-step(.5,vSide);
   vec2 edge=min(vUV,1.-vUV)/max(fwidth(vUV),vec2(.0001));
   float line=1.-smoothstep(.0,1.25*uDpr,min(edge.x,edge.y));
-  float levels=max(1.,floor(vHeight*57.));
-  vec2 lattice=vUV*vec2(5.,mix(levels,5.,roof));
+  // Keep the panes distinct even on small projected faces.
+  float levels=max(1.,floor(vHeight*43.));
+  vec2 lattice=vUV*vec2(3.,mix(levels,3.,roof));
+  vec2 room = floor(lattice);
+  float occupancy = fract(sin(dot(room,vec2(43.21,26.13)) + float(vID)*.25)*1316.8);
   float dots=1.-smoothstep(.08,.36,length(fract(lattice)-.5));
   float side=mix(.32,.11,step(2.5,vSide));
   float glow=mix(side*(.17+.83*vUV.y),.41+.49*vHeight,roof);
-  glow+=dots*.38+line*.25+vLight*.34;
+  glow+=dots*mix(.15,.61,occupancy)+line*.17+vLight*.34;
+  vec3 low = mix(vec3(.14,.32,.72),vec3(.22,.42,1.),uDark);
+  ink=mix(low,ink,smoothstep(.0,.84,vHeight*.67 + vUV.y*.42 + roof*.25));
   glow*=.48+.49*vDepth+.14*vHeight;
   vec3 color=mix(base,ink,min(1.,glow));
   color=mix(color,peak,clamp((.40+vLight*.54)*roof*line+.24*dots*vUV.y,0.,1.));
   color+=uDark*roof*vHeight*vec3(.18,.19,.19);
-  if(vID==uHighlight) color=mix(color,peak,.78);
+  color=mix(color,vec3(1.,.84,.64),uDark*dots*step(.955,occupancy)*(1.-roof)*.78);
+  if(vID==uHighlight) {
+    vec3 highlight=mix(vec3(.68,.24,.06),vec3(1.,.77,.41),uDark);
+    color=mix(color,highlight,.74);
+  }
   frag=vec4(color,gate);
 }`;
 
@@ -131,6 +140,14 @@ export function createSkyline(
   const cells = layoutCells(calendar.days, 53);
   if (!cells.length) return;
   const peak = Math.max(1, ...cells.map((c) => c.count));
+  const busiest = cells.findIndex(cell => cell.count === peak);
+  const peakLabel = terrain.nextElementSibling?.querySelector<HTMLElement>("[data-peak]");
+  if (peakLabel && busiest >= 0) {
+    const day = new Date(cells[busiest].date + "T00:00:00Z");
+    peakLabel.textContent = day.toLocaleDateString("en-US", {
+      month: "short", day: "numeric", timeZone: "UTC",
+    }) + " peak";
+  }
   // Square-root height keeps low-volume days legible beside outliers.
   const days = new Float32Array(
     cells.flatMap((cell, i) => [
@@ -180,21 +197,23 @@ export function createSkyline(
   const color = new Uint8Array(4);
   const rect = new Float32Array(4);
   const label = new Float32Array(4);
+  const restingDay = busiest < 0 ? cells.length - 1 : busiest;
   let selected = -1;
-  let pending: { x: number; y: number } | null = null;
+  let pending: { x: number; y: number; touch: boolean } | null = null;
+  let touchPixels = new Uint8Array(0);
   let orbit = 0;
   const setDay = (index: number, x = rect[2] * 0.5, y = rect[3] * 0.55) => {
     selected = index;
     const day = cells[index];
     tip.hidden = !day;
     terrain.toggleAttribute("data-active", !!day);
+    const message = cellTitle(day ?? cells[restingDay]);
+    terrain.setAttribute("aria-valuenow", String((day ? index : restingDay) + 1));
+    terrain.setAttribute("aria-valuetext", message);
     if (!day) return;
-    const message = cellTitle(day);
     tip.textContent = message;
     tip.style.setProperty("--x", x + "px");
     tip.style.top = y + "px";
-    terrain.setAttribute("aria-valuenow", String(index + 1));
-    terrain.setAttribute("aria-valuetext", message);
   };
   const clear = () => {
     pending = null;
@@ -205,7 +224,7 @@ export function createSkyline(
   };
   const requestPick = (event: PointerEvent) => {
     // The tooltip is pointer-transparent, so offset coordinates stay local.
-    pending = { x: event.offsetX, y: event.offsetY };
+    pending = { x: event.offsetX, y: event.offsetY, touch: event.pointerType !== "mouse" };
     invalidate();
   };
   const last = cells.length - 1;
@@ -213,8 +232,7 @@ export function createSkyline(
   terrain.tabIndex = 0;
   terrain.setAttribute("aria-valuemin", "1");
   terrain.setAttribute("aria-valuemax", String(cells.length));
-  terrain.setAttribute("aria-valuenow", String(cells.length));
-  terrain.setAttribute("aria-valuetext", cellTitle(cells[last]));
+  setDay(-1);
   terrain.addEventListener(
     "pointermove",
     (event) => {
@@ -319,9 +337,9 @@ export function createSkyline(
       gl.enable(gl.DEPTH_TEST);
       gl.uniform1f(points, 0);
       // Resolve the actual frontmost tower, even when roofs overlap. Only
-      // draw and read a single picking pixel after a pointer move or tap.
+      // sample a wider area when a touch misses the first pixel.
       if (pending && position > 0.83) {
-        const { x, y } = pending;
+        const { x, y, touch } = pending;
         pending = null;
         const sx = Math.floor((x + rect[0]) * ratio);
         const sy =
@@ -334,14 +352,44 @@ export function createSkyline(
         gl.uniform1i(picking, 1);
         gl.drawArraysInstanced(gl.TRIANGLES, 0, 30, cells.length);
         gl.readPixels(sx, sy, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, color);
+        let picked = color[0] + color[1] * 256 - 1;
+        if (touch && picked < 0) {
+          // Fingers often land in the narrow streets between towers. Pick the
+          // nearest rendered face within 14 CSS pixels, never an invented day.
+          // Keep mouse hover pixel-exact and do this extra draw only on a tap.
+          const radius = Math.ceil(14 * ratio);
+          const left = Math.max(0, sx - radius);
+          const bottom = Math.max(0, sy - radius);
+          const width = Math.min(gl.drawingBufferWidth, sx + radius + 1) - left;
+          const height = Math.min(gl.drawingBufferHeight, sy + radius + 1) - bottom;
+          if (touchPixels.length < width * height * 4) {
+            touchPixels = new Uint8Array(width * height * 4);
+          }
+          gl.scissor(left, bottom, width, height);
+          gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+          gl.drawArraysInstanced(gl.TRIANGLES, 0, 30, cells.length);
+          gl.readPixels(left, bottom, width, height, gl.RGBA, gl.UNSIGNED_BYTE, touchPixels);
+          let nearest = radius * radius + 1;
+          for (let row = 0; row < height; row++) {
+            for (let col = 0; col < width; col++) {
+              const offset = (row * width + col) * 4;
+              const id = touchPixels[offset] + touchPixels[offset + 1] * 256 - 1;
+              const distance = (left + col - sx) ** 2 + (bottom + row - sy) ** 2;
+              if (id >= 0 && id < cells.length && distance < nearest) {
+                picked = id;
+                nearest = distance;
+              }
+            }
+          }
+        }
         gl.clear(gl.COLOR_BUFFER_BIT);
         gl.enable(gl.DITHER);
         gl.enable(gl.BLEND);
         gl.disable(gl.SCISSOR_TEST);
-        setDay(color[0] + color[1] * 256 - 1, x, y);
+        setDay(picked, x, y);
       }
       gl.uniform1i(picking, 0);
-      gl.uniform1i(highlight, selected + 1);
+      gl.uniform1i(highlight, (selected === -1 ? busiest : selected) + 1);
       gl.clear(gl.DEPTH_BUFFER_BIT);
       if (position > 0.29)
         gl.drawArraysInstanced(gl.TRIANGLES, 0, 30, cells.length);

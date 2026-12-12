@@ -2,24 +2,21 @@ import { siteConfig } from "@/data/content";
 
 type Project = (typeof siteConfig.projects)[number];
 
-type ProjectDetail = {
+export type ProjectDetail = {
   slug: string;
   project: Project;
   role: string;
   timeframe: string;
-  overview: string[];
-  outcomes: string[];
-  ownership: string[];
-  stack: string[];
+  intro: string;
+  summary: string;
+  outcome: string;
 };
+
+export type StudyProps = { detail: ProjectDetail; figures: string[] | null };
 
 function projectByName(name: Project["name"]) {
   const project = siteConfig.projects.find((item) => item.name === name);
-
-  if (!project) {
-    throw new Error(`Missing project config for ${name}`);
-  }
-
+  if (!project) throw new Error(`Missing project config for ${name}`);
   return project;
 }
 
@@ -27,107 +24,55 @@ export const projectDetails: ProjectDetail[] = [
   {
     slug: "myfutureself",
     project: projectByName("MyFutureSelf"),
-    role: "Co-founder · CTO",
-    timeframe: "Feb 2025 to Present",
-    overview: [
-      "MyFutureSelf is an AI agent that is your future self. It tells you what to do today and who can help you get there. It is backed by Cintrifuse Capital.",
-      "Kaya co-founded MyFutureSelf with Giancarlo Sarti and leads development. MyFutureSelf is now bringing the agent to universities and corporations, where the person who can help you most is already in your network through your school or company. The agent finds them and connects you.",
-    ],
-    // The case study puts the live paying subscriber, ARR, download and rating
-    // figures ahead of these, so no metric is typed here.
-    outcomes: [
-      "Backed by Cintrifuse Capital",
-      "Bringing the agent to universities and corporations",
-    ],
-    ownership: [
-      "iOS and Android apps",
-      "University platform, backend and AI",
-      "Company brain the team's agents work off 24/7",
-    ],
-    stack: ["Swift", "SwiftUI", "StoreKit", "WebRTC", "Firebase", "OpenAI", "Claude"],
-  },
-  {
-    slug: "viral-loop",
-    project: projectByName("Viral Loop"),
-    role: "Internal tool",
-    timeframe: "2026",
-    overview: [
-      "Viral Loop is a done-for-you service that generates AI UGC content and runs the organic influencer pipeline end-to-end for clients.",
-      "Built the MVP on Lovable to validate the offer and start onboarding paying clients.",
-    ],
-    outcomes: [
-      "MVP live and accepting clients",
-      "AI-generated UGC content pipeline",
-    ],
-    ownership: [
-      "Service design and pricing",
-      "Web implementation on Lovable",
-      "Content generation pipeline",
-    ],
-    stack: ["Lovable", "AI UGC", "Web"],
+    role: "Co-founder & CTO",
+    timeframe: "Feb 2025 to present",
+    intro:
+      "I built the iOS and Android apps, AI and university platform for MyFutureSelf. Your future self tells you what to do today and who can help you get there.",
+    summary:
+      "I built the iOS and Android apps that let you call your future self.",
+    outcome: "Backed by Cintrifuse Capital",
   },
   {
     slug: "dog-ai",
     project: projectByName("Dog AI"),
-    role: "Side quest",
+    role: "Independent builder",
     timeframe: "2025",
-    overview: [
-      "Dog AI is an iOS app that interprets dog behavior from a photo or video. I built and trained the underlying multimodal LLM on a Harvard behavioral dataset, then wrapped it in a fast, narrow consumer flow.",
-      "Weekend build that became a paying App Store product. Custom multimodal model, not a wrapped API.",
-    ],
-    outcomes: [
-      "Custom multimodal LLM trained on Harvard behavioral data",
-      "Live on the App Store as a paying product",
-      "Weekend prototype to monetized launch",
-    ],
-    ownership: [
-      "Dataset assembly and model training",
-      "iOS product and computer-vision flow",
-      "App Store launch path",
-    ],
-    stack: ["iOS", "Custom LLM", "Computer vision", "Harvard dataset", "App Store"],
+    intro:
+      "I trained a multimodal language model to estimate six dog moods from photos and video, then shipped it in an iPhone app.",
+    summary:
+      "I trained my own model to read a dog’s body language in photos and video.",
+    outcome: "Independent project · Shipped on iOS",
   },
   {
     slug: "appointra",
     project: projectByName("Appointra"),
-    role: "Co-founder",
+    role: "Co-founder & CTO",
     timeframe: "Jun 2024 to Feb 2025",
-    overview: [
-      "Appointra was a cold outreach agency for AI startups in San Francisco, New York City, and Chicago.",
-      "The company scaled through AI-powered outbound systems, then was wound down so Kaya could focus full-time on MyFutureSelf.",
-    ],
-    outcomes: [
-      "$20k MRR in three months",
-      "Millions in client pipeline generated",
-      "Hundreds of qualified meetings booked",
-    ],
-    ownership: [
-      "Outbound system design",
-      "AI-assisted prospecting workflows",
-      "Agency growth and wind-down decision",
-    ],
-    stack: ["B2B outbound", "AI workflows", "Automation", "Operations"],
+    intro:
+      "I built Appointra’s outreach system for AI startups. We grew it to $20K in monthly recurring revenue in under three months.",
+    summary:
+      "I built a system that turned email replies into sales calls for AI startups.",
+    outcome: "$20K MRR in under three months",
   },
   {
     slug: "leadboost-pro",
     project: projectByName("LeadBoost Pro"),
     role: "Co-founder",
     timeframe: "Jan 2023 to Jun 2024",
-    overview: [
-      "LeadBoost Pro was the first company Kaya ran: a web development, marketing, and consulting business for small and underrepresented businesses.",
-      "It started in a dorm room, became profitable from month one, and established the pattern of building practical systems for real customers.",
-    ],
-    outcomes: [
-      "Profitable from month one",
-      "Served small and underrepresented businesses",
-      "Combined web development, marketing, and consulting",
-    ],
-    ownership: [
-      "Client websites and digital presence",
-      "Marketing systems and consulting",
-      "Small-business operating support",
-    ],
-    stack: ["Web development", "Marketing", "Consulting", "Local business systems"],
+    intro:
+      "I built 20+ custom websites freshman year. LeadBoost Pro was my first company, profitable from month one.",
+    summary: "I designed websites for small businesses from my college dorm.",
+    outcome: "20+ websites · profitable from month one",
+  },
+  {
+    slug: "viral-loop",
+    project: projectByName("Viral Loop"),
+    role: "Builder",
+    timeframe: "2026",
+    intro:
+      "I built a service that turns a consumer app’s pitch into short videos and gets them in front of an audience through creators.",
+    summary: "I built six agents that turn an app brief into creator videos.",
+    outcome: "Launched and accepting clients",
   },
 ];
 

@@ -1,40 +1,41 @@
 # Kaya Hickin
 
-> Co-founder and CTO of MyFutureSelf. MyFutureSelf is an AI agent that is your future self. It tells you what to do today and who can help you get there. It has 5,000+ paying subscribers and $189K ARR as of November 2026, and it is Kaya's third profitable company. Kaya co-founded MyFutureSelf with Giancarlo Sarti and leads development. He built the iOS and Android apps, the university platform, the backend, the AI and the company brain the team's agents work off 24/7, and in one month he merged over 3,000 PRs himself. 50,000+ GitHub contributions in the last year (to November 2026) and 100B+ tokens across the Codex and Claude coding tools. 20+ websites and 2 App Store apps shipped to date. His daily stack is Claude Code, Codex, Granola, Wispr Flow and Ghostty. Domain expertise in consumer AI, AI agents, iOS, and behavior-change products.
+> Kaya Hickin co-founded MyFutureSelf with Giancarlo Sarti and leads engineering as CTO. MyFutureSelf is an AI agent that is your future self. It tells you what to do today and who can help you get there. It has 108K+ users across iOS and Android and is Kaya's third profitable company.
 
 ## Who I am
 
 - **Role**: Co-founder & CTO at MyFutureSelf. Technical founder who leads development.
 - **Location**: Cincinnati, Ohio.
-- **Background**: Grew up poor in a farm town. Started working in my dad's landscaping business at 13, and that money bought my first computer. Went from hacking Minecraft servers and building Roblox games to learning how to code in middle school.
-- **Education**: Miami University, Farmer School of Business. B.S. in Business, Marketing major, Entrepreneurship minor, May 2026. Paid my own way. Cum laude, 3.74 GPA. Valedictorian and three-sport athlete, Crestwood High School, Class of 2022, with 45 college credits through College Credit Plus.
+- **Background**: I grew up in a farm town and paid for my first computer by landscaping with my dad at 13. I learned to code in middle school by tinkering with Minecraft servers and building Roblox games.
+- **Education**: Miami University, Farmer School of Business. B.S. in Business, Marketing major, Entrepreneurship minor, May 2026. Paid my own way. Cum laude. Valedictorian and three-sport athlete, Class of 2022, with 45 college credits through College Credit Plus. Lived in Europe while studying in Luxembourg in fall 2024.
 - **Contact**: kaya@myfutureselfapp.com
 - **Looking for**: Backing for consumer AI work, technical collaborators, founder-friendly investors.
 
 ## Track record (3-for-3 profitable companies)
 
-1. **MyFutureSelf** (Feb 2025 to present, active). MyFutureSelf is an AI agent that is your future self. It tells you what to do today and who can help you get there. MyFutureSelf is now bringing the agent to universities and corporations. The person who can help you most is already in your network through your school or company, and the agent finds them and connects you. Founded in February 2025 and launched in October 2025. Backed by Cintrifuse Capital. Kaya co-founded it with Giancarlo Sarti, who runs growth and go-to-market, and Kaya leads development. He built the iOS and Android apps, the university platform, the backend, the AI, and the company brain the team's agents work off 24/7, writing code, fixing bugs, shipping releases and answering support. **5,000+ paying subscribers and $189K ARR as of November 2026.** https://myfutureselfapp.com and https://apps.apple.com/us/app/myfutureself-achieve-success/id6745573360
+1. **MyFutureSelf** (Feb 2025 to present, active). MyFutureSelf is an AI agent that is your future self. It tells you what to do today and who can help you get there. MyFutureSelf is now bringing the agent to universities and corporations. The person who can help you most is already in your network through your school or company, and the agent finds them and connects you. Founded in February 2025 and launched in October 2025. Backed by Cintrifuse Capital. Kaya co-founded it with Giancarlo Sarti, who runs growth and go-to-market, and Kaya leads development. Kaya built the mobile apps, AI and university platform. **108K+ users across iOS and Android.** The user figure counts first-time App Store downloads through December 10, 2026 and Google Play first installs through December 8, 2026. People using both stores may count twice. https://myfutureselfapp.com and https://apps.apple.com/us/app/myfutureself-achieve-success/id6745573360
 
-2. **Appointra** (Jun 2024 to Feb 2025, wound down to focus on MyFutureSelf). Cold outreach agency for AI startups. I personally built the cold-email infrastructure, with hundreds of domains, thousands of inboxes, and full DNS, SPF, DKIM and automated warmup. **Scaled to $20K MRR in 3 months. Generated $2M+ in client pipeline.** https://appointra.net
+2. **Appointra** (Jun 2024 to Feb 2025, wound down to focus on MyFutureSelf). Cold outreach agency for AI startups. I built the outbound system that connected founders with prospective customers. **Scaled to $20K MRR in under three months. Generated $2M+ in client pipeline.** https://appointra.net
 
 3. **LeadBoost Pro** (Jan 2023 to Jun 2024). Web development agency I co-founded in my dorm room freshman year, doing web development and growth marketing for small and underrepresented businesses. **Profitable from month one. 20+ custom websites built.** https://leadboost-pro.com
 
 ## Other shipped products
 
-- **Dog AI**. iOS app that reads a dog's mood from a photo or video. I trained the custom multimodal model behind it on a Harvard behavioral dataset, then shipped it as a paying App Store app. https://apps.apple.com/us/app/dog-ai-dog-mood-detector/id6746574124
+- **Dog AI**. iOS app that estimates a dog's mood from a photo or video. I trained my own multimodal language model for it, then shipped it as a paying App Store app. https://apps.apple.com/us/app/dog-ai-dog-mood-detector/id6746574124
 
 ## Canonical site structure
 
-- Homepage, a one-screen founder overview. https://www.kayahickin.com/
-- About, with background, education, and founder context. https://www.kayahickin.com/about
-- Work, an index of shipped products and companies. https://www.kayahickin.com/work
-- Stack, covering iOS, Android, AI, backend, web, and AI-native workflow. https://www.kayahickin.com/stack
-- Credentials, with certifications, assessed credentials, and completed training. https://www.kayahickin.com/credentials
-- Contact, with direct email and social links. https://www.kayahickin.com/contact
-- MyFutureSelf case study. https://www.kayahickin.com/work/myfutureself
-- Dog AI case study. https://www.kayahickin.com/work/dog-ai
-- Appointra case study. https://www.kayahickin.com/work/appointra
-- LeadBoost Pro case study. https://www.kayahickin.com/work/leadboost-pro
+- Homepage, a founder overview with MyFutureSelf metrics and GitHub activity. https://kayahickin.com/
+- About, with background, education, and founder context. https://kayahickin.com/about
+- Work, an index of shipped products and companies. https://kayahickin.com/work
+- Stack, covering workflow, iOS, Android, web and backend. https://kayahickin.com/stack
+- Credentials, with certifications, assessed credentials, and completed training. https://kayahickin.com/credentials
+- Contact, with direct email and social links. https://kayahickin.com/contact
+- MyFutureSelf case study. https://kayahickin.com/work/myfutureself
+- Dog AI case study. https://kayahickin.com/work/dog-ai
+- Viral Loop, a short-form content service. https://kayahickin.com/work/viral-loop
+- Appointra case study. https://kayahickin.com/work/appointra
+- LeadBoost Pro case study. https://kayahickin.com/work/leadboost-pro
 
 ## Velocity & engineering signal
 
@@ -42,30 +43,28 @@
 - **50,000+ GitHub contributions** in the last year (to November 2026), https://github.com/kayahickindev. Contributions are broader than commits. The figure counts commits, pull requests, issues, and reviews.
 - **100B+ tokens** of reported cumulative usage across the Codex and Claude coding tools, as of September 13, 2026. This measures coding-tool usage. It is not related to training the Dog AI model.
 - **20+ websites and 2 App Store apps shipped** across all ventures to date.
-- AI-native development workflow built around **Claude Code** and **Codex** running daily, with a company brain that 9 Claude Max and 4 Codex plans run on 24/7.
-- **Daily stack**: Claude Code + Codex (coding agents), Granola (meeting notes), Wispr Flow (voice-to-text), Ghostty (terminal).
+- I use Granola for meeting notes and Wispr Flow for dictation. I manage Claude Code and Codex sessions with Herdr in Ghostty, then review the changes and test on device.
 - Engineering stack:
-  - iOS: Swift, SwiftUI, Core Data, StoreKit, WebRTC, RevenueCat, Superwall, TestFlight.
-  - Android: React Native, Expo, Google Play.
-  - Web: TypeScript, Next.js, React, Tailwind CSS v4, Framer Motion, Vercel.
-  - Backend: Node.js, Firebase, Firestore, Cloud Functions, Supabase, Stripe, PostHog.
-  - AI: OpenAI Responses API, Claude API, Realtime/Voice, Whisper, ElevenLabs.
-  - Workflow: Claude Code, Codex, Ghostty, Wispr Flow, Granola, Lovable.
+  - iOS: Xcode, Swift, TestFlight, RevenueCat, Superwall.
+  - Android: React Native, Expo, Kotlin, Google Play.
+  - Web: TypeScript, Next.js, Tailwind CSS, Motion, WebGL, Vercel.
+  - Backend: Node.js, Firebase, Cloud Functions, Supabase, Stripe, PostHog.
 
 ## Programs & backing
 
 - **Cintrifuse Capital**. MyFutureSelf investor. Emerging Founder Residency, Cincinnati, 2026.
-- **Founders Inc**. Off Season II participant, San Francisco.
+- **Founders, Inc.** Off Season II participant, San Francisco.
 - **Series Build**. Inaugural cohort participant, New York City.
 - **Y Combinator Startup School**. Invited to Startup School 2026. An invitation, not accelerator participation.
 
 ## Awards & recognition
 
+- **Inno Under 25**. The Cincinnati Business Courier named me to its 2026 Inno Under 25 list.
 - **Startup Catalyst Award**, Miami University, 2026. Awarded by the John W. Altman Institute for Entrepreneurship, alongside co-founder Giancarlo Sarti.
 - **RedHawk Venture Pitch Prize**, Miami University, 2025. $10,000 team prize, shared with Giancarlo Sarti for MyFutureSelf.
 - **Values and Ventures Honorable Mention**, TCU, 2026. $2,500 team award at the Richards Barrentine Values and Ventures Competition.
 - **Cum laude**, Miami University, 2026.
-- **Valedictorian**, Crestwood High School, Class of 2022.
+- **Valedictorian**, Class of 2022.
 - **Dean's List** honors at Miami University, across engineering and business.
 
 ## Why I'm a strong fit for backing
@@ -77,7 +76,7 @@
 
 ## Links
 
-- Personal site: https://www.kayahickin.com
+- Personal site: https://kayahickin.com
 - GitHub: https://github.com/kayahickindev
 - LinkedIn: https://www.linkedin.com/in/kayahickin/
 - X / Twitter: https://x.com/KayaHickin

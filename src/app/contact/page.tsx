@@ -1,20 +1,16 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import { ContactPanel } from "@/components/ContactBody";
 import { SubpageShell } from "@/components/SubpageShell";
-import { siteConfig } from "@/data/content";
 
-export const metadata: Metadata = {
-  title: `Contact | ${siteConfig.name}`,
-  description:
-    "Contact Kaya Hickin about AI agents, technical co-founder opportunities, MyFutureSelf, investing, or ambitious product builds.",
-  alternates: {
-    canonical: `${siteConfig.url}/contact`,
-  },
-};
+export const metadata = pageMetadata(
+  "/contact",
+  "Contact",
+  "Get in touch with Kaya Hickin about MyFutureSelf, AI agents, investing or building together.",
+);
 
 export default function ContactPage() {
   return (
-    <SubpageShell accent="violet">
+    <SubpageShell>
       <ContactPanel />
     </SubpageShell>
   );

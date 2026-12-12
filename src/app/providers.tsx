@@ -1,5 +1,6 @@
 "use client";
 
+import { ProjectFrames } from "./work/_ProjectFrames";
 import { ThemeProvider } from "next-themes";
 import type { ReactNode } from "react";
 
@@ -11,7 +12,7 @@ export function Providers({ children }: { children: ReactNode }) {
       enableSystem={false}
       disableTransitionOnChange
     >
-      {children}
+      <ProjectFrames>{children}</ProjectFrames>
     </ThemeProvider>
   );
 }

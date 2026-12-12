@@ -7,7 +7,7 @@ import { LANDING, STAGGER } from "./aperture";
 import styles from "./CommandCenter.module.css";
 
 // Use the reported total even when the feed's visible days cover a partial week.
-// If scrolling pauses mid-flight, always resolve to the published figure.
+// If the panel closes mid-flight, always resolve to the published figure.
 export function ContributionTotal({
   total,
   travel,
@@ -52,6 +52,7 @@ export function ContributionTotal({
   }, [display, total, travel]);
   return (
     <strong className={styles.counter} data-display={display}>
+      <span className="sr-only">{display}</span>
       <span ref={number} aria-hidden>
         {display}
       </span>

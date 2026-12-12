@@ -93,24 +93,7 @@ export function cellTitle(cell: Cell) {
     : `${formatCount(cell.count)} contribution${cell.count === 1 ? "" : "s"} on ${formatDay(cell.date)}`;
 }
 
-export type ContributionPalette = "amber" | "emerald";
-
-const cellFillsByPalette: Record<ContributionPalette, string[]> = {
-  amber: [
-    "var(--gh-0)",
-    "var(--gh-1)",
-    "var(--gh-2)",
-    "var(--gh-3)",
-    "var(--gh-4)",
-  ],
-  emerald: [
-    "var(--gh-em-0)",
-    "var(--gh-em-1)",
-    "var(--gh-em-2)",
-    "var(--gh-em-3)",
-    "var(--gh-em-4)",
-  ],
-};
+const cellFills = [0, 1, 2, 3, 4].map((level) => `var(--gh-${level})`);
 
 const CELL = 11;
 const GAP = 3;
@@ -122,16 +105,13 @@ const COMPACT_PITCH = COMPACT_CELL + COMPACT_GAP;
 
 export function ContributionGraph({
   calendar,
-  palette = "amber",
   variant = "full",
 }: {
   calendar: ContributionCalendar;
-  palette?: ContributionPalette;
   variant?: "full" | "compact";
 }) {
   const tip = useRef<HTMLSpanElement>(null);
   const reducedMotion = useReducedMotion();
-  const cellFills = cellFillsByPalette[palette];
   const weeks = 53;
   const cells = useMemo(
     () => layoutCells(calendar.days, weeks),

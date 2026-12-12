@@ -1,0 +1,217 @@
+.model {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  container: model / size;
+  display: grid;
+  place-items: center;
+}
+.diagram {
+  width: min(100cqw, 182cqh);
+  height: min(100cqh, 77cqw);
+  position: relative;
+  display: grid;
+  grid-template-columns: 65% 1fr 25%;
+  align-items: center;
+}
+.subject {
+  width: 100%;
+  grid-column: 1;
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--accent) 16%, transparent),
+    transparent
+  );
+}
+.portrait {
+  width: min(100%, 96cqh);
+  aspect-ratio: 1;
+  translate: -3% 2%;
+  mask-image: linear-gradient(black 57%, transparent 81%);
+}
+.photo,
+.dust {
+  position: absolute;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  mask-size: 220% 100%;
+  mask-position: var(--cut, var(--rest, 48%)) center;
+}
+.portrait[data-ready] .photo {
+  mask-image: linear-gradient(90deg, black 42%, transparent 58%);
+}
+.dust {
+  mask-image: linear-gradient(90deg, transparent 41%, black 56%);
+}
+:global(.light) .portrait {
+  --rest: 40%;
+}
+:global(.light) .dust {
+  filter: invert(0.93) sepia(1) saturate(2.6);
+}
+.signals {
+  position: absolute;
+  left: 48%;
+  width: 25%;
+  height: 84%;
+  top: 8%;
+  color: var(--accent);
+  overflow: visible;
+  mask-image: linear-gradient(90deg, transparent, black 50%);
+}
+.signals path {
+  stroke: currentColor;
+  fill: none;
+  opacity: 0.36;
+  vector-effect: non-scaling-stroke;
+}
+.signals circle {
+  fill: currentColor;
+}
+.signals .signal {
+  opacity: 0;
+}
+.scores {
+  grid-column: 3;
+  display: grid;
+  grid-template-rows: repeat(6, 1fr);
+  height: 84%;
+  margin-right: min(1cqw, 8px);
+}
+.reading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  line-height: 1.18;
+  font-size: clamp(12px, min(2.6cqw, 4.75cqh), 20px);
+  letter-spacing: -0.024em;
+  row-gap: clamp(4px, 1.18cqh, 10px);
+}
+.reading dd {
+  color: var(--accent);
+  font-family: var(--font-geist-mono), monospace;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+.reading::before,
+.reading::after {
+  content: "";
+  grid-row: 2;
+  grid-column: 1/-1;
+  height: clamp(2px, 0.42cqh, 4px);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border-radius: 1em;
+}
+.reading::after {
+  background: var(--accent);
+  width: var(--score);
+  transform-origin: left;
+}
+@container model (aspect-ratio<0.92) and (height>=300px) {
+  .diagram {
+    width: min(100cqw, 115cqh);
+    height: min(100cqh, 138cqw);
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) min(25cqh, 31cqw, 164px);
+    justify-items: center;
+  }
+  .subject {
+    height: 100%;
+    container-type: size;
+  }
+  .portrait {
+    width: min(102cqw, 111cqh);
+    translate: 0 -1%;
+  }
+  .signals {
+    display: none;
+  }
+  .scores {
+    width: 96%;
+    height: 100%;
+    margin: 0;
+    gap: 0 6%;
+    grid-column: 1;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+  }
+  .reading {
+    font-size: clamp(12px, min(3.65cqw, 3.6cqh), 20px);
+    row-gap: clamp(5px, 1cqh, 9px);
+  }
+}
+@container model (width<360px) and (height<300px) {
+  .diagram {
+    grid-template-columns: 60% 1fr 31%;
+  }
+  .signals {
+    left: 46%;
+    width: 21%;
+  }
+  .reading {
+    font-size: 11px;
+    row-gap: 3px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .photo,
+  .dust {
+    transition: mask-position 0.26s ease-out;
+  }
+  .portrait[data-ready] .photo,
+  .portrait[data-ready] .dust {
+    animation: develop 1.25s cubic-bezier(0.2, 0.75, 0.26, 1) backwards;
+  }
+  .signals .signal {
+    stroke-dasharray: 0.09 0.91;
+    animation: trace 0.82s calc(0.4s + var(--i) * 0.048s) ease-in-out both;
+  }
+  .reading::after {
+    animation: resolve 0.69s calc(0.57s + var(--i) * 0.044s)
+      cubic-bezier(0.18, 0.85, 0.24, 1) backwards;
+  }
+}
+@keyframes develop {
+  from {
+    mask-position: 94% center;
+  }
+}
+@keyframes trace {
+  from {
+    stroke-dashoffset: 0.09;
+    opacity: 0;
+  }
+  28%,
+  68% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: -0.91;
+    opacity: 0;
+  }
+}
+@keyframes resolve {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.photo {
+  filter: grayscale(0.97) sepia(0.13) contrast(1.05);
+}
+@container model (width<420px) and (aspect-ratio >= 0.92) {
+  .diagram {
+    grid-template-columns: 59% 1fr 30%;
+  }
+  .signals {
+    left: 46%;
+    width: 21%;
+  }
+  .reading {
+    font-size: clamp(11px, 3.45cqw, 14px);
+  }
+}
