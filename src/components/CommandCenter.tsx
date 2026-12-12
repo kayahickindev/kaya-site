@@ -3,25 +3,13 @@
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpRight,
-  MousePointer2,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { storeReach } from "@/data/store-reach";
 import { siteConfig } from "@/data/content";
 import type { ContributionCalendar } from "@/lib/github-contributions";
-import type { ClientMarketingMetricsSnapshot } from "@/lib/marketing-metrics";
 import { ContributionGraph } from "./ContributionGraph";
-import {
-  createTravel,
-  type Travel,
-  LANDING,
-  ramp,
-  metricsUpdatedLabel,
-} from "./aperture";
-import { MetricTiles, ContributionTotal } from "./MetricTiles";
+import { createTravel, LANDING, ramp } from "./aperture";
+import { MetricTiles } from "./MetricTiles";
 import { ParticleMorph } from "./ParticleMorph";
 import { RouteScene } from "./transitions/RouteScene";
 import { TopNav } from "./TopNav";
@@ -108,30 +96,46 @@ function SocialPill({
   );
 }
 
-function metricTiles(metrics: ClientMarketingMetricsSnapshot) {
-  return [
-    {
-      display: storeReach.downloads,
-      label: "Total downloads",
-    },
-    {
-      display: metrics.arr,
-      label: "ARR",
-    },
-    {
-      display: metrics.fiveStarRatings,
-      label: "5-star ratings",
-    },
-  ];
+// A tiny version of the same skyline. Each bar is the busiest day in its
+// part of the year, with the same gold highlight as the full-size view.
+function SkylinePreview({ calendar }: { calendar: ContributionCalendar }) {
+  const bars = Array<number>(14).fill(0);
+  calendar.days.forEach(({ count }, index) => {
+    const part = Math.floor((index * bars.length) / calendar.days.length);
+    bars[part] = Math.max(bars[part], count);
+  });
+  const peak = Math.max(1, ...bars);
+  return (
+    <svg
+      className={styles.preview}
+      viewBox="0 0 41 22"
+      fill="currentColor"
+      aria-hidden
+    >
+      {bars.map((count, index) => {
+        const height = 2 + Math.round(18 * Math.sqrt(count / peak));
+        return (
+          <rect
+            key={index}
+            x={index * 3}
+            y={21 - height}
+            width="2"
+            height={height}
+            rx=".6"
+            className={count === peak ? styles.peak : undefined}
+            style={{ animationDelay: `${index * 22}ms` }}
+          />
+        );
+      })}
+    </svg>
+  );
 }
 
 function GitHubStrip({
   calendar,
   fallback,
-  travel,
 }: {
   calendar: ContributionCalendar;
-  travel: Travel;
   fallback: boolean;
 }) {
   return (
@@ -158,21 +162,12 @@ function GitHubStrip({
           className="group"
         >
           <span data-caption="" className={styles.caption}>
-            <span className={styles.activityTotal}>
-              <ContributionTotal total={calendar.total} travel={travel} />{" "}
-              contributions
-            </span>
-            <span className={styles.profile}>
-              <GitHubIcon size={15} /> GitHub · Last 12 months
-              <ArrowUpRight
-                size={13}
-                className="transition motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5"
-              />
-            </span>
+            A year on <em>GitHub.</em>
+            <ArrowUpRight size={18} aria-hidden />
           </span>
         </a>
         <div className={styles.dayCue} aria-hidden="true">
-          <MousePointer2 size={13} /> Explore by day
+          One building per day
           <span data-peak="" />
         </div>
         <p id="activity-hint" className="sr-only">
@@ -234,14 +229,10 @@ function SocialLinks() {
 }
 
 export function CommandCenter({
-  metrics,
   contributions,
 }: {
-  metrics: ClientMarketingMetricsSnapshot;
   contributions: ContributionCalendar | null;
 }) {
-  const liveMetricTiles = metricTiles(metrics);
-  const updated = metricsUpdatedLabel(metrics.generatedAt);
   const stage = useRef<HTMLDivElement>(null);
   const [travel] = useState(createTravel);
   const [fallback, setFallback] = useState(false);
@@ -450,11 +441,20 @@ export function CommandCenter({
                 <a
                   href="#activity"
                   aria-controls="activity"
-                  aria-label={`${storeReach.users} users. View downloads, revenue and ${contributions ? "GitHub activity" : "ratings"}`}
-                  title={`See activity. ${storeReach.definition}`}
+                  title={
+                    contributions
+                      ? "See total downloads and explore GitHub contributions by day"
+                      : storeReach.definition
+                  }
                 >
-                  {storeReach.users} users
-                  <ArrowUpRight size={16} aria-hidden />
+                  <span>{storeReach.users} downloads</span>
+                  {contributions && (
+                    <>
+                      <SkylinePreview calendar={contributions} />
+                      GitHub skyline
+                    </>
+                  )}
+                  <ArrowRight size={16} aria-hidden />
                 </a>
               </div>
               <Actions cover />
@@ -470,21 +470,15 @@ export function CommandCenter({
               inert
             >
               <div className={styles.traction}>
-                <h2
-                  id="traction-heading"
-                  tabIndex={-1}
-                  className={styles.label}
-                >
-                  MyFutureSelf{updated && ` · ${updated}`}
+                <h2 id="traction-heading" tabIndex={-1} className="sr-only">
+                  {contributions
+                    ? "Downloads and GitHub activity"
+                    : "MyFutureSelf downloads"}
                 </h2>
-                <MetricTiles metrics={liveMetricTiles} />
+                <MetricTiles contributions={contributions?.total} />
               </div>
               {contributions && (
-                <GitHubStrip
-                  calendar={contributions}
-                  travel={travel}
-                  fallback={fallback}
-                />
+                <GitHubStrip calendar={contributions} fallback={fallback} />
               )}
               <Actions />
               <button className={styles.back} data-back="">

@@ -190,8 +190,8 @@ function orgJsonLd(metrics: MarketingMetricsSnapshot) {
       "bringing the agent to universities and corporations, where the person " +
       "who can help you most is already in your network through your school " +
       "or company. The agent finds them and connects you. " +
-      `It has ${storeReach.users} users across iOS and Android with ` +
-      `${metrics.metrics.arr.display} ARR.`,
+      `It has reached ${metrics.metrics.arr.display} ARR and ` +
+      `${storeReach.users} first-time downloads across iOS and Android.`,
     funder: { "@type": "Organization", name: "Cintrifuse Capital" },
     sameAs: [
       "https://apps.apple.com/us/app/myfutureself-daily-habit-coach/id6745573360",

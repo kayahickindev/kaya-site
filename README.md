@@ -24,6 +24,8 @@ Set `FOUNDER_METRICS_ACCESS_TOKEN` server-side in Vercel Production and Preview.
 A missing or rejected token or incomplete response triggers fallback values.
 [/api/profile-metrics](src/app/api/profile-metrics/route.ts) returns an uncached 503 on fallback.
 
-Keep raw private figures server-side. The client receives `clientMarketingMetricsSnapshot`.
+Keep raw private figures server-side. Home pairs [first-time downloads](src/data/store-reach.ts)
+with [GitHub contributions](src/lib/github-contributions.ts) over the last 12 months.
+Only the calendar crosses the Home component boundary.
 The public feed uses display values for ARR and active paid subscribers. The site rounds
 the subscription count down to the nearest thousand.

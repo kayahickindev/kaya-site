@@ -1,7 +1,7 @@
 "use client";
 
 import styles from "./CommandCenter.module.css";
-import { useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import {
   formatCount,
   type ContributionCalendar,
@@ -125,6 +125,42 @@ export function ContributionGraph({
   const tip = useRef<HTMLSpanElement>(null);
   const active = useRef<SVGRectElement | null>(null);
   const cells = useMemo(() => layoutCells(calendar.days, 53), [calendar.days]);
+
+  // Both renderers use the same day order. Pass the reading back only if
+  // the visitor stayed on the chart while the GPU was unavailable.
+  useLayoutEffect(() => {
+    const surface = graph.current;
+    const terrain = surface?.closest<HTMLElement>("[data-terrain]");
+    if (!surface || !terrain) return;
+    const day = Number(terrain.dataset.focusDay);
+    delete terrain.dataset.focusDay;
+    if (
+      cells[day - 1] &&
+      (document.activeElement === document.body ||
+        document.activeElement === terrain)
+    ) {
+      surface.setAttribute("aria-valuenow", String(day));
+      surface.setAttribute("aria-valuetext", cellTitle(cells[day - 1]));
+      surface.focus({ preventScroll: true });
+    }
+    return () => {
+      if (
+        document.activeElement !== surface ||
+        terrain.getAttribute("role") !== "slider"
+      )
+        return;
+      terrain.setAttribute(
+        "aria-valuenow",
+        surface.getAttribute("aria-valuenow")!,
+      );
+      terrain.setAttribute(
+        "aria-valuetext",
+        surface.getAttribute("aria-valuetext")!,
+      );
+      terrain.focus({ preventScroll: true });
+    };
+  }, [cells]);
+
   if (!cells.length) return null;
   const last = cells.length - 1;
 

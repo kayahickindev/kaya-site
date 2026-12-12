@@ -120,9 +120,9 @@
   }
 }
 .identity {
-  display: flex;
-  gap: clamp(14px, 1.25vw, 22px);
-  align-items: center;
+  display: grid;
+  justify-items: center;
+  gap: 0.24em;
   color: var(--muted);
   font-size: clamp(15px, min(1.48vw, 2.36svh), 23px);
   letter-spacing: -0.022em;
@@ -133,22 +133,36 @@
   color: var(--ink);
 }
 .identity a {
-  position: relative;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.24em;
+  gap: 0.35em;
   min-height: 44px;
   color: var(--accent);
   font-weight: 500;
   font-size: 0.91em;
+  letter-spacing: -0.013em;
+  white-space: nowrap;
 }
-.identity a::before {
-  content: "";
-  width: 1px;
-  height: 1.08em;
-  margin-right: calc(clamp(14px, 1.25vw, 22px) - 0.24em);
-  background: var(--line);
+.identity a svg {
+  width: 1em;
+  height: 1em;
+}
+.identity a > span:has(+ .preview) {
+  color: var(--ink);
+  border-right: 1px solid var(--line);
+  padding-right: 0.77em;
+  margin-right: 0.4em;
+  line-height: 1;
+}
+.identity a .preview {
+  width: 1.78em;
+  height: 1em;
+}
+.peak {
+  color: #98410c;
+}
+:global(.dark) .peak {
+  color: #ffcf8c;
 }
 .identity a:hover {
   color: var(--ink);
@@ -157,11 +171,21 @@
   .portrait::before {
     animation: revolve 1.8s cubic-bezier(0.23, 0.85, 0.18, 1) backwards;
   }
-  .identity svg {
+  .identity svg:last-child {
     transition: transform 0.26s;
   }
-  .identity a:is(:hover, :focus-visible) svg {
-    transform: translate(2px, -2px);
+  .identity a:is(:hover, :focus-visible) svg:last-child {
+    transform: translateX(3px);
+  }
+  .identity a:is(:hover, :focus-visible) .preview rect {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: previewRise 380ms ease-out;
+  }
+}
+@keyframes previewRise {
+  40% {
+    transform: scaleY(0.4);
   }
 }
 @keyframes revolve {
@@ -201,18 +225,12 @@
     display: block;
   }
   .identity {
-    flex-direction: column;
     gap: 0;
     font-size: clamp(14px, 4.2vw, 20px);
   }
   .identity a {
     min-height: 40px;
-  }
-  .identity a::before {
-    display: none;
-  }
-  .cover .actions {
-    margin-top: -1.2svh;
+    font-size: clamp(12px, 3.8vw, 17px);
   }
 }
 @media (height <=520px) and (aspect-ratio > 4/5) {
@@ -228,13 +246,11 @@
   }
   .identity {
     font-size: clamp(12px, 2.5vw, 15px);
-    gap: 10px;
+    gap: 0;
   }
   .identity a {
     min-height: 32px;
-  }
-  .identity a::before {
-    margin-right: 6px;
+    font-size: clamp(11.5px, 3.45vw, 13px);
   }
   .cover .work {
     height: 36px;
@@ -259,35 +275,6 @@
 }
 .work:hover svg {
   transform: translateX(3px);
-}
-.label {
-  display: flex;
-  align-items: center;
-  font:
-    500 clamp(0.75rem, 0.92vw, 1rem)/1.4 var(--font-geist-mono),
-    monospace;
-  letter-spacing: 0.085em;
-  text-transform: uppercase;
-  gap: 0.8rem;
-}
-.label::before {
-  content: "";
-  background: var(--accent);
-  width: 0.48rem;
-  height: 0.48rem;
-  border-radius: 50%;
-}
-.profile {
-  display: inline-flex;
-  gap: 0.5rem;
-  align-items: center;
-  font:
-    400 clamp(0.75rem, 1vw, 1rem) var(--font-geist-mono),
-    monospace;
-  letter-spacing: 0;
-}
-.github:hover .profile {
-  color: var(--accent);
 }
 @media (max-width: 46rem) {
   .actions {
@@ -440,7 +427,10 @@
   position: absolute;
   inset: 0;
   opacity: 0;
-  padding-inline: var(--gutter);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding-block: max(13.5svh, 84px) max(19svh, 95px);
+  --inset: 7vw;
 }
 /* A direct #activity visit should show the figures while JS loads. */
 .stage:not([data-ready]):has(.scene:target) :is(.cover, .art) {
@@ -451,18 +441,33 @@
   opacity: 1;
 }
 .traction {
-  position: absolute;
-  inset: 13.5svh 7vw auto;
+  grid-area: 1/1;
+  margin-inline: var(--inset);
 }
 .metrics {
   display: grid;
-  grid-template-columns: 1.12fr 1fr 1fr;
-  margin-top: 2.2svh;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-block: 1px solid var(--line);
+  padding-block: 2.1svh;
+}
+.metric + .metric {
+  padding-left: min(5vw, 84px);
+  border-left: 1px solid var(--line);
+}
+.scope {
+  display: block;
+  color: var(--muted);
+  font:
+    450 clamp(11px, 0.95vw, 15px)/1.3 var(--font-geist-mono),
+    monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 .value {
   display: block;
-  font-size: min(6.9vw, 10.1svh);
-  letter-spacing: -0.052em;
+  font-size: min(8.4vw, 10.2svh, 138px);
+  margin-block: 0.03em 0.06em;
+  letter-spacing: -0.04em;
   line-height: 1.12;
   font-variant-numeric: tabular-nums;
   font-weight: 500;
@@ -489,17 +494,11 @@
 .glyph {
   color: var(--accent);
 }
-.unit,
-.activityTotal {
-  font:
-    italic min(2.5vw, 4svh)/1.06 var(--font-serif),
-    serif;
-  letter-spacing: -0.026em;
-  color: var(--accent);
-}
 .unit {
   display: block;
-  padding-left: 0.15em;
+  font-size: clamp(14px, min(1.55vw, 2.65svh), 24px);
+  line-height: 1.25;
+  letter-spacing: -0.025em;
 }
 @keyframes roll {
   from {
@@ -517,17 +516,23 @@
     animation: roll 0.88s cubic-bezier(0.18, 0.73, 0.18, 1) backwards;
   }
 }
+/* The caption and the canvas hit area share a row. If the numbers take
+   more space, both move together, including on short split screens. */
 .terrain {
-  position: absolute;
-  inset: 35svh 5vw 19svh;
+  grid-area: 2/1;
+  position: relative;
+  margin: 2.5svh 5vw 0;
   outline-offset: 3px;
 }
 .page :is(a, button, [tabindex]):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 5px;
 }
-.label:focus-visible {
-  border-radius: 0.15rem;
+@media (pointer: fine) {
+  .traction:has(h2:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+  }
 }
 .terrain[data-active] {
   cursor: crosshair;
@@ -568,41 +573,35 @@
   opacity: 0;
 }
 .github {
-  position: absolute;
-  top: 39svh;
-  left: 7vw;
-  display: block;
+  grid-area: 2/1;
+  position: relative;
+  place-self: start;
+  margin: 6svh 0 0 var(--inset);
 }
 .github > a {
   display: block;
   width: fit-content;
 }
 .caption {
-  display: grid;
-  gap: 1.5svh;
-}
-.activityTotal {
-  font-size: min(2.55vw, 4.1svh);
-}
-.counter {
-  display: grid;
   font:
-    500 min(5.3vw, 8.5svh)/1.1 var(--font-geist-sans),
-    sans-serif;
-  letter-spacing: -0.055em;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
+    400 clamp(28px, min(4.25vw, 7.4svh), 80px)/1.1 var(--font-serif),
+    serif;
+  letter-spacing: -0.033em;
+  white-space: nowrap;
 }
-.counter::before {
-  content: attr(data-display);
-  visibility: hidden;
+.caption :is(em, svg) {
+  color: var(--accent);
 }
-.counter::before,
-.counter > span {
-  grid-area: 1/1;
+.caption svg {
+  display: inline-block;
+  vertical-align: top;
+  margin: 0.25em 0 0 0.15em;
+  width: 0.45em;
+  height: 0.45em;
+  stroke-width: 1.35;
 }
-.profile {
-  color: var(--muted);
+.github a:hover .caption {
+  color: var(--accent);
 }
 .scene .actions {
   position: absolute;
@@ -610,73 +609,57 @@
   inset: auto 0 8.5svh;
   margin: auto;
 }
-.scene footer {
-  position: absolute;
-  inset: auto var(--gutter) 0;
-  padding: 2svh 0;
-  border-color: var(--line);
+.scene:not(:has(.terrain)) .traction {
+  grid-row: 1 / -1;
+  align-self: center;
+}
+.metric:only-child {
+  grid-column: 1 / -1;
   text-align: center;
 }
-.scene footer p {
-  color: var(--muted);
-}
-.scene:not(:has(.terrain)) .traction {
-  top: 34svh;
+.metric:only-child .value > span {
+  justify-content: center;
 }
 @media (max-width: 46rem) and (min-height: 521px), (max-aspect-ratio: 4/5) {
-  .traction {
-    top: max(16.6svh, 110px);
-    left: 7vw;
-    right: 7vw;
+  .scene {
+    padding-top: max(14svh, 82px);
+    --inset: 5vw;
   }
   .metrics {
-    grid-template-columns: 1.16fr 1fr 1fr;
-    margin-top: 1.65svh;
-    column-gap: 2vw;
+    padding-block: 2.5svh;
+  }
+  .metric + .metric {
+    padding-left: 4vw;
   }
   .value {
-    font-size: min(7.45vw, 6.6svh);
+    font-size: min(10vw, 6.6svh);
+    margin-block: 0.15em 0.1em;
   }
   .unit {
-    font-size: min(5.7vw, 2.85svh);
+    font-size: clamp(12px, 3.6vw, 19px);
+  }
+  .scope {
+    font-size: clamp(10px, 2.9vw, 14px);
   }
   .github {
-    top: max(35svh, calc(136px + 14svh));
+    margin-top: 5svh;
   }
   .caption {
-    gap: 0.95svh;
-  }
-  .activityTotal {
-    font-size: min(5.9vw, 3svh);
-  }
-  .counter {
-    font-size: min(11.8vw, 5.85svh);
-  }
-  .profile {
-    font-size: 0.75rem;
+    font-size: min(9.2vw, 5svh);
   }
   .terrain {
-    inset: 39svh 3vw 19svh;
+    margin: 7svh 3vw 0;
   }
   .scene .actions {
     bottom: 9svh;
   }
-  .scene:not(:has(.terrain)) .traction {
-    top: 32svh;
-  }
 }
 @media (max-height: 690px) {
-  .label {
-    font-size: 0.69rem;
-  }
   .metrics {
-    margin-top: 1.15svh;
+    padding-block: 1.75svh;
   }
   .scene .actions {
     bottom: max(7.8svh, 49px);
-  }
-  .scene footer {
-    padding: 1.65svh 0;
   }
 }
 @media (max-width: 22rem) and (max-height: 620px) {
@@ -684,28 +667,9 @@
     mask-image: linear-gradient(transparent 11%, black 26%);
   }
 }
-
-@media (max-height: 520px) and (min-aspect-ratio: 6/5) {
+@media (max-height: 520px) {
   .art {
     mask-image: linear-gradient(transparent 8%, black 24%);
-  }
-  .traction {
-    top: max(4.5rem, 17svh);
-  }
-  .value {
-    font-size: 8svh;
-  }
-  .github {
-    top: 42svh;
-  }
-  .counter {
-    font-size: 6.8svh;
-  }
-  .scene footer {
-    padding: 0.75svh 0;
-  }
-  .terrain {
-    inset: 38svh 5vw 20svh;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -744,57 +708,33 @@
   color: var(--accent);
 }
 
-.metrics {
-  border-top: 1px solid var(--line);
-  padding-top: 1.8svh;
-}
-.metric {
-  padding-left: 1.5vw;
-  border-left: 1px solid var(--line);
-}
-.metric:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
-.unit {
-  color: var(--muted);
-  font:
-    400 clamp(0.75rem, 1.15vw, 1rem)/1.35 var(--font-geist-sans),
-    sans-serif;
-  letter-spacing: 0;
-}
-@media (max-width: 46rem) {
-  .metric {
-    padding-left: 0;
-    border-left: 0;
-  }
-  .unit {
-    font-size: clamp(0.7rem, 2.9vw, 0.9rem);
-  }
-}
-@media (max-height: 520px) and (min-aspect-ratio: 6/5) {
+@media (height <= 520px) {
   .scene .back {
     height: 28px;
     font-size: 11px;
     bottom: 1svh;
   }
-  .traction {
-    top: clamp(68px, 21svh, 94px);
+  .scene {
+    padding-block: max(61px, 16svh) 25svh;
   }
   .metrics {
-    padding-top: 4px;
+    padding-block: 1.25svh;
+  }
+  .scope {
+    font-size: 10px;
+  }
+  .value {
+    font-size: min(8.45svh, 9.7vw);
+    margin-block: 0;
+  }
+  .unit {
+    font-size: clamp(11px, 2.15vw, 14px);
   }
   .github {
-    top: 55svh;
+    margin-top: 5svh;
   }
-  .activityTotal {
-    font-size: 13px;
-  }
-  .counter {
-    font-size: 22px;
-  }
-  .profile {
-    font-size: 10px;
+  .caption {
+    font-size: 6.35svh;
   }
   .scene .actions > a {
     height: 36px;
@@ -803,26 +743,14 @@
     bottom: 11svh;
   }
   .terrain {
-    inset: 43svh 5vw 25svh;
+    margin: 2.5svh 5vw 0;
   }
   .stage[data-fallback] .fallback {
     inset: auto 2vw 2svh auto;
     width: min(50vw, 108svh);
     max-width: none;
   }
-  .github .counter {
-    display: inline;
-    font-size: 18px;
-    margin-right: 0.25em;
-  }
-  .github .counter::before {
-    display: none;
-  }
-  .caption {
-    gap: 0;
-  }
 }
-
 @media (width<640px) {
   .navigation {
     inset: 12px 3.4vw auto;
@@ -878,6 +806,9 @@
   .networks {
     bottom: max(0.5svh, env(safe-area-inset-bottom));
   }
+}
+.cover .actions {
+  margin-top: -1.25svh;
 }
 .cover .work {
   margin: 0;

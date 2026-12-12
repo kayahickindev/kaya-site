@@ -396,6 +396,10 @@ export function createSkyline(
     },
     dispose() {
       controller.abort();
+      // Removing tabindex blurs the renderer before the SVG calendar mounts.
+      if (terrain === document.activeElement && gl.isContextLost()) {
+        terrain.dataset.focusDay = terrain.getAttribute("aria-valuenow") ?? "";
+      }
       terrain.setAttribute("role", "group");
       for (const name of [
         "tabindex",

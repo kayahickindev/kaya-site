@@ -7,17 +7,7 @@ export function ramp(start: number, end: number, position: number) {
   return t * t * (3 - 2 * t);
 }
 
-export function metricsUpdatedLabel(generatedAt: string): string {
-  const date = new Date(generatedAt);
-  if (!Number.isFinite(date.getTime())) return "";
-  return `updated ${new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  }).format(date)}`;
-}
-
-// One clock drives the counter, orbit and panels without a React render
+// One clock drives the orbit and panels without a React render
 // for every frame. Subscribers always read the same normalized position.
 export function createTravel() {
   let position = 0;

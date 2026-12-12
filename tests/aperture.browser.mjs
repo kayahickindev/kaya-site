@@ -118,7 +118,12 @@ try {
   }
   await endpoint(0);
   assert.equal(await evaluate("document.querySelector('main h1').textContent"), "Kaya Hickin.");
+  assert.match(await evaluate("document.querySelector('meta[name=description]').content"), /108K\+ first-time downloads/);
   assert.match(await evaluate("document.querySelector('main [data-layer] p').textContent"), /Co-founder & CTO at MyFutureSelf/);
+  const reach = await evaluate(`document.querySelector('a[href="#activity"]').innerText`);
+  assert.match(reach, /108K\+ downloads/);
+  assert.match(reach, /GitHub skyline/);
+  assert.ok(await evaluate(`document.querySelectorAll('a[href="#activity"] rect').length > 1`));
   await wheel(1400);
   await endpoint(0);
   await evaluate(`document.querySelector('a[href="#activity"]').focus()`);
@@ -127,11 +132,16 @@ try {
   assert.equal((await state()).active, "slider");
   await endpoint(1);
   const figures = await evaluate(`[...document.querySelectorAll('#activity [data-metric]')].map(el => el.dataset.metric)`);
-  assert.equal(figures.length, 3);
+  assert.equal(figures.length, 2);
   assert.equal(figures[0], "108,806");
+  assert.match(figures[1], /^\d{1,3}(,\d{3})*$/);
+  assert.equal(await evaluate(`new Set([...document.querySelectorAll('[data-metric]')]
+    .map(el => el.getBoundingClientRect().top)).size`), 1);
   const metricsText = await evaluate(`document.getElementById("activity").innerText`);
   assert.match(metricsText, /Total downloads/);
-  assert.doesNotMatch(metricsText, /App Store downloads|Google Play installs|Latest available/i);
+  assert.match(metricsText, /GitHub contributions/);
+  assert.match(metricsText, /Last 12 months/i);
+  assert.doesNotMatch(metricsText, /App Store downloads|Google Play installs|Latest available|\bARR\b|5-star ratings|\bcommits\b/i);
   const day = await evaluate(`+document.activeElement.getAttribute('aria-valuenow')`);
   await key(day === 1 ? "ArrowRight" : "ArrowLeft");
   assert.equal(await evaluate(`+document.activeElement.getAttribute('aria-valuenow')`), day === 1 ? 2 : day - 1);
@@ -144,7 +154,7 @@ try {
   await endpoint(1);
   await key("Escape");
   assert.equal((await endpoint(0)).active, "#activity");
-  console.log("PASS single viewport, User count keyboard access, day picker and Escape");
+  console.log("PASS single viewport, paired totals, skyline keyboard access, day picker and Escape");
 
   await clickReach();
   await evaluate("history.back()");
@@ -226,7 +236,33 @@ try {
   }
   assert.ok(await evaluate('!!document.querySelector("[data-terrain][role=slider]")'));
   assert.match((await state()).active, /github.com/);
-  console.log("PASS WebGL loss, calendar fallback and restoration");
+  // Repeat with keyboard focus inside the chart. Recovery must retain
+  // both the position and the date that a screen reader would announce.
+  const reading = () => evaluate("[document.activeElement.ariaValueNow, document.activeElement.ariaValueText]");
+  await evaluate('document.querySelector("[data-terrain]").focus()');
+  await key("End");
+  await key("ArrowLeft");
+  const inSkyline = await reading();
+  await evaluate("window.loss.loseContext()");
+  for (let i = 0; i < 60; i++) {
+    if (await evaluate('!!document.querySelector("[data-terrain] [role=slider]:focus")')) break;
+    await sleep(50);
+  }
+  assert.ok(await evaluate('!!document.querySelector("[data-terrain] [role=slider]:focus")'));
+  assert.deepEqual(await reading(), inSkyline);
+  await key("ArrowLeft");
+  const inCalendar = await reading();
+  assert.equal(Number(inCalendar[0]), Number(inSkyline[0]) - 1);
+  await evaluate("window.loss.restoreContext()");
+  for (let i = 0; i < 60; i++) {
+    if (await evaluate('!!document.querySelector("[data-terrain][role=slider]:focus")')) break;
+    await sleep(50);
+  }
+  assert.ok(await evaluate('!!document.querySelector("[data-terrain][role=slider]:focus")'));
+  assert.deepEqual(await reading(), inCalendar);
+  await key("ArrowRight");
+  assert.deepEqual(await reading(), inSkyline);
+  console.log("PASS WebGL recovery keeps keyboard focus and the selected day");
   await verifyInteriors({ url, send, evaluate, viewport, sleep });
 
   // A translated document can enlarge the mobile layout viewport for one
