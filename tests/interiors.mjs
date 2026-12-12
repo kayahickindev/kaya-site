@@ -386,6 +386,21 @@ export async function verifyInteriors({ url, send, evaluate, viewport, sleep }) 
       console.log("PASS the honors link survives visiting Credentials and going back");
     }
     if (path === "/work") {
+      await evaluate('document.querySelector("#tab-appointra").click()');
+      await waitFor('location.hash === "#appointra"');
+      await evaluate(`window.tabResize = new Promise(resolve => {
+        addEventListener("resize", () => {
+          const widths = [document.documentElement.scrollWidth];
+          requestAnimationFrame(() => {
+            widths.push(document.documentElement.scrollWidth);
+            resolve(widths);
+          });
+        }, { once: true });
+      }); void 0`);
+      await viewport(390, 844, true);
+      assert.deepEqual(await evaluate("window.tabResize"), [390, 390]);
+      await viewport(1440, 900);
+      console.log("PASS resizing Work keeps the selected tab underline inside the viewport");
       // Pasting a fragment into the current gallery creates a native entry.
       // The browser must bring the selected gallery back after opening a case.
       await evaluate('location.hash = "dog-ai"');

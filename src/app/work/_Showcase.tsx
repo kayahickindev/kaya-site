@@ -46,8 +46,13 @@ function useSelectionLine(selected: number) {
     const active = tabs?.querySelector<HTMLButtonElement>('[aria-selected="true"]');
     if (!marker || !tabs || !active) return;
     const measure = () => {
-      const x = active.offsetLeft;
-      marker.style.transform = `translateX(${x}px) scaleX(${active.offsetWidth})`;
+      // The line spans the row before scaling. Relative values keep both
+      // ends inside it even during the first frame after a rotation.
+      const row = tabs.getBoundingClientRect();
+      const tab = active.getBoundingClientRect();
+      if (row.width === 0) return;
+      const left = (tab.left - row.left) / row.width;
+      marker.style.transform = `translateX(${100 * left}%) scaleX(${tab.width / row.width})`;
     };
     measure();
     const observer = new ResizeObserver(measure);
