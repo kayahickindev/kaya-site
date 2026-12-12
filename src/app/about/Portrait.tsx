@@ -23,12 +23,15 @@ function StartupPrograms() {
       aria-label="MyFutureSelf startup programs"
     >
       <h2>
-        <strong>MyFutureSelf</strong> joined these startup programs
+        <strong>MyFutureSelf</strong> · Startup programs
       </h2>
       <ul>
         {programs.map(([name, program]) => (
           <li key={name}>
-            <strong>{name}</strong> <span>{program}</span>
+            <span className={styles.mark} data-brand={name} aria-hidden="true" />
+            <span className={styles.programName}>
+              <strong>{name}</strong> {program}
+            </span>
           </li>
         ))}
       </ul>

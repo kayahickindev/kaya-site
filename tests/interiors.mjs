@@ -172,7 +172,14 @@ async function inspectScene(path, width) {
         const names = programs.map(el => el.textContent.trim());
         if (names.join("|") !== "NVIDIA Inception|Microsoft for Startups|AWS Activate|Google for Startups Cloud Program|Claude Startups|OpenAI for Startups")
           issues.push("missing MyFutureSelf program or incorrect attribution");
-        if (width === 375 && innerHeight === 667 && programs.some(el => bounds(el.querySelector("span")).width <= 1))
+        for (const program of programs) {
+          const mark = program.querySelector("[data-brand]");
+          if (!mark || mark.dataset.brand !== program.querySelector("strong").textContent ||
+              mark.getAttribute("aria-hidden") !== "true" || bounds(mark).width < 16 ||
+              getComputedStyle(mark).backgroundImage === "none")
+            issues.push("missing or mislabeled startup program logo");
+        }
+        if (width === 375 && innerHeight === 667 && programs.some(el => bounds(el.querySelector("span:last-child")).width <= 1))
           issues.push("program names reduced to a list of vendors");
       } else if (programs.length) issues.push("programs belong in Education & honors");
       const heading = document.querySelector("#portrait-story h2");
