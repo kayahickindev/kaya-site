@@ -5,6 +5,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { Appointment } from "./_Appointment";
+import { AppCover } from "./_AppDemo";
+import { sites, variants } from "./_recordsData";
 import { DogModel } from "./_DogModel";
 import { caseOrder, getProjectDetail } from "./_projectDetails";
 
@@ -20,39 +22,35 @@ const copy: Record<string, string> = {
 function Cover({ slug }: { slug: string }) {
   if (slug === "appointra") return <Appointment />;
   if (slug === "dog-ai") return <DogModel />;
-  if (slug === "myfutureself")
+  if (slug === "myfutureself") return <AppCover />;
+  if (slug === "viral-loop")
     return (
-      <div className="phone">
-        <Image
-          src="/products/myfutureself/screens/profile.webp"
-          className="hidden dark:block"
-          alt=""
-          width={1206}
-          height={2622}
-          sizes="160px"
-        />
-        <Image
-          src="/products/myfutureself/screens/profile-light.webp"
-          className="dark:hidden"
-          alt=""
-          width={1206}
-          height={2622}
-          sizes="160px"
-        />
+      <div className="take-preview">
+        {variants.map(([id]) => (
+          <Image
+            key={id}
+            alt=""
+            width={340}
+            height={480}
+            sizes="30vw"
+            src={"/products/viral-loop/" + id + ".webp"}
+          />
+        ))}
       </div>
     );
   return (
-    <Image
-      width={740}
-      height={464}
-      sizes="(max-width: 620px) 90vw, 45vw"
-      alt=""
-      src={
-        slug === "viral-loop"
-          ? "/products/viral-loop/maya-r.webp"
-          : "/products/leadboost-pro/exterior.webp"
-      }
-    />
+    <div className="site-preview">
+      {sites.map(({ id }) => (
+        <Image
+          key={id}
+          alt=""
+          width={1460}
+          height={913}
+          sizes="30vw"
+          src={"/products/leadboost-pro/" + id + ".webp"}
+        />
+      ))}
+    </div>
   );
 }
 

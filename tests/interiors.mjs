@@ -32,12 +32,13 @@ async function inspectScene(path, width) {
   const issues = [];
   const editorial = !!document.querySelector(".portfolio-page");
   const compact = !!document.querySelector("main .compact");
+  const fixedScreen = !editorial || !!document.querySelector("[data-screen-page]");
   const header = document.querySelector("header.site-header, header.mast");
   async function check() {
     await tick();
     const root = document.documentElement;
     // Mobile Chrome can expand innerWidth to fit an overflowing illustration.
-    if ((!editorial && root.scrollHeight > innerHeight + 1) || root.scrollWidth > width + 1 || innerWidth > width + 1)
+    if ((fixedScreen && (root.scrollHeight > innerHeight + 1 || window.scrollY)) || root.scrollWidth > width + 1 || innerWidth > width + 1)
       issues.push("document overflow");
     const modal = document.querySelector("dialog[open]");
     if (
@@ -52,7 +53,7 @@ async function inspectScene(path, width) {
     // real scrollable area and ensure the footer remains reachable.
     const top = modal ? bounds(modal).top - modal.scrollTop : bounds(header).bottom;
     const end = modal ? top + modal.scrollHeight + 4 : root.scrollHeight - scrollY;
-    if (editorial && !modal && root.scrollHeight > innerHeight + 1) {
+    if (!fixedScreen && !modal && root.scrollHeight > innerHeight + 1) {
       const foot = document.querySelector(".portfolio-page > footer");
       if (!foot || bounds(foot).bottom > end + 1 ||
           [root, document.body].some(el => ["clip", "hidden"].includes(getComputedStyle(el).overflowY)))
@@ -68,7 +69,7 @@ async function inspectScene(path, width) {
         !element.checkVisibility({ visibilityProperty: true })
       )
         continue;
-      const bottom = footer && !footer.contains(element) ? bounds(footer).top : editorial ? end : innerHeight;
+      const bottom = footer && !footer.contains(element) ? bounds(footer).top : !fixedScreen ? end : innerHeight;
       if (r.top < top - 2 || r.left < -2 || r.right > innerWidth + 2 || r.bottom > bottom + 2)
         issues.push(
           (element.innerText || element.ariaLabel || element.tagName).slice(0, 35) +
@@ -160,11 +161,9 @@ async function inspectScene(path, width) {
     if (reduced && svg.getAnimations({ subtree: true }).length)
       issues.push("Appointra motion enabled with reduced motion");
     const text = document.querySelector("main").textContent;
-    if (path === "/work" && !text.includes("$20K MRR · $3M+ in pipeline for clients"))
-      issues.push("missing Appointra overview figures");
-    if (path === "/work/appointra" && !text.includes("$20K MRR in under 3 months"))
+    if (!text.includes("$20K MRR in under 3 months"))
       issues.push("missing Appointra revenue milestone");
-    if (path === "/work/appointra" && !text.includes("$3M+ Pipeline generated for clients"))
+    if (!text.includes("$3M+ Pipeline generated for clients"))
       issues.push("missing pipeline or mistaken for revenue");
   }
   if (path === "/work" && compact) {
@@ -174,6 +173,9 @@ async function inspectScene(path, width) {
       button.click();
       await check();
       const links = all(".mini-projects h2 a");
+      if (index === 0 && (all(".preview-myfutureself [data-offset]").length !== 3 ||
+          all(".site-preview img").length !== 5 || all(".take-preview img").length !== 3))
+        issues.push("incomplete compact project covers");
       if (button.ariaPressed !== "true" || links.length !== [5, 3, 2][index] ||
           new Set(links.map(link => link.pathname)).size !== links.length)
         issues.push("wrong project filter results");
@@ -184,7 +186,8 @@ async function inspectScene(path, width) {
       const r = bounds(tab);
       return [r.left + r.width / 2, r.top + r.height / 2];
     });
-    if (tabs.length !== 5) issues.push("missing project selectors");
+    if (tabs.map(t => t.id.slice(4)).join() !== "myfutureself,appointra,leadboost-pro,dog-ai,viral-loop")
+      issues.push("projects out of sequence");
     for (const tab of tabs) {
       if (tab.getAttribute("href") !== "/work/" + tab.id.slice(4))
         issues.push("missing case study destination on " + tab.id);
@@ -195,7 +198,38 @@ async function inspectScene(path, width) {
         issues.push("project targets moved during selection");
       const link = document.querySelector("main header a");
       if (link?.pathname !== "/work/" + tab.id.slice(4)) issues.push("wrong project link");
+      if (tab.id === "tab-myfutureself") {
+        const phones = all("main [data-carousel] button[data-offset]:not([inert])");
+        if (phones.length !== 3 || phones.some(b => !b.querySelector("img") || !bounds(b).height))
+          issues.push("expected three phones on Work");
+        if (!all(".metric-row strong").every(el => el.offsetHeight) ||
+            all(".metric-row strong").length !== 3 ||
+            !document.querySelector('a[href="/work/myfutureself#engineering"]') ||
+            !document.querySelector('a[href="/work/myfutureself#universities"]'))
+          issues.push("missing MyFutureSelf reach or chapter links");
+      }
       if (tab.id === "tab-appointra") checkAppointment();
+      if (tab.id === "tab-leadboost-pro" && (
+            all(".wall button img").filter(img => img.offsetWidth).length !== 5 ||
+            !document.querySelector('button[aria-label="View LeadBoost Pro"]') ||
+            !document.querySelector('button[aria-label="View Exterior Installations"]')))
+        issues.push("incomplete Work website gallery");
+      if (tab.id === "tab-leadboost-pro" && document.querySelector(".wall button")) {
+        document.querySelector(".wall button").click();
+        await check();
+        const viewer = bounds(document.querySelector(".website"));
+        const panel = bounds(document.getElementById("work-panel"));
+        if (viewer.top < panel.top - 1 || viewer.bottom > panel.bottom + 1)
+          issues.push("website viewer outside project area");
+        document.querySelector('button[aria-label="Show all five sites"]').click();
+        await check();
+      }
+      if (tab.id === "tab-dog-ai" && (document.querySelector("main .kicker")?.textContent !== "Independent project" ||
+          all("main dl dd").length !== 6))
+        issues.push("missing Dog AI independent project or scores");
+      if (tab.id === "tab-viral-loop" && (!document.querySelector('button[aria-label="Play scripts"]') ||
+          all(".strip button img").length !== 3 || !document.querySelector('a[href="/work/viral-loop#behind-the-loop"]')))
+        issues.push("missing Viral Loop scripts or campaign link");
     }
   }
   if (path === "/about") {
@@ -203,49 +237,87 @@ async function inspectScene(path, width) {
         !document.querySelector("main button[data-digital] canvas") ||
         !document.querySelector("main button[data-digital] span"))
       issues.push("unexpected About links or landscape controls");
-    const story = document.querySelector("#portrait-story").innerText;
-    for (const milestone of ["middle school", "played three sports", "valedictorian", "Europe", "Luxembourg", "$20K MRR in under three months", "co-founded MyFutureSelf", "Cincinnati Business Courier named me to its 2026 Inno Under 25 list"])
-      if (!story.includes(milestone)) issues.push("missing About milestone " + milestone);
     const tabs = all('main [aria-label="About Kaya"] a');
-    if (document.querySelector("main h1")?.innerText !== "About me" || !story.includes("small farm town"))
-      issues.push("missing About title or early story");
-    if (tabs.length && (bounds(tabs[0]).top < bounds(document.querySelector("#portrait-story")).top) !==
-        matchMedia("(max-width: 910px) and (max-height: 460px)").matches)
+    const panel = document.querySelector("#portrait-story");
+    if (!fixedScreen || document.querySelector("main h1")?.textContent !== "About me" ||
+        tabs.map(t => t.hash).join() !== "#story,#founders,#honors")
+      issues.push("missing About title or chapters");
+    const stacked = document.querySelector(".about-page").hasAttribute("data-stacked");
+    if ((bounds(tabs[0]).top < bounds(panel).top) !== (stacked || innerHeight <= 460))
       issues.push("wrong About navigation placement");
-    if (tabs.length !== 2) issues.push("missing portrait sections");
-    for (const tab of [...tabs.slice(1), ...tabs.slice(0, 1)]) {
+    // Walk the actual reading order. Testing textContent alone would allow
+    // milestones to disappear below a clipped panel or behind a hidden tab.
+    for (const tab of [...tabs.slice(1), tabs[0]]) {
       tab.click();
-      await check();
+      await tick();
+      await tick();
       if (tab.ariaCurrent !== "page") issues.push("inactive portrait tab");
-      if (tab === tabs[1] && !document.querySelector("#portrait-story").innerText.includes("Founders, Inc."))
-        issues.push("missing Founders, Inc. program");
-      const programs = all('[aria-label="MyFutureSelf startup programs"] li').filter(el => el.offsetWidth);
-      if (tab === tabs[1]) {
-        const names = programs.map(el => el.textContent.trim());
-        if (names.join("|") !== "NVIDIA Inception|Microsoft for Startups|AWS Activate|Google for Startups Cloud Program|Claude Startups|OpenAI for Startups")
-          issues.push("missing MyFutureSelf program or incorrect attribution");
-        for (const program of programs) {
+      const art = panel.querySelector(".city");
+      if (art.offsetWidth && bounds(art).bottom > bounds(art.parentElement).bottom + 1)
+        issues.push("the river scene exceeds the image area");
+      const box = panel.querySelector(".pane:not([hidden]) .reading");
+      const pages = Number(box.dataset.pages);
+      if (!(pages > 0 && pages <= 8) || (width >= 1024 && innerHeight >= 720 && pages !== 1))
+        issues.push("unexpected number of pages " + pages);
+      const visible = el => el.offsetWidth && !el.closest("[hidden],[inert]") &&
+        el.checkVisibility({visibilityProperty: true});
+      const programs = new Set();
+      const headings = new Set();
+      const passages = [];
+      for (let i = 0; i < pages; i++) {
+        if (i) box.querySelector('[aria-label="Next page"]').click();
+        await check();
+        const position = box.querySelector(".pager span");
+        if (Boolean(visible(position)) !== (pages > 1) ||
+            (pages > 1 && position.innerText !== "Page " + (i + 1) + " of " + pages))
+          issues.push("reading controls out of sync");
+        for (const el of all("#portrait-story .passage").filter(visible)) {
+          const r = bounds(el);
+          if (r.top < bounds(box).top - 1 || r.bottom > bounds(box).bottom + 1)
+            issues.push("copy exceeds available reading space");
+          for (const neighbor of [".section-head", ".chapters", ".city canvas", ".portrait-photo", ".pager"]) {
+            const other = panel.closest("article").querySelector(neighbor + (neighbor === ".pager" ? ":not([inert])" : ""));
+            if (!other || !visible(other)) continue;
+            const a = bounds(other);
+            if (a.right > r.left + 1 && a.left < r.right - 1 &&
+                a.bottom > r.top + 1 && a.top < r.bottom - 1)
+              issues.push("About copy overlaps " + neighbor);
+          }
+          passages.push(el.innerText);
+        }
+        all("#portrait-story h2").filter(visible).forEach(el => headings.add(el.innerText.replace(/\s+/g, " ")));
+        for (const program of all('[aria-label="MyFutureSelf startup programs"] li').filter(visible)) {
+          programs.add(program.textContent.trim());
           const mark = program.querySelector("[data-brand]");
           if (!mark || mark.dataset.brand !== program.querySelector("b").textContent ||
               mark.getAttribute("aria-hidden") !== "true" || bounds(mark).width < 16 ||
-              getComputedStyle(mark).backgroundImage === "none")
-            issues.push("missing or mislabeled startup program logo");
+              getComputedStyle(mark).backgroundImage === "none" ||
+              bounds(program.querySelector("span:last-child")).width <= 1)
+            issues.push("missing or mislabeled startup program");
         }
-        if (width === 375 && innerHeight === 667 && programs.some(el => bounds(el.querySelector("span:last-child")).width <= 1))
-          issues.push("program names reduced to a list of vendors");
-      } else if (programs.length) issues.push("programs belong in Education & honors");
-      const headings = all("#portrait-story h2").filter(el => el.offsetWidth);
-      if (headings.map(h => h.innerText).join("|").replace(/\s+/g, " ") !==
-          (tab === tabs[1] ? "MyFutureSelf · Startup programs|Miami University|Recognition" :
-                            "Landscaping paid for my first computer."))
-        issues.push("wrong portrait view");
-      const text = bounds(document.querySelector(tab === tabs[1] ? ".list-honors" : ".story-words"));
-      for (const selector of [".section-head", ".chapters", "main button[data-digital] canvas"]) {
-        const adjacent = bounds(document.querySelector(selector));
-        if (adjacent.right > text.left && adjacent.left < text.right &&
-            adjacent.bottom > text.top && adjacent.top < text.bottom)
-          issues.push("About copy overlaps " + selector);
       }
+      const text = passages.join(" ").replace(/\s+/g, " ");
+      if (tab.hash === "#story") {
+        if (!headings.has("Landscaping paid for my first computer.")) issues.push("wrong story heading");
+        for (const milestone of ["small farm town", "middle school", "played three sports", "valedictorian", "Europe", "Luxembourg", "$20K MRR in under three months", "co-founded MyFutureSelf", "Cincinnati Business Courier named me to its 2026 Inno Under 25 list"])
+          if (!text.includes(milestone)) issues.push("missing About milestone " + milestone);
+      } else if (tab.hash === "#founders") {
+        if (!headings.has("Three companies, one co-founder.") || !text.includes("LeadBoost Pro") ||
+            !text.includes("Appointra") || !text.includes("Short bio"))
+          issues.push("missing founder story or short bio");
+      }
+      if (tab.hash === "#honors") {
+        if (!text.includes("Founders, Inc.") || !text.includes("Professional credentials") ||
+            !["MyFutureSelf · Startup programs","Miami University","Recognition"].every(h => headings.has(h)))
+          issues.push("missing education, recognition or credentials");
+        if ([...programs].join("|") !== "NVIDIA Inception|Microsoft for Startups|AWS Activate|Google for Startups Cloud Program|Claude Startups|OpenAI for Startups")
+          issues.push("missing MyFutureSelf program or incorrect attribution");
+      } else if (programs.size) issues.push("programs belong in Education & honors");
+      for (let i = 1; i < pages; i++) {
+        box.querySelector('[aria-label="Previous page"]').click();
+        await check();
+      }
+      if (box.querySelector(".passage").inert) issues.push("could not return to the first page");
     }
   }
   if (path === "/credentials") {
@@ -461,9 +533,10 @@ export async function verifyInteriors({ url, send, evaluate, viewport, sleep }) 
     const ready = `location.pathname === ${JSON.stringify(path)} && !!document.querySelector("nav[data-marker-ready], #portfolio-nav") && document.readyState === "complete"`;
     await waitFor(ready);
     const frames = [...sizes];
-    if (path === "/about") frames.push([375, 667], [768, 568]);
+    if (path === "/about") frames.push([375, 667], [768, 568], [1280, 256]);
     if (path === "/work" || path === "/stack") frames.unshift([320, 256]);
-    if (path === "/about") frames.push([320, 400], [320, 460], [338, 320], [445, 320]);
+    if (path === "/work") frames.unshift([1280, 256], [1920, 480]);
+    if (path === "/about") frames.push([320, 256], [320, 400], [320, 460], [338, 320], [445, 320]);
     if (path === "/stack") frames.push([1440, 500]);
     if (path === "/contact") frames.push([500, 500]);
     for (const [width, height] of frames) {
@@ -472,6 +545,7 @@ export async function verifyInteriors({ url, send, evaluate, viewport, sleep }) 
       assert.deepEqual(issues, [], path + " at " + width + "x" + height + " " + issues.join(", "));
     }
     if (path === "/about") {
+      await viewport(1440, 900);
       await send("Page.navigate", { url: new URL("/about#honors", url).href });
       const honors = 'document.querySelector("#portrait-story.honors .partners")?.offsetWidth > 0 && document.querySelectorAll(".partners li").length === 6';
       await waitFor(honors);

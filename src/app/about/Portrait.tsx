@@ -6,8 +6,12 @@ import { useSyncExternalStore } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { listenToSection, replaceSection } from "@/components/sectionHash";
 import { siteConfig } from "@/data/content";
+import { Details } from "@/components/Details";
+import { useSwipe } from "@/components/useSwipe";
+import { Pages } from "./Pages";
 import { Landscape } from "./Landscape";
 import styles from "./about.module.css";
+import "./portrait.css";
 
 const programs = [
   ["NVIDIA", "Inception"],
@@ -40,7 +44,7 @@ function StartupPrograms() {
 
 function Story() {
   return (
-    <div className="story-words">
+    <Pages className="story-words">
       <h2>
         Landscaping paid for <span className="tone">my first computer.</span>
       </h2>
@@ -60,24 +64,26 @@ function Story() {
         co-founded <Link href="/work/myfutureself">MyFutureSelf</Link> in 2025.
       </p>
       <p>The Cincinnati Business Courier named me to its 2026 Inno Under 25 list.</p>
-    </div>
+    </Pages>
   );
 }
 
-function Recognition() {
+function Recognition({ stacked }: { stacked: boolean }) {
   return (
-    <div className="list-honors">
-      <h2>Miami University</h2>
-      <p className="degree">
-        B.S. in Business, Marketing major, Entrepreneurship minor.
-        <br />
-        Farmer School of Business · May 2026
-      </p>
-      <p className="degree-source">Self-funded. Graduated cum laude.</p>
-      <h2 className="rec-title">Recognition</h2>
-      <ul>
-        {siteConfig.recognitions.map(({ name, organization, year, source }) => (
-          <li key={name} className="award">
+    <Pages className="list-honors">
+      <div>
+        <h2>Miami University</h2>
+        <p className="degree">
+          B.S. in Business, Marketing major, Entrepreneurship minor.
+          <br />
+          Farmer School of Business · May 2026
+        </p>
+        <p className="degree-source">Self-funded. Graduated cum laude.</p>
+      </div>
+      {siteConfig.recognitions.map(({ name, organization, year, source }, i) => (
+        <div key={name}>
+          {i === 0 && <h2 className="rec-title">Recognition</h2>}
+          <div className="award">
             <span>{year}</span>
             <div>
               <h3>{name}</h3>
@@ -94,71 +100,92 @@ function Recognition() {
                 <ArrowUpRight />
               </a>
             )}
-          </li>
-        ))}
-      </ul>
+          </div>
+        </div>
+      ))}
+      {stacked && <StartupPrograms />}
       <Link href="/credentials" className="line-link">
         Professional credentials <ArrowRight aria-hidden />
       </Link>
-    </div>
+    </Pages>
   );
 }
 
 function Founders() {
   return (
-    <>
-      <section className="story-next">
-        <div>
-          <span className="kicker">With Giancarlo Sarti</span>
-          <h2>
-            Three companies, <span className="tone">one co-founder.</span>
-          </h2>
-          <p>
-            We started <Link href="/work/leadboost-pro">LeadBoost Pro</Link> in college to build
-            websites for local businesses. Then we built{" "}
-            <Link href="/work/appointra">Appointra</Link> to help AI startups turn replies into
-            sales calls.
-          </p>
-          <p>
-            Today I’m the CTO of <Link href="/work/myfutureself">MyFutureSelf</Link>. We’re building
-            an AI version of your future self you can call and a way to meet people who’ve already
-            taken the path you’re considering.
-          </p>
-          <Link className="btn" href="/work/myfutureself">
-            Explore MyFutureSelf <ArrowRight aria-hidden />
-          </Link>
-        </div>
-        <figure>
-          <Image
-            src="/founders.webp"
-            width={1600}
-            height={2000}
-            sizes="(max-width: 720px) 90vw, 490px"
-            alt="Giancarlo Sarti and Kaya Hickin, co-founders of MyFutureSelf"
-          />
-        </figure>
-      </section>
-      <section className="short-bio">
-        <h2 className="kicker">Short bio</h2>
-        <p>{siteConfig.seo.bio}</p>
-        <a href="https://myfutureselfapp.com/mission" className="line-link">
-          Our mission and founders <ArrowUpRight aria-hidden />
-        </a>
-      </section>
-    </>
+    <Pages className="story-words">
+      <div>
+        <span className="kicker">With Giancarlo Sarti</span>
+        <h2>
+          Three companies, <span className="tone">one co-founder.</span>
+        </h2>
+      </div>
+      <p>
+        We started <Link href="/work/leadboost-pro">LeadBoost Pro</Link> in college to build
+        websites for local businesses. Then we built <Link href="/work/appointra">Appointra</Link>{" "}
+        to help AI startups turn replies into sales calls.
+      </p>
+      <p>
+        Today I’m the CTO of <Link href="/work/myfutureself">MyFutureSelf</Link>. We’re building an
+        AI version of your future self you can call and a way to meet people who’ve already taken
+        the path you’re considering.
+      </p>
+      <div className="hops">
+        <Link className="btn" href="/work/myfutureself">
+          Explore MyFutureSelf <ArrowRight aria-hidden />
+        </Link>
+        <Details title="Short bio" label="Short bio" variant="bio">
+          <h2>Short bio</h2>
+          <p>{siteConfig.seo.bio}</p>
+          <a href="https://myfutureselfapp.com/mission" className="line-link">
+            Our mission and founders <ArrowUpRight aria-hidden />
+          </a>
+        </Details>
+      </div>
+    </Pages>
   );
 }
 
+const sections = [
+  ["#story", "My story"],
+  ["#founders", "Co-founders"],
+  ["#honors", "Education & honors"],
+];
 const listen = listenToSection("/about");
+const narrow =
+  "(width < 560px), (width < 760px) and (height > 460px), (width < 920px) and (orientation: portrait)";
+function watchLayout(change: () => void) {
+  const query = matchMedia(narrow);
+  query.addEventListener("change", change);
+  return () => query.removeEventListener("change", change);
+}
 
 export function Portrait() {
-  const honors = useSyncExternalStore(
+  const current = useSyncExternalStore(
     listen,
-    () => location.hash === "#honors",
+    () =>
+      Math.max(
+        0,
+        sections.findIndex(([hash]) => hash === location.hash),
+      ),
+    () => 0,
+  );
+  const stacked = useSyncExternalStore(
+    watchLayout,
+    () => matchMedia(narrow).matches,
     () => false,
   );
+  const founders = current === 1;
+  const honors = current === 2;
+
+  function select(index: number, focus = false) {
+    const next = (index + sections.length) % sections.length;
+    replaceSection(next ? sections[next][0] : "");
+    if (focus) document.getElementById("chapter-" + next)?.focus({ preventScroll: true });
+  }
+  const swipe = useSwipe((step) => select(current + step));
   return (
-    <article className="wrap about-page">
+    <article className="wrap about-page" data-stacked={stacked || undefined}>
       <div className="section-head">
         <h1>About me</h1>
         <Image
@@ -172,45 +199,72 @@ export function Portrait() {
           Kaya Hickin<span>Co-founder &amp; CTO at MyFutureSelf</span>
         </div>
       </div>
-      <section id="portrait-story" className={honors ? "honors" : "story-open"}>
-        <div className={honors ? "grad" : undefined}>
-          <Landscape />
-          <div hidden={!honors}>
-            <StartupPrograms />
+      <nav className="chapters" aria-label="About Kaya">
+        {sections.map(([hash, label], i) => (
+          <a
+            key={hash}
+            id={"chapter-" + i}
+            aria-current={current === i ? "page" : undefined}
+            href={hash}
+            aria-controls="portrait-story"
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              select(i);
+            }}
+            onKeyDown={(e) => {
+              if (e.metaKey || e.ctrlKey || e.altKey) return;
+              const key = (
+                {
+                  ArrowLeft: i - 1,
+                  ArrowRight: i + 1,
+                  Home: 0,
+                  End: sections.length - 1,
+                } as Record<string, number>
+              )[e.key];
+              if (key === undefined) return;
+              e.preventDefault();
+              if (!e.repeat) select(key, true);
+            }}
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
+      <section
+        id="portrait-story"
+        aria-labelledby={"chapter-" + current}
+        className={honors ? "honors" : founders ? "founders" : "story-open"}
+        {...swipe}
+      >
+        <div className="art" hidden={honors && stacked}>
+          <div className="scenery" hidden={founders}>
+            <Landscape />
           </div>
+          <div className="portrait-photo" hidden={!founders}>
+            <Image
+              src="/founders.webp"
+              fill
+              sizes="(max-width: 760px) 90vw, 46vw"
+              alt="Giancarlo Sarti and Kaya Hickin, co-founders of MyFutureSelf"
+            />
+          </div>
+          {!stacked && (
+            <div hidden={!honors}>
+              <StartupPrograms />
+            </div>
+          )}
         </div>
-        <div hidden={honors}>
+        <div hidden={current !== 0} className="pane">
           <Story />
         </div>
-        <div hidden={!honors}>
-          <Recognition />
+        <div hidden={!founders} className="pane">
+          <Founders />
+        </div>
+        <div hidden={!honors} className="pane">
+          <Recognition stacked={stacked} />
         </div>
       </section>
-      <div className="chapters">
-        <nav className="subnav" aria-label="About Kaya">
-          {["My story", "Education & honors"].map((label, i) => (
-            <a
-              key={label}
-              aria-current={honors === (i === 1) ? "page" : undefined}
-              href={i ? "#honors" : "#story"}
-              aria-controls="portrait-story"
-              onClick={(e) => {
-                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-                e.preventDefault();
-                replaceSection(i ? "#honors" : "");
-                requestAnimationFrame(() => {
-                  const story = document.getElementById("portrait-story");
-                  if (story && story.getBoundingClientRect().top < 0)
-                    story.scrollIntoView({ block: "start" });
-                });
-              }}
-            >
-              {label}
-            </a>
-          ))}
-        </nav>
-      </div>
-      {!honors && <Founders />}
     </article>
   );
 }

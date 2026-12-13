@@ -1,20 +1,28 @@
 "use client";
 
-import { type ReactNode, useSyncExternalStore } from "react";
-
-const short = "(max-height: 460px) and (max-width: 910px)";
-
-function listen(render: () => void) {
-  const query = matchMedia(short);
-  query.addEventListener("change", render);
-  return () => query.removeEventListener("change", render);
-}
+import { type ReactNode, useCallback, useSyncExternalStore } from "react";
 
 // Keep one active set of controls through rotations and browser zoom.
-export function CompactIndex({ compact, children }: { compact: ReactNode; children: ReactNode }) {
+export function CompactIndex({
+  compact,
+  children,
+  when = "(max-height: 460px) and (max-width: 910px)",
+}: {
+  compact: ReactNode;
+  children: ReactNode;
+  when?: string;
+}) {
+  const listen = useCallback(
+    (render: () => void) => {
+      const query = matchMedia(when);
+      query.addEventListener("change", render);
+      return () => query.removeEventListener("change", render);
+    },
+    [when],
+  );
   const collapsed = useSyncExternalStore(
     listen,
-    () => matchMedia(short).matches,
+    () => matchMedia(when).matches,
     () => false,
   );
   return collapsed ? compact : children;

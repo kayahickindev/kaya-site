@@ -8,7 +8,7 @@ import { reportDate } from "@/data/store-reach";
 import type { PortfolioFigures } from "@/lib/portfolio-figures";
 import { BuildDiagram, UniversityDiagram } from "./myfutureself/Diagrams";
 import { StudyHeader, StudyTitle } from "./StudyHeader";
-import { Details } from "./Details";
+import { Details } from "@/components/Details";
 import { AppDemo } from "../_AppDemo";
 import { Destinations } from "../_ProjectLinks";
 import { useProjectFrame } from "../_ProjectFrames";
@@ -76,14 +76,14 @@ function Metrics({ figures }: { figures: PortfolioFigures }) {
   );
 }
 
-export default function MyFutureSelf({ detail, figures }: StudyProps) {
+export default function MyFutureSelf({ detail, figures, showcase }: StudyProps) {
   const [screen, setScreen] = useProjectFrame(detail.slug);
   const hash = useSyncExternalStore(
     listen,
     () => location.hash,
     () => "",
   );
-  const view = hash === "#engineering" ? 1 : hash === "#universities" ? 2 : 0;
+  const view = showcase ? 0 : hash === "#engineering" ? 1 : hash === "#universities" ? 2 : 0;
 
   function choose(e: MouseEvent<HTMLAnchorElement>) {
     if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
@@ -103,26 +103,28 @@ export default function MyFutureSelf({ detail, figures }: StudyProps) {
 
   return (
     <article className="wrap mfspage" id="project-stage">
-      <StudyHeader detail={detail}>
-        <nav className="subnav" aria-label="MyFutureSelf chapters">
-          {chapters.map((label, i) => (
-            <a
-              key={label}
-              href={"#" + label.toLowerCase()}
-              onClick={choose}
-              aria-current={view === i ? "page" : undefined}
-            >
-              {label}
-            </a>
-          ))}
-        </nav>
-      </StudyHeader>
+      {!showcase && (
+        <StudyHeader detail={detail}>
+          <nav className="subnav" aria-label="MyFutureSelf chapters">
+            {chapters.map((label, i) => (
+              <a
+                key={label}
+                href={"#" + label.toLowerCase()}
+                onClick={choose}
+                aria-current={view === i ? "page" : undefined}
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
+        </StudyHeader>
+      )}
       <section className="casegrid mfs-intro" hidden={view !== 0}>
         <div className="cstory">
           <div className="eyebrow">
             Co-founder &amp; CTO <i aria-hidden /> 2025 to present
           </div>
-          <StudyTitle detail={detail} />
+          <StudyTitle detail={detail} showcase={showcase} />
           <h2 className="serif">
             What do I do next? <span className="tone">Who can help?</span>
           </h2>
@@ -136,85 +138,97 @@ export default function MyFutureSelf({ detail, figures }: StudyProps) {
           </p>
           {figures && <Metrics figures={figures} />}
           <div className="hops">
-            <a href="#engineering" className="btn" onClick={choose}>
+            <Link
+              href={showcase ? "/work/myfutureself#engineering" : "#engineering"}
+              className="btn"
+              onClick={showcase ? undefined : choose}
+            >
               Inside the build <ArrowRight aria-hidden />
-            </a>
-            <a href="#universities" className="line-link" onClick={choose}>
+            </Link>
+            <Link
+              href={showcase ? "/work/myfutureself#universities" : "#universities"}
+              className="line-link"
+              onClick={showcase ? undefined : choose}
+            >
               For universities <ArrowRight aria-hidden />
-            </a>
+            </Link>
           </div>
         </div>
         <div className="phone-deck">
-          <AppDemo carousel screenIndex={screen} onScreenChange={setScreen} />
+          <AppDemo screenIndex={screen} onScreenChange={setScreen} />
         </div>
       </section>
-      <div className="case-note" hidden={view !== 0}>
-        <span>
-          Backed by{" "}
-          <a href="https://cintrifuse.com/cintrifuse-launches-first-efr-cohort/">
-            <b>Cintrifuse Capital</b>
-          </a>
-        </span>
-        <div>
-          <Destinations detail={detail} />
-        </div>
-      </div>
-      <section className="casegrid build" hidden={view !== 1}>
-        <div className="cstory">
-          <div className="kicker">MyFutureSelf / Engineering</div>
-          <h1>
-            One voice.
-            <br />
-            <span className="tone">Two platforms.</span>
-          </h1>
-          <p>
-            I built the iPhone experience in SwiftUI and the Android experience in React Native.
-            Both let you talk to your Future Self in real time.
-          </p>
-          <dl className="buildlist">
-            <dt>WebRTC</dt>
-            <dd>Live audio for the conversation.</dd>
-            <dt>Firebase</dt>
-            <dd>A shared backend for both clients.</dd>
-          </dl>
-          <div className="hops">
-            <Link href="/stack" className="btn">
-              Explore my stack <ArrowRight aria-hidden />
-            </Link>
-            <a href="#universities" className="line-link" onClick={choose}>
-              For universities <ArrowRight aria-hidden />
-            </a>
+      {!showcase && (
+        <>
+          <div className="case-note" hidden={view !== 0}>
+            <span>
+              Backed by{" "}
+              <a href="https://cintrifuse.com/cintrifuse-launches-first-efr-cohort/">
+                <b>Cintrifuse Capital</b>
+              </a>
+            </span>
+            <div>
+              <Destinations detail={detail} />
+            </div>
           </div>
-        </div>
-        <BuildDiagram />
-      </section>
-      <section className="casegrid uni" hidden={view !== 2}>
-        <div className="cstory">
-          <div className="kicker">MyFutureSelf / Universities</div>
-          <h1>
-            Who’s already
-            <br />
-            <span className="tone">done it?</span>
-          </h1>
-          <p>
-            When Giancarlo and I started our first company, two Miami alumni had already built
-            something similar. We had no way to find them.
-          </p>
-          <p>
-            I built a platform that uses a student’s goals, courses and clubs to find a graduate
-            worth meeting. It drafts a first message the student can make their own.
-          </p>
-          <div className="hops">
-            <a href="https://edu.myfutureselfapp.com/" className="btn">
-              Explore the platform <ArrowUpRight aria-hidden />
-            </a>
-            <Link href="/credentials" className="line-link">
-              My credentials <ArrowRight aria-hidden />
-            </Link>
-          </div>
-        </div>
-        <UniversityDiagram />
-      </section>
+          <section className="casegrid build" hidden={view !== 1}>
+            <div className="cstory">
+              <div className="kicker">MyFutureSelf / Engineering</div>
+              <h1>
+                One voice.
+                <br />
+                <span className="tone">Two platforms.</span>
+              </h1>
+              <p>
+                I built the iPhone experience in SwiftUI and the Android experience in React Native.
+                Both let you talk to your Future Self in real time.
+              </p>
+              <dl className="buildlist">
+                <dt>WebRTC</dt>
+                <dd>Live audio for the conversation.</dd>
+                <dt>Firebase</dt>
+                <dd>A shared backend for both clients.</dd>
+              </dl>
+              <div className="hops">
+                <Link href="/stack" className="btn">
+                  Explore my stack <ArrowRight aria-hidden />
+                </Link>
+                <a href="#universities" className="line-link" onClick={choose}>
+                  For universities <ArrowRight aria-hidden />
+                </a>
+              </div>
+            </div>
+            <BuildDiagram />
+          </section>
+          <section className="casegrid uni" hidden={view !== 2}>
+            <div className="cstory">
+              <div className="kicker">MyFutureSelf / Universities</div>
+              <h1>
+                Who’s already
+                <br />
+                <span className="tone">done it?</span>
+              </h1>
+              <p>
+                When Giancarlo and I started our first company, two Miami alumni had already built
+                something similar. We had no way to find them.
+              </p>
+              <p>
+                I built a platform that uses a student’s goals, courses and clubs to find a graduate
+                worth meeting. It drafts a first message the student can make their own.
+              </p>
+              <div className="hops">
+                <a href="https://edu.myfutureselfapp.com/" className="btn">
+                  Explore the platform <ArrowUpRight aria-hidden />
+                </a>
+                <Link href="/credentials" className="line-link">
+                  My credentials <ArrowRight aria-hidden />
+                </Link>
+              </div>
+            </div>
+            <UniversityDiagram />
+          </section>
+        </>
+      )}
     </article>
   );
 }

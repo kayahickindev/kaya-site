@@ -10,7 +10,7 @@ export const metadata = pageMetadata(
 
 export default function AboutPage() {
   return (
-    <PortfolioShell page={metadata}>
+    <PortfolioShell page={metadata} screen>
       <Portrait />
     </PortfolioShell>
   );

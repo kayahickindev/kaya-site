@@ -1,12 +1,31 @@
 import { ViewTransition, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { useProjectReturn } from "../_ProjectFrames";
 import { type ProjectDetail, caseOrder } from "../_projectDetails";
 
-export function StudyTitle({ detail }: { detail: ProjectDetail }) {
+function StudyLink({ detail }: { detail: ProjectDetail }) {
+  const ref = useProjectReturn();
+  return (
+    <header>
+      <h1>
+        <Link
+          ref={ref}
+          href={"/work/" + detail.slug}
+          aria-label={"Open project, " + detail.project.name}
+          transitionTypes={["inspect"]}
+        >
+          {detail.project.name} <ArrowUpRight aria-hidden />
+        </Link>
+      </h1>
+    </header>
+  );
+}
+
+export function StudyTitle({ detail, showcase }: { detail: ProjectDetail; showcase?: boolean }) {
   return (
     <ViewTransition name={"title-" + detail.slug} share="case-title" default="none">
-      <h1>{detail.project.name}</h1>
+      {showcase ? <StudyLink detail={detail} /> : <h1>{detail.project.name}</h1>}
     </ViewTransition>
   );
 }

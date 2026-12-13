@@ -1,0 +1,361 @@
+/* Compose the opening of each case study inside the Work switcher.
+   Its permanent URL still carries the full article and site footer. */
+.showcase #project-stage {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  display: grid;
+  align-content: center;
+  grid-template-rows: minmax(0, 1fr);
+  padding-block: clamp(10px, 2.7dvh, 38px);
+  border-block: 0;
+}
+.showcase #project-stage .casegrid {
+  display: grid;
+  height: 100%;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
+  align-items: center;
+  gap: clamp(26px, 5vw, 84px);
+  margin: 0;
+  min-height: 0;
+}
+.showcase #project-stage .mfs-intro {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+}
+.showcase #project-stage .lb {
+  grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+  gap: 4%;
+}
+.showcase #project-stage :is(.phone-deck, .retain) {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: 840px;
+  aspect-ratio: auto;
+}
+.showcase #project-stage .cstory {
+  container-type: inline-size;
+  display: block;
+  min-height: 0;
+}
+.showcase #project-stage .cstory h1 {
+  font-size: min(14.1cqw, 9.5dvh, 96px);
+  letter-spacing: -0.068em;
+  margin: min(1.5dvh, 16px) 0 min(2.2dvh, 22px);
+  line-height: 1.03;
+}
+.showcase #project-stage header h1 a {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.14em;
+  white-space: nowrap;
+  color: var(--ink);
+  margin: 0;
+  border: none;
+  font-size: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+}
+.showcase #project-stage header h1 a svg {
+  width: 0.48em;
+  height: 0.48em;
+  color: var(--accent);
+  margin-top: 0.085em;
+  stroke-width: 1.7;
+  transition: transform 0.18s ease-out;
+}
+.showcase #project-stage header h1 a:hover svg {
+  transform: translate(7%, -7%);
+}
+.showcase #project-stage .cstory h2.serif {
+  font-size: min(8cqw, 5.6dvh, 58px);
+  margin: 0 0 min(2.1dvh, 22px);
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+}
+.showcase #project-stage .cstory > p {
+  font-size: clamp(15px, min(3.75cqw, 2.2dvh), 22px);
+  line-height: 1.46;
+  margin: 0;
+}
+.showcase #project-stage .cstory > p + p {
+  margin-top: min(1.4dvh, 14px);
+}
+.showcase #project-stage .metric-row {
+  margin: min(3dvh, 32px) 0 2px;
+  padding-top: min(2.5dvh, 24px);
+  display: grid;
+  grid-template-columns: 1.13fr 1fr 0.83fr;
+  gap: 2%;
+}
+.showcase .metric-row strong,
+.showcase .twostat b {
+  font-size: min(7cqw, 4.7dvh, 46px);
+}
+.showcase .metric-row span,
+.showcase .twostat p {
+  font-size: clamp(13px, 2.75cqw, 16px);
+  line-height: 1.24;
+}
+.showcase .cstory .dated {
+  min-height: 36px;
+}
+.showcase #project-stage .cstory .hops {
+  flex-wrap: nowrap;
+  margin: min(2.5dvh, 28px) 0 0;
+  gap: clamp(10px, 4.2cqw, 25px);
+}
+.showcase #project-stage .hops > * {
+  font-size: clamp(13px, 3.6cqw, 16px);
+  min-height: clamp(40px, 5.7dvh, 54px);
+  gap: min(2cqw, 13px);
+  white-space: nowrap;
+  margin: 0;
+}
+.showcase #project-stage .hops .btn {
+  padding: 8px min(4cqw, 24px);
+}
+.showcase #project-stage .twostat {
+  margin-block: min(2.5dvh, 25px);
+  padding-block: min(2.1dvh, 20px);
+  grid-template-columns: 0.9fr 1fr;
+  gap: 5%;
+}
+.showcase #project-stage .lb-art {
+  min-height: 0;
+  width: min(100%, 112dvh);
+  justify-self: center;
+}
+.showcase #project-stage .lb .clients {
+  margin-top: min(2.5dvh, 26px);
+}
+.showcase #project-stage .lb .clients button {
+  min-height: clamp(37px, 5.5dvh, 62px);
+  font-size: clamp(14px, 1.25vw, 20px);
+  padding: 0;
+}
+.showcase #project-stage.vl {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: 930px;
+  align-self: center;
+}
+.showcase #project-stage .film-header {
+  margin: 0 0 min(3dvh, 32px);
+}
+.showcase #project-stage .film-header h1 {
+  font-size: min(5.5vw, 8.3dvh, 86px);
+}
+.showcase .film {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.showcase .film-media {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+.showcase #project-stage .strip {
+  height: 100%;
+  min-height: 0;
+}
+.showcase .film-end {
+  margin: min(1.5dvh, 16px) 0 0;
+}
+@media (max-height: 685px), (max-width: 1090px) {
+  .showcase #project-stage .cstory > p {
+    line-height: 1.36;
+  }
+  .showcase #project-stage .cstory .hops {
+    margin-top: 10px;
+  }
+  .showcase #project-stage .cstory > a {
+    margin-top: 10px;
+  }
+  .showcase .cstory .dated {
+    font-size: 13px;
+    min-height: 31px;
+  }
+  .showcase #project-stage .film-header p {
+    font-size: 15px;
+  }
+}
+@media (max-width: 840px), (max-width: 960px) and (orientation: portrait) {
+  .showcase #project-stage {
+    padding-block: min(2.5dvh, 26px) 0;
+  }
+  .showcase #project-stage :is(.casegrid, .mfs-intro, .lb) {
+    grid-template-columns: 100%;
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: start;
+    gap: min(1.35dvh, 16px);
+  }
+  .showcase #project-stage .cstory h1 {
+    font-size: min(13.5cqw, 6.7dvh, 74px);
+    margin: 0 0 min(1.1dvh, 14px);
+  }
+  .showcase #project-stage .cstory h2.serif {
+    font-size: min(7.85cqw, 4.3dvh, 44px);
+    margin-bottom: min(1.3dvh, 14px);
+    text-wrap: pretty;
+  }
+  .showcase #project-stage .cstory h2.serif .tone {
+    display: inline;
+  }
+  .showcase #project-stage .cstory > p {
+    font-size: clamp(14px, min(4.28cqw, 2.1dvh), 18px);
+    line-height: 1.36;
+    max-width: none;
+  }
+  .showcase #project-stage .cstory > p + p {
+    margin-top: min(1dvh, 10px);
+  }
+  .showcase #project-stage .eyebrow,
+  .showcase #project-stage .cstory > .kicker {
+    margin: 0 0 min(0.9dvh, 9px);
+    font-size: 12px;
+  }
+  .showcase #project-stage .metric-row {
+    margin: min(1.7dvh, 17px) 0 0;
+    padding-top: min(1.5dvh, 14px);
+  }
+  .showcase .metric-row strong,
+  .showcase .twostat b {
+    font-size: min(8.3cqw, 4dvh, 38px);
+  }
+  .showcase .metric-row span,
+  .showcase .twostat p {
+    font-size: clamp(12px, 3.45cqw, 15px);
+  }
+  .showcase #project-stage .cstory .hops {
+    margin-top: 6px;
+  }
+  .showcase #project-stage .lb .clients {
+    display: none;
+  }
+  .showcase #project-stage .lb-art {
+    width: min(100%, 58dvh);
+    align-self: center;
+  }
+  .showcase #project-stage .film-header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: min(1.4dvh, 14px);
+    margin-bottom: min(2dvh, 22px);
+    align-items: center;
+  }
+  .showcase #project-stage .film-header h1 {
+    font-size: min(11vw, 6dvh, 60px);
+  }
+  .showcase #project-stage .film-header p {
+    grid-area: 2 / 1 / auto / -1;
+    margin: 0;
+    border: none;
+    padding: 0;
+    max-width: none;
+  }
+  .showcase #project-stage .film-header > a {
+    grid-area: 1/2;
+    margin: 0;
+    font-size: 14px;
+  }
+  .showcase .film-media {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+}
+@media (max-height: 625px), (max-width: 840px) and (max-height: 765px) {
+  .showcase #project-stage .cstory > .eyebrow,
+  .showcase #project-stage .cstory > p + p,
+  .showcase #project-stage.appts .cstory > a {
+    display: none;
+  }
+  .showcase #project-stage .cstory .hops {
+    margin-top: 2px;
+  }
+  .showcase #project-stage .cstory h1 {
+    margin-block: 6px;
+  }
+  .showcase #project-stage .cstory .dated {
+    min-height: 28px;
+    font-size: 12px;
+  }
+  .showcase #project-stage .lb .clients {
+    display: none;
+  }
+  .showcase #project-stage .twostat {
+    padding-block: 8px;
+    margin: 10px 0;
+  }
+}
+@media (max-width: 840px) and (max-height: 630px), (max-height: 475px) {
+  .showcase #project-stage .cstory > p,
+  .showcase #project-stage .film-header p {
+    display: none;
+  }
+  .showcase #project-stage .cstory h1 {
+    margin-top: 0;
+  }
+  .showcase #project-stage .cstory h2.serif {
+    margin: 0 0 5px;
+  }
+  .showcase #project-stage .lb-art {
+    width: min(100%, 52dvh);
+  }
+}
+
+@media (min-width: 841px) and (min-height: 490px) and (max-height: 625px) {
+  .showcase #project-stage .cstory > p + p {
+    display: block;
+  }
+  .showcase #project-stage .cstory h2.serif {
+    margin-bottom: 7px;
+  }
+  .showcase #project-stage .metric-row {
+    margin-top: 10px;
+    padding-top: 9px;
+  }
+}
+@media (max-width: 840px) and (max-height: 565px) {
+  .showcase #project-stage .strip button:not([aria-pressed="true"]) .top-caption {
+    display: none;
+  }
+  .showcase #project-stage .strip .vertical {
+    font-size: 17px;
+  }
+  .showcase #project-stage .dialogue {
+    min-height: auto;
+  }
+  .showcase #project-stage .dialogue .kicker {
+    display: none;
+  }
+  .showcase #project-stage .dialogue blockquote {
+    font-size: 18px;
+  }
+  .showcase #project-stage .cstory > .kicker {
+    font-size: 10px;
+  }
+}
+
+@media (min-width: 841px) and (orientation: landscape) {
+  .showcase #project-stage .lb {
+    container-type: size;
+  }
+  .showcase #project-stage .lb-art {
+    /* The selected website keeps its 1460:913 aspect ratio below a 48px toolbar. */
+    width: min(100%, calc(158cqh - 82px));
+  }
+}
+@media (min-width: 1151px) and (max-height: 630px) {
+  .showcase #project-stage .wall .window {
+    padding: 7px;
+    font: 12px var(--font-geist-sans);
+  }
+  .showcase #project-stage .window :is(svg, i),
+  .showcase #project-stage .wall button:nth-child(n + 3) .domain {
+    display: none;
+  }
+  .showcase #project-stage .wall button:nth-child(n + 3) .shortsite {
+    display: block;
+  }
+}

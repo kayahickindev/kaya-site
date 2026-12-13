@@ -25,7 +25,7 @@ function Website({ index, thumbnail = false }: { index: number; thumbnail?: bool
   );
 }
 
-export default function LeadBoostPro({ detail }: StudyProps) {
+export default function LeadBoostPro({ detail, showcase }: StudyProps) {
   const [selected, setSelected] = useState(-1);
   const site = sites[selected];
   const dialog = useRef<HTMLDialogElement>(null);
@@ -40,18 +40,18 @@ export default function LeadBoostPro({ detail }: StudyProps) {
       requestAnimationFrame(() => {
         const target = art.current;
         target?.querySelector("button")?.focus({ preventScroll: true });
-        target?.scrollIntoView({ block: "nearest" });
+        if (!showcase) target?.scrollIntoView({ block: "nearest" });
       });
     }
   }
 
   return (
     <article id="project-stage" className="wrap mini-case leads">
-      <StudyHeader detail={detail} />
+      {!showcase && <StudyHeader detail={detail} />}
       <section className="casegrid lb">
         <div className="cstory">
           <span className="kicker">Profitable in month one</span>
-          <StudyTitle detail={detail} />
+          <StudyTitle detail={detail} showcase={showcase} />
           <h2 className="serif">
             20+ websites. <span className="tone">One dorm room.</span>
           </h2>

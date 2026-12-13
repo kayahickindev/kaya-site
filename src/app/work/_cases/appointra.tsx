@@ -6,14 +6,14 @@ import { Appointment } from "../_Appointment";
 import { StudyHeader, StudyTitle } from "./StudyHeader";
 import type { StudyProps } from "../_projectDetails";
 
-export default function Appointra({ detail }: StudyProps) {
+export default function Appointra({ detail, showcase }: StudyProps) {
   return (
     <article className="wrap mini-case appts" id="project-stage">
-      <StudyHeader detail={detail} />
+      {!showcase && <StudyHeader detail={detail} />}
       <section className="casegrid">
         <div className="cstory">
           <span className="kicker">Sales software for AI startups</span>
-          <StudyTitle detail={detail} />
+          <StudyTitle detail={detail} showcase={showcase} />
           <h2 className="serif">
             Which replies <span className="tone">lead to a sale?</span>
           </h2>

@@ -1,25 +1,28 @@
 "use client";
-import {
-  ViewTransition,
-  useSyncExternalStore,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
-import Link from "next/link";
+import { useSyncExternalStore, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { listenToSection, replaceSection } from "@/components/sectionHash";
-import { ArrowRight } from "lucide-react";
 import { useSwipe } from "@/components/useSwipe";
 import type { PortfolioFigures } from "@/lib/portfolio-figures";
 import { projectDetails } from "./_projectDetails";
-import { useProjectReturn } from "./_ProjectFrames";
-import { Demo } from "./_ProjectLinks";
-import { WorkIndexAperture } from "./WorkIndexAperture";
-import colors from "./project.module.css";
+import MyFutureSelf from "./_cases/myfutureself";
+import Appointra from "./_cases/appointra";
+import LeadBoostPro from "./_cases/leadboost-pro";
+import DogAI from "./_cases/dog-ai";
+import ViralLoop from "./_cases/viral-loop";
 import s from "./index.module.css";
+import "./showcase.css";
 
-const compactNames = ["MFS", "Dog AI", "Appointra", "LeadBoost", "Viral Loop"];
+const studies = {
+  myfutureself: MyFutureSelf,
+  appointra: Appointra,
+  "leadboost-pro": LeadBoostPro,
+  "dog-ai": DogAI,
+  "viral-loop": ViralLoop,
+};
+const compactNames: Record<string, string> = {
+  myfutureself: "MFS",
+  "leadboost-pro": "LeadBoost",
+};
 
 const listenToProject = listenToSection("/work");
 
@@ -31,10 +34,6 @@ function selectedProject() {
     0,
     projectDetails.findIndex((p) => p.slug === slug),
   );
-}
-
-function isIllustration(slug: string) {
-  return slug === "dog-ai" || slug === "appointra";
 }
 
 // Animate the active line between the real tab positions. On narrow
@@ -65,11 +64,7 @@ function useSelectionLine(selected: number) {
 }
 
 export function Showcase({ figures }: { figures: PortfolioFigures }) {
-  const fromURL = useSyncExternalStore(
-    listenToProject,
-    selectedProject,
-    () => 0,
-  );
+  const fromURL = useSyncExternalStore(listenToProject, selectedProject, () => 0);
   // History writes are rate limited by browsers. Always update the visible
   // tab immediately, but coalesce rapid key presses into one URL update.
   const [pending, setPending] = useState<number | null>(null);
@@ -89,7 +84,7 @@ export function Showcase({ figures }: { figures: PortfolioFigures }) {
   }, []);
   const line = useSelectionLine(selected);
   const detail = projectDetails[selected];
-  const openProject = useProjectReturn();
+  const Study = studies[detail.slug as keyof typeof studies];
   function select(i: number) {
     const index = (i + projectDetails.length) % projectDetails.length;
     if (index === selected) return;
@@ -115,7 +110,7 @@ export function Showcase({ figures }: { figures: PortfolioFigures }) {
   }
   const swipe = useSwipe((by) => select(selected + by));
   return (
-    <div className={s.work + " " + colors.project} data-project={detail.slug}>
+    <div className={"wrap showcase " + s.work} data-project={detail.slug}>
       <div role="tablist" aria-label="Selected work" className={s.index}>
         {projectDetails.map((entry, index) => (
           <a
@@ -125,12 +120,19 @@ export function Showcase({ figures }: { figures: PortfolioFigures }) {
             id={"tab-" + entry.slug}
             aria-selected={selected === index}
             tabIndex={selected === index ? 0 : -1}
-            aria-controls="project-stage"
+            aria-controls="work-panel"
             onClick={(event) => {
               // A normal click previews the project. Opening a new tab or
               // following a link without JavaScript goes to the case study.
-              if (event.button !== 0 || event.metaKey || event.ctrlKey ||
-                  event.shiftKey || event.altKey || event.defaultPrevented) return;
+              if (
+                event.button !== 0 ||
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey ||
+                event.defaultPrevented
+              )
+                return;
               event.preventDefault();
               select(index);
             }}
@@ -146,25 +148,22 @@ export function Showcase({ figures }: { figures: PortfolioFigures }) {
                   End: projectDetails.length - 1,
                 } as Record<string, number>
               )[e.key];
-              if (target === undefined || e.altKey || e.metaKey || e.ctrlKey)
-                return;
+              if (target === undefined || e.altKey || e.metaKey || e.ctrlKey) return;
               e.preventDefault();
               if (e.repeat) return;
               select(target);
               document
                 .getElementById(
                   "tab-" +
-                    projectDetails[
-                      (target + projectDetails.length) % projectDetails.length
-                    ].slug,
+                    projectDetails[(target + projectDetails.length) % projectDetails.length].slug,
                 )
                 ?.focus();
             }}
           >
             <span className={s.fullName}>{entry.project.name}</span>
             <span className={s.compactName}>
-              {compactNames[index]}
-              {compactNames[index] !== entry.project.name && (
+              {compactNames[entry.slug] ?? entry.project.name}
+              {compactNames[entry.slug] && (
                 <span className={s.srOnly}> ({entry.project.name})</span>
               )}
             </span>
@@ -172,79 +171,22 @@ export function Showcase({ figures }: { figures: PortfolioFigures }) {
         ))}
         <span ref={line} aria-hidden="true" className={s.selectionRule} />
       </div>
-      <header className={s.caption}>
-        <ViewTransition
-          name={"title-" + detail.slug}
-          share="case-title"
-          default="none"
-        >
-          <h1>{detail.project.name}</h1>
-        </ViewTransition>
-        <div key={detail.slug} className={s.copy}>
-          <p className={s.summary}>{detail.summary}</p>
-          <p className={s.result}>
-            {detail.slug === "myfutureself" ? (
-              <>
-                <strong>{figures.arr}</strong> mobile ARR <span>·</span>{" "}
-                {figures.downloads.display} first-time downloads
-              </>
-            ) : (
-              detail.outcome
-            )}
-          </p>
-        </div>
-        <Link
-          ref={openProject}
-          aria-label={"Open project, " + detail.project.name}
-          tabIndex={0}
-          href={"/work/" + detail.slug}
-          transitionTypes={["inspect"]}
-        >
-          Open project <ArrowRight size={17} aria-hidden="true" />
-        </Link>
-      </header>
       <div
         className={s.stage}
-        id="project-stage"
+        id="work-panel"
         role="tabpanel"
         aria-labelledby={"tab-" + detail.slug}
         tabIndex={0}
-        onPointerMove={(event) => {
-          if (
-            event.pointerType !== "mouse" ||
-            matchMedia("(prefers-reduced-motion: reduce)").matches
-          )
-            return;
-          const box = event.currentTarget.getBoundingClientRect();
-          event.currentTarget.style.setProperty(
-            "--look-x",
-            `${((event.clientX - box.left) / box.width - 0.5) * 7}deg`,
-          );
-          event.currentTarget.style.setProperty(
-            "--look-y",
-            `${((event.clientY - box.top) / box.height - 0.5) * -7}deg`,
-          );
+        onTouchStart={(event) => {
+          // The phone deck, website viewer and film own their gestures.
+          if (!(event.target as Element).closest(".phone-deck,.lb-art,.film,dialog"))
+            swipe.onTouchStart(event);
         }}
-        onPointerLeave={(event) => {
-          event.currentTarget.style.setProperty("--look-x", "0deg");
-          event.currentTarget.style.setProperty("--look-y", "0deg");
-        }}
-        {...swipe}
+        onTouchEnd={swipe.onTouchEnd}
+        onTouchCancel={swipe.onTouchCancel}
       >
-        {!isIllustration(detail.slug) && <WorkIndexAperture />}
         <div key={detail.slug} className={s.scene} data-enter={direction}>
-          <div
-            className={s.proof}
-            data-art={detail.slug}
-            onTouchStart={(event) => {
-              if (!isIllustration(detail.slug)) event.stopPropagation();
-            }}
-            onTouchEnd={(event) => {
-              if (!isIllustration(detail.slug)) event.stopPropagation();
-            }}
-          >
-            <Demo slug={detail.slug} />
-          </div>
+          <Study detail={detail} figures={figures} showcase />
         </div>
       </div>
       <span className={s.srOnly} aria-live="polite">
