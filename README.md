@@ -14,7 +14,7 @@ Open [localhost:3000](http://localhost:3000). Run `npm test`, `npm run lint` and
 ## Edit the site
 
 - Edit [copy and links](src/data/content.ts), [credentials](src/data/credentials.ts) and [asset references](src/data/assets.ts). Replace [the headshot](public/headshot.jpg) in place.
-- [The home page](src/app/page.tsx) passes data to [CommandCenter](src/components/CommandCenter.tsx). Check [ContactBody](src/components/ContactBody.tsx) when changing contact details.
+- [The home page](src/app/page.tsx) renders [CommandCenter](src/components/CommandCenter.tsx). Check [ContactBody](src/components/ContactBody.tsx) when changing contact details.
 - [The root layout](src/app/layout.tsx) sets metadata. Keep public summaries in [llms.txt](public/llms.txt) and [llms-full.txt](public/llms-full.txt) current.
 
 ## Live metrics
@@ -24,8 +24,7 @@ Set `FOUNDER_METRICS_ACCESS_TOKEN` server-side in Vercel Production and Preview.
 A missing or rejected token or incomplete response triggers fallback values.
 [/api/profile-metrics](src/app/api/profile-metrics/route.ts) returns an uncached 503 on fallback.
 
-Keep raw private figures server-side. Home pairs [first-time downloads](src/data/store-reach.ts)
-with [GitHub contributions](src/lib/github-contributions.ts) over the last 12 months.
-Only the calendar crosses the Home component boundary.
+Keep raw private figures server-side. Home shows a rounded count of
+[first-time downloads](src/data/store-reach.ts) from the App Store and Google Play.
 The public feed uses display values for ARR and active paid subscribers. The site rounds
 the subscription count down to the nearest thousand.

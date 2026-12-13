@@ -7,8 +7,15 @@ import { storeReach } from "../src/data/store-reach.ts";
 const summary = readFileSync("public/llms.txt", "utf8");
 const profile = readFileSync("public/llms-full.txt", "utf8");
 
+test("Home rounds the combined iOS and Android download count down", () => {
+  const installs = 85_860 + 22_946;
+  assert.equal(storeReach.users, `${Math.floor(installs / 1000)}K+`);
+});
+
 test("public text uses store reach and omits retired performance claims", () => {
   for (const copy of [summary, profile]) {
+    assert.doesNotMatch(copy, /GitHub (activity|skyline|contributions)|#activity/i);
+    assert.match(copy, /https:\/\/github\.com\/kayahickindev\b/);
     assert.ok(copy.includes(storeReach.users + " users"));
     assert.ok(copy.includes("People using both stores may count twice"));
     assert.doesNotMatch(

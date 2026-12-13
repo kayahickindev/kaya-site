@@ -1,15 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentType } from "react";
+import { useEffect, useRef, type ComponentType } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { storeReach } from "@/data/store-reach";
 import { siteConfig } from "@/data/content";
-import type { ContributionCalendar } from "@/lib/github-contributions";
-import { ContributionGraph } from "./ContributionGraph";
-import { createTravel, LANDING, ramp } from "./aperture";
-import { MetricTiles } from "./MetricTiles";
 import { ParticleMorph } from "./ParticleMorph";
 import { RouteScene } from "./transitions/RouteScene";
 import { TopNav } from "./TopNav";
@@ -96,107 +92,6 @@ function SocialPill({
   );
 }
 
-// A tiny version of the same skyline. Each bar is the busiest day in its
-// part of the year, with the same gold highlight as the full-size view.
-function SkylinePreview({ calendar }: { calendar: ContributionCalendar }) {
-  const bars = Array<number>(14).fill(0);
-  calendar.days.forEach(({ count }, index) => {
-    const part = Math.floor((index * bars.length) / calendar.days.length);
-    bars[part] = Math.max(bars[part], count);
-  });
-  const peak = Math.max(1, ...bars);
-  return (
-    <svg
-      className={styles.preview}
-      viewBox="0 0 41 22"
-      fill="currentColor"
-      aria-hidden
-    >
-      {bars.map((count, index) => {
-        const height = 2 + Math.round(18 * Math.sqrt(count / peak));
-        return (
-          <rect
-            key={index}
-            x={index * 3}
-            y={21 - height}
-            width="2"
-            height={height}
-            rx=".6"
-            className={count === peak ? styles.peak : undefined}
-            style={{ animationDelay: `${index * 22}ms` }}
-          />
-        );
-      })}
-    </svg>
-  );
-}
-
-function GitHubStrip({
-  calendar,
-  fallback,
-}: {
-  calendar: ContributionCalendar;
-  fallback: boolean;
-}) {
-  return (
-    <>
-      <div
-        data-terrain=""
-        className={styles.terrain}
-        role="group"
-        aria-label="My GitHub activity by day"
-        aria-describedby="activity-hint"
-      >
-        <span data-tipbox="" className={styles.tooltip} hidden />
-        {fallback && (
-          <div className={styles.fallback}>
-            <ContributionGraph calendar={calendar} />
-          </div>
-        )}
-      </div>
-      <div className={styles.github}>
-        <a
-          href={siteConfig.github.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="group"
-        >
-          <span data-caption="" className={styles.caption}>
-            A year on <em>GitHub.</em>
-            <ArrowUpRight size={18} aria-hidden />
-          </span>
-        </a>
-        <div className={styles.dayCue} aria-hidden="true">
-          One building per day
-          <span data-peak="" />
-        </div>
-        <p id="activity-hint" className="sr-only">
-          Explore the days by hovering or tapping. When the skyline is focused,
-          use the arrow keys to change day, Home for the first day and End for
-          the latest.
-        </p>
-      </div>
-    </>
-  );
-}
-
-function Actions({ cover = false }: { cover?: boolean }) {
-  return (
-    <div data-actions="" className={`${styles.actions} flex items-center`}>
-      <Link
-        data-magnet=""
-        transitionTypes={["orbit"]}
-        href="/work"
-        className={`${styles.work} inline-flex items-center font-medium`}
-      >
-        See work
-        <ArrowRight size={16} />
-      </Link>
-      {!cover && <SocialLinks />}
-    </div>
-  );
-}
-
 function SocialLinks() {
   return (
     <>
@@ -228,122 +123,41 @@ function SocialLinks() {
   );
 }
 
-export function CommandCenter({
-  contributions,
-}: {
-  contributions: ContributionCalendar | null;
-}) {
+function ramp(start: number, end: number, position: number) {
+  const t = Math.min(1, Math.max(0, (position - start) / (end - start)));
+  return t * t * (3 - 2 * t);
+}
+
+export function CommandCenter() {
   const stage = useRef<HTMLDivElement>(null);
-  const [travel] = useState(createTravel);
-  const [fallback, setFallback] = useState(false);
 
   useEffect(() => {
     const element = stage.current;
     if (!element) return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    const [cover, scene] =
-      element.querySelectorAll<HTMLElement>("[data-layer]");
-    const buttons =
-      element.querySelectorAll<HTMLAnchorElement>("[data-magnet]");
-    const heading = element.querySelector<HTMLElement>("#traction-heading")!;
-    const reachLink = element.querySelector<HTMLAnchorElement>(
-      'a[href="#activity"]',
-    )!;
-    const back = element.querySelector<HTMLButtonElement>("[data-back]")!;
-    let target = 0;
-    let frame = 0;
-
-    function paint(position: number) {
-      travel.set(position);
-      const exit = ramp(0.06, 0.4, position);
-      const entry = ramp(LANDING, 0.9, position);
-      cover.style.opacity = String(1 - exit);
-      scene.style.opacity = String(entry);
-      cover.style.visibility = exit === 1 ? "hidden" : "";
-      scene.style.visibility = entry === 0 ? "hidden" : "";
-      cover.style.transform = `translateY(${-2 * exit}svh)`;
-      scene.style.transform = `translateY(${(1 - entry) * 2.4}svh)`;
-      scene.toggleAttribute("data-play", position >= LANDING);
-    }
-
-    // Both panels occupy the same viewport. Only the destination can take focus.
-    const finish = (focus: boolean) => {
-      cancelAnimationFrame(frame);
-      frame = 0;
-      paint(target);
-      if (focus) (target ? heading : reachLink).focus({ preventScroll: true });
-    };
-    const switchPanel = (open: boolean, animate: boolean) => {
-      cancelAnimationFrame(frame);
-      target = open ? 1 : 0;
-      cover.inert = open;
-      scene.inert = !open;
-      element.toggleAttribute("data-glass", open);
-      if (open) element.setAttribute("data-skip", "");
-      const from = travel.get();
-      if (!animate || reduced.matches || from === target) {
-        finish(animate);
-        return;
-      }
-      const start = performance.now();
-      const tick = (now: number) => {
-        const t = (now - start) / 740;
-        if (t >= 1) return finish(true);
-        paint(from + (target - from) * ramp(0, 1, t));
-        frame = requestAnimationFrame(tick);
-      };
-      frame = requestAnimationFrame(tick);
-    };
-    const sync = () => {
-      const open = location.hash === "#activity";
-      if (open !== Boolean(target)) switchPanel(open, true);
-    };
-    const close = () => {
-      history.replaceState(
-        history.state,
-        "",
-        location.pathname + location.search,
-      );
-      sync();
-    };
-    const keyboard = (event: KeyboardEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.altKey
-      )
-        return;
-      if (event.key === "Tab" && frame) finish(true);
-      if (event.key === "Escape" && target) close();
-    };
-    const surname = cover.querySelector<HTMLElement>("h1 em")!;
+    const button = element.querySelector<HTMLAnchorElement>("[data-magnet]")!;
+    const surname = element.querySelector<HTMLElement>("h1 em")!;
     const reset = () => {
-      buttons.forEach((button) => (button.style.translate = ""));
+      button.style.translate = "";
       surname.style.removeProperty("--light-x");
       surname.style.removeProperty("--light-y");
     };
     const attract = (event: PointerEvent) => {
       if (reduced.matches || event.pointerType !== "mouse") return;
-      const position = travel.get();
-      if (position > 0.11 && position < 0.9) return;
-      const button = buttons[position < 0.5 ? 0 : 1];
       const rect = button.getBoundingClientRect();
-      if (position === 0) {
-        const name = surname.getBoundingClientRect();
-        const x = event.clientX - name.left;
-        const y = event.clientY - name.top;
-        if (
-          x > -name.height &&
-          x < name.width + name.height &&
-          Math.abs(y - name.height / 2) < name.height * 1.5
-        ) {
-          surname.style.setProperty("--light-x", x + "px");
-          surname.style.setProperty("--light-y", y + "px");
-        } else if (surname.style.getPropertyValue("--light-x")) {
-          surname.style.removeProperty("--light-x");
-          surname.style.removeProperty("--light-y");
-        }
+      const name = surname.getBoundingClientRect();
+      const x = event.clientX - name.left;
+      const y = event.clientY - name.top;
+      if (
+        x > -name.height &&
+        x < name.width + name.height &&
+        Math.abs(y - name.height / 2) < name.height * 1.5
+      ) {
+        surname.style.setProperty("--light-x", x + "px");
+        surname.style.setProperty("--light-y", y + "px");
+      } else if (surname.style.getPropertyValue("--light-x")) {
+        surname.style.removeProperty("--light-x");
+        surname.style.removeProperty("--light-y");
       }
       const dx = event.clientX - rect.left - rect.width / 2;
       const dy = event.clientY - rect.top - rect.height / 2;
@@ -352,71 +166,23 @@ export function CommandCenter({
     };
     const controller = new AbortController();
     const options = { passive: true, signal: controller.signal };
-    // A same-page Next link can clear the fragment without a hashchange.
-    // Send both entrances through the same reversible animation.
-    function changePanel(event: MouseEvent) {
-      if (
-        event.defaultPrevented ||
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      )
-        return;
-      event.preventDefault();
-      if (event.currentTarget !== reachLink) return close();
-      if (location.hash !== "#activity")
-        history.pushState(history.state, "", "#activity");
-      sync();
-    }
-    const mark = element.querySelector<HTMLAnchorElement>(".site-mark");
-    for (const link of [reachLink, mark]) {
-      link?.addEventListener("click", changePanel, {
-        signal: controller.signal,
-      });
-    }
-    back.addEventListener("click", close, options);
-    window.addEventListener("keydown", keyboard, options);
-    window.addEventListener("hashchange", sync, options);
-    window.addEventListener("popstate", sync, options);
-    switchPanel(location.hash === "#activity", false);
     element.setAttribute("data-ready", "");
     window.addEventListener("pointermove", attract, options);
     document.documentElement.addEventListener("pointerleave", reset, options);
-    reduced.addEventListener(
-      "change",
-      () => {
-        reset();
-        finish(false);
-      },
-      options,
-    );
-    return () => {
-      cancelAnimationFrame(frame);
-      controller.abort();
-    };
-  }, [travel]);
+    reduced.addEventListener("change", reset, options);
+    return () => controller.abort();
+  }, []);
 
   return (
     <main className={styles.page}>
-      <div
-        ref={stage}
-        className={styles.stage}
-        data-story=""
-        data-fallback={fallback ? "" : undefined}
-      >
+      <div ref={stage} className={styles.stage} data-story="">
         <div className={styles.navigation}>
           <TopNav />
         </div>
         <RouteScene>
           <div className="absolute inset-0">
             <div className={styles.art}>
-              <ParticleMorph
-                travel={travel}
-                calendar={contributions}
-                onFallback={setFallback}
-              />
+              <ParticleMorph />
             </div>
             <div data-layer="" className={styles.cover}>
               <div className={styles.portrait}>
@@ -438,53 +204,25 @@ export function CommandCenter({
                 <p>
                   Co-founder &amp; CTO at <strong>MyFutureSelf</strong>
                 </p>
-                <a
-                  href="#activity"
-                  aria-controls="activity"
-                  title={
-                    contributions
-                      ? "See total downloads and explore GitHub contributions by day"
-                      : storeReach.definition
-                  }
-                >
-                  <span>{storeReach.users} downloads</span>
-                  {contributions && (
-                    <>
-                      <SkylinePreview calendar={contributions} />
-                      GitHub skyline
-                    </>
-                  )}
-                  <ArrowRight size={16} aria-hidden />
-                </a>
+                <p className={styles.downloads}>
+                  <span>{storeReach.users}</span> downloads
+                </p>
               </div>
-              <Actions cover />
+              <div className={styles.actions}>
+                <Link
+                  data-magnet=""
+                  transitionTypes={["orbit"]}
+                  href="/work"
+                  className={styles.work}
+                >
+                  See work
+                  <ArrowRight size={16} aria-hidden />
+                </Link>
+              </div>
               <div className={styles.networks}>
                 <SocialLinks />
               </div>
             </div>
-            <section
-              id="activity"
-              data-layer=""
-              className={styles.scene}
-              aria-labelledby="traction-heading"
-              inert
-            >
-              <div className={styles.traction}>
-                <h2 id="traction-heading" tabIndex={-1} className="sr-only">
-                  {contributions
-                    ? "Downloads and GitHub activity"
-                    : "MyFutureSelf downloads"}
-                </h2>
-                <MetricTiles contributions={contributions?.total} />
-              </div>
-              {contributions && (
-                <GitHubStrip calendar={contributions} fallback={fallback} />
-              )}
-              <Actions />
-              <button className={styles.back} data-back="">
-                <ArrowLeft size={16} aria-hidden /> Back to intro
-              </button>
-            </section>
           </div>
         </RouteScene>
       </div>
