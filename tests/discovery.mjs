@@ -7,7 +7,7 @@ const base = new URL(process.argv[2] ?? "http://127.0.0.1:3461");
 assert.ok(base.protocol === "http:" && ["127.0.0.1", "[::1]"].includes(base.hostname));
 const origin = "https://kayahickin.com";
 const pages = ["/", "/about", "/work", "/credentials", "/stack", "/contact"];
-const cases = ["myfutureself", "dog-ai", "appointra", "leadboost-pro", "viral-loop"]
+const cases = ["myfutureself", "appointra", "leadboost-pro", "dog-ai", "viral-loop"]
   .map((slug) => "/work/" + slug);
 const paths = [...pages, ...cases];
 const canonical = (path) => origin + path;

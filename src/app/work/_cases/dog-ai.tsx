@@ -3,17 +3,17 @@
 import { ArrowUpRight } from "lucide-react";
 import { DogModel, moods } from "../_DogModel";
 import { StudyHeader, StudyTitle } from "./StudyHeader";
-import { Details } from "./Details";
+import { Details } from "@/components/Details";
 import type { StudyProps } from "../_projectDetails";
 
-export default function DogAI({ detail }: StudyProps) {
+export default function DogAI({ detail, showcase }: StudyProps) {
   return (
     <article className="wrap mini-case dogai" id="project-stage">
-      <StudyHeader detail={detail} />
+      {!showcase && <StudyHeader detail={detail} />}
       <section className="casegrid">
         <div className="cstory">
           <span className="kicker">Independent project</span>
-          <StudyTitle detail={detail} />
+          <StudyTitle detail={detail} showcase={showcase} />
           <h2 className="serif">
             Can a dog look happy <span className="tone">and curious?</span>
           </h2>

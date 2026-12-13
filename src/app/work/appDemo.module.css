@@ -114,13 +114,13 @@
 .stage {
   position: absolute;
   inset: 0;
-  --phone-height: min(740px, calc(100cqh - 42px), 106cqw);
+  perspective: 1600px;
+  --phone-height: min(calc(100cqh - 20px), 91cqw);
   --orbit: min(26cqw, calc(var(--phone-height) * 0.36));
 }
 .demo[data-carousel] .stage {
   --phone-height: min(calc(100cqh - 68px), 116cqw, 780px);
   inset: 0 0 52px;
-  perspective: 1600px;
 }
 .demo[data-carousel] .stage::before {
   content: "";
@@ -170,16 +170,6 @@
   filter: brightness(1);
 }
 
-.demo:not([data-carousel]) .phone[data-offset="0"] {
-  transform: translateX(-28%) rotate(-4deg);
-}
-.demo:not([data-carousel]) .phone[data-offset="1"] {
-  transform: translate(33%, 4%) rotate(8deg) scale(0.84);
-  filter: brightness(0.9);
-}
-.demo:not([data-carousel]) .phone[data-offset="1"]:hover {
-  filter: brightness(1);
-}
 .transport {
   display: flex;
   justify-content: center;

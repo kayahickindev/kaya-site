@@ -29,7 +29,7 @@ function Device({ index, front }: { index: number; front: boolean }) {
               width={1206}
               height={2622}
               data-appearance={mode}
-              loading="lazy"
+              loading={front ? "eager" : "lazy"}
               onLoad={(event) => {
                 event.currentTarget.dataset.decoded = "";
               }}
@@ -50,14 +50,9 @@ const wrap = (index: number) => (index + total) % total;
 type DemoProps = {
   screenIndex: number;
   onScreenChange: (index: number) => void;
-  carousel?: boolean;
 };
 
-export function AppDemo({
-  screenIndex: index,
-  onScreenChange,
-  carousel = false,
-}: DemoProps) {
+export function AppDemo({ screenIndex: index, onScreenChange }: DemoProps) {
   const front = useRef<HTMLButtonElement>(null);
   const chapters = useRef<HTMLDivElement>(null);
   const follow = useRef<{ screen: number; group: "phone" | "chapter" } | null>(
@@ -112,7 +107,7 @@ export function AppDemo({
       role="region"
       aria-label="MyFutureSelf sample screens"
       data-product="myfutureself"
-      data-carousel={carousel || undefined}
+      data-carousel
       data-screen={screens[index].file}
       onKeyDown={(event) => {
         if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -141,7 +136,7 @@ export function AppDemo({
           const half = Math.floor(total / 2);
           const offset = wrap(i - index + half) - half;
           const current = offset === 0;
-          const hidden = offset > 1 || offset < (carousel ? -1 : 0);
+          const hidden = Math.abs(offset) > 1;
           const target = current ? wrap(index + 1) : i;
           return (
             <button
@@ -186,50 +181,64 @@ export function AppDemo({
           );
         })}
       </div>
-      {carousel && (
-        <div className={styles.transport}>
-          <button
-            type="button"
-            className={styles.control}
-            aria-label="Previous screen"
-            onClick={() => select(index - 1)}
-          >
-            <ArrowLeft size={18} aria-hidden />
-          </button>
-          <div
-            ref={chapters}
-            className={styles.chapters}
-            role="group"
-            aria-label="Choose a screen"
-          >
-            {screens.map((item, i) => (
-              <button
-                type="button"
-                key={item.file}
-                aria-label={`${i + 1}. ${item.title}`}
-                aria-current={index === i ? "step" : undefined}
-                tabIndex={index === i ? 0 : -1}
-                onClick={() => select(i)}
-                title={item.title}
-              >
-                <span />
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            className={styles.control}
-            aria-label="Next screen"
-            onClick={() => select(index + 1)}
-          >
-            <ArrowRight size={18} aria-hidden />
-          </button>
+      <div className={styles.transport}>
+        <button
+          type="button"
+          className={styles.control}
+          aria-label="Previous screen"
+          onClick={() => select(index - 1)}
+        >
+          <ArrowLeft size={18} aria-hidden />
+        </button>
+        <div
+          ref={chapters}
+          className={styles.chapters}
+          role="group"
+          aria-label="Choose a screen"
+        >
+          {screens.map((item, i) => (
+            <button
+              type="button"
+              key={item.file}
+              aria-label={`${i + 1}. ${item.title}`}
+              aria-current={index === i ? "step" : undefined}
+              tabIndex={index === i ? 0 : -1}
+              onClick={() => select(i)}
+              title={item.title}
+            >
+              <span />
+            </button>
+          ))}
         </div>
-      )}
+        <button
+          type="button"
+          className={styles.control}
+          aria-label="Next screen"
+          onClick={() => select(index + 1)}
+        >
+          <ArrowRight size={18} aria-hidden />
+        </button>
+      </div>
       <span className="sr-only" aria-live="polite" aria-atomic="true">
         {screens[index].title}, screen {index + 1} of {total}.{" "}
         {screens[index].description}
       </span>
+    </div>
+  );
+}
+
+// The whole compact card is a link. Use the same devices without nesting
+// carousel controls inside that link.
+export function AppCover() {
+  return (
+    <div className={styles.demo}>
+      <div className={styles.stage}>
+        {[-1, 0, 1].map((offset) => (
+          <span className={styles.phone} data-offset={offset} key={offset}>
+            <Device index={wrap(offset)} front={offset === 0} />
+          </span>
+        ))}
+      </div>
     </div>
   );
 }

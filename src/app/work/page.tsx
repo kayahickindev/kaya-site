@@ -3,7 +3,6 @@ import { CompactIndex } from "@/components/CompactIndex";
 import { CompactWork } from "./_CompactWork";
 import { getPortfolioFigures } from "@/lib/portfolio-figures";
 import { pageMetadata } from "@/lib/page-metadata";
-import { SubpageShell } from "@/components/SubpageShell";
 import { Showcase } from "./_Showcase";
 
 export const metadata = pageMetadata(
@@ -15,15 +14,16 @@ export default async function WorkPage() {
   const figures = await getPortfolioFigures();
   return (
     <CompactIndex
+      when="(max-height: 460px)"
       compact={
         <PortfolioShell page={metadata}>
           <CompactWork />
         </PortfolioShell>
       }
     >
-      <SubpageShell page={metadata}>
+      <PortfolioShell page={metadata} screen>
         <Showcase figures={figures} />
-      </SubpageShell>
+      </PortfolioShell>
     </CompactIndex>
   );
 }

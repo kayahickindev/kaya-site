@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState, ViewTransition, type CSSProperties } from "react";
 import Image from "next/image";
-import { ArrowDown, ArrowUpRight, Pause, Play, RotateCcw } from "lucide-react";
+import Link from "next/link";
+import { ArrowDown, ArrowRight, ArrowUpRight, Pause, Play, RotateCcw } from "lucide-react";
 import { useSwipe } from "@/components/useSwipe";
 import { useProjectFrame } from "../_ProjectFrames";
 import type { StudyProps } from "../_projectDetails";
 import { variants as takes } from "../_recordsData";
 import { StudyHeader, StudyTitle } from "./StudyHeader";
-import { Details } from "./Details";
+import { Details } from "@/components/Details";
 
 const duration = 7000;
 const phrases = [
@@ -39,7 +40,7 @@ const steps = [
   ],
 ];
 
-export default function ViralLoop({ detail }: StudyProps) {
+export default function ViralLoop({ detail, showcase }: StudyProps) {
   const [take, setTake] = useProjectFrame(detail.slug);
   const [playing, setPlaying] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -100,16 +101,20 @@ export default function ViralLoop({ detail }: StudyProps) {
 
   return (
     <article className="wrap mini-case vl" id="project-stage">
-      <StudyHeader detail={detail} />
+      {!showcase && <StudyHeader detail={detail} />}
       <div className="film-header">
-        <StudyTitle detail={detail} />
+        <StudyTitle detail={detail} showcase={showcase} />
         <p>
           I built a system that turns one product brief into short videos for creators. Each version
           starts with a different opening line.
         </p>
-        <a href="#behind-the-loop" className="line-link" onClick={() => setPlaying(false)}>
-          How it works <ArrowDown aria-hidden />
-        </a>
+        <Link
+          href={showcase ? "/work/viral-loop#behind-the-loop" : "#behind-the-loop"}
+          className="line-link"
+          onClick={() => setPlaying(false)}
+        >
+          How it works {showcase ? <ArrowRight aria-hidden /> : <ArrowDown aria-hidden />}
+        </Link>
       </div>
       <div className="film" role="group" aria-label="Example scripts">
         <div
@@ -224,55 +229,57 @@ export default function ViralLoop({ detail }: StudyProps) {
       <span className="sr-only" aria-live="polite">
         {creator}. {hook}
       </span>
-      <section className="behind" id="behind-the-loop" aria-labelledby="how-it-works">
-        <div>
-          <span className="kicker">Behind the loop</span>
-          <h2 id="how-it-works">
-            One brief. <span className="tone">Three openings.</span>
-          </h2>
-          <p>The brief is simple. Make planning your week look easy.</p>
-          <p className="shot-note" aria-live="polite">
-            {examples[take]}
-          </p>
-          <div className="segments" role="group" aria-label="Example shot ideas">
-            {takes.map(([key, name], i) => (
-              <button key={key} aria-pressed={take === i} onClick={() => select(i)}>
-                {name}
-              </button>
-            ))}
+      {!showcase && (
+        <section className="behind" id="behind-the-loop" aria-labelledby="how-it-works">
+          <div>
+            <span className="kicker">Behind the loop</span>
+            <h2 id="how-it-works">
+              One brief. <span className="tone">Three openings.</span>
+            </h2>
+            <p>The brief is simple. Make planning your week look easy.</p>
+            <p className="shot-note" aria-live="polite">
+              {examples[take]}
+            </p>
+            <div className="segments" role="group" aria-label="Example shot ideas">
+              {takes.map(([key, name], i) => (
+                <button key={key} aria-pressed={take === i} onClick={() => select(i)}>
+                  {name}
+                </button>
+              ))}
+            </div>
+            <p>
+              I designed the service, set the pricing and built the campaign dashboard and content
+              pipeline. Six AI agents split the work.
+            </p>
+            <a className="line-link" href={detail.project.links.website}>
+              Explore Viral Loop <ArrowUpRight aria-hidden />
+            </a>
           </div>
-          <p>
-            I designed the service, set the pricing and built the campaign dashboard and content
-            pipeline. Six AI agents split the work.
-          </p>
-          <a className="line-link" href={detail.project.links.website}>
-            Explore Viral Loop <ArrowUpRight aria-hidden />
-          </a>
-        </div>
-        <div className="campaign">
-          <Details
-            title="Campaign dashboard"
-            label={dashboard}
-            buttonClass="enlarge"
-            accessibleLabel="Enlarge the example campaign dashboard"
-            variant="full"
-          >
-            {dashboard}
-          </Details>
-          <small>Public demo with illustrative campaign data</small>
-          <div className="clients agent-list" role="group" aria-label="Campaign steps">
-            {steps.map(([name], i) => (
-              <button key={name} onClick={() => setStep(i)} aria-pressed={step === i}>
-                <small>0{i + 1}</small>
-                {name}
-              </button>
-            ))}
+          <div className="campaign">
+            <Details
+              title="Campaign dashboard"
+              label={dashboard}
+              buttonClass="enlarge"
+              accessibleLabel="Enlarge the example campaign dashboard"
+              variant="full"
+            >
+              {dashboard}
+            </Details>
+            <small>Public demo with illustrative campaign data</small>
+            <div className="clients agent-list" role="group" aria-label="Campaign steps">
+              {steps.map(([name], i) => (
+                <button key={name} onClick={() => setStep(i)} aria-pressed={step === i}>
+                  <small>0{i + 1}</small>
+                  {name}
+                </button>
+              ))}
+            </div>
+            <p className="step-detail" aria-live="polite">
+              <b>{steps[step][0]}</b> {steps[step][1]}
+            </p>
           </div>
-          <p className="step-detail" aria-live="polite">
-            <b>{steps[step][0]}</b> {steps[step][1]}
-          </p>
-        </div>
-      </section>
+        </section>
+      )}
     </article>
   );
 }

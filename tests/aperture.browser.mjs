@@ -203,7 +203,7 @@ try {
 
   await evaluate(`document.querySelector('[data-layer] a[href="/work"]').focus()`);
   await key('Enter');
-  await waitFor('location.pathname === "/work" && !!document.querySelector("nav[data-marker-ready]")');
+  await waitFor('location.pathname === "/work" && !!document.querySelector("#portfolio-nav")');
 
   // Both a bookmarked legacy URL and same-document history must stay on intro.
   await send("Page.navigate", { url: new URL('/#activity', url).href });
@@ -357,7 +357,7 @@ try {
   await send("Page.navigate", { url: new URL("/work", url).href });
   const advance = 'main [data-product="myfutureself"] button[data-offset="0"]';
   for (let i = 0; i < 100; i++) {
-    if (await evaluate(`location.pathname === "/work" && !!document.querySelector('nav[data-marker-ready]') && !!document.querySelector('${advance}')`)) break;
+    if (await evaluate(`location.pathname === "/work" && !!document.querySelector('#portfolio-nav') && !!document.querySelector('${advance}')`)) break;
     await sleep(80);
   }
   await evaluate(`document.querySelector('${advance}').click()`);
@@ -393,7 +393,7 @@ try {
   // front device. Enter on a chapter should keep the visible selection.
   await evaluate(`document.querySelector('main header a[href="/work/myfutureself"]').click()`);
   for (let i = 0; i < 100; i++) {
-    if (await evaluate("!!document.querySelector('main [data-carousel]')")) break;
+    if (await evaluate("location.pathname === '/work/myfutureself' && !!document.querySelector('main [data-carousel]')")) break;
     await sleep(20);
   }
   await evaluate(`document.querySelector('${advance}').focus()`);

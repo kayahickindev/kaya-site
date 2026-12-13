@@ -8,20 +8,22 @@ import "./portfolio.css";
 export function PortfolioShell({
   page,
   project,
+  screen = false,
   children,
 }: {
   page: PageMetadata;
   project?: string;
+  screen?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className="portfolio-page" data-project={project}>
+    <div className="portfolio-page" data-screen-page={screen || undefined} data-project={project}>
       <PageSchema page={page} />
       <PortfolioNav />
       <RouteScene>
         <main>{children}</main>
       </RouteScene>
-      <PortfolioFooter />
+      {!screen && <PortfolioFooter />}
     </div>
   );
 }
