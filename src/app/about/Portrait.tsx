@@ -1,10 +1,43 @@
 "use client";
-import { useState } from "react";
+import { useSyncExternalStore } from "react";
+import { listenToSection, replaceSection } from "@/components/sectionHash";
 import Image from "next/image";
 import Link from "next/link";
 import { siteConfig } from "@/data/content";
 import { Landscape } from "./Landscape";
 import styles from "./about.module.css";
+
+const programs = [
+  ["NVIDIA", "Inception"],
+  ["Microsoft", "for Startups"],
+  ["AWS", "Activate"],
+  ["Google", "for Startups Cloud Program"],
+  ["Claude", "Startups"],
+  ["OpenAI", "for Startups"],
+];
+
+function StartupPrograms() {
+  return (
+    <section
+      className={styles.programs}
+      aria-label="MyFutureSelf startup programs"
+    >
+      <h2>
+        <strong>MyFutureSelf</strong> · Startup programs
+      </h2>
+      <ul>
+        {programs.map(([name, program]) => (
+          <li key={name}>
+            <span className={styles.mark} data-brand={name} aria-hidden="true" />
+            <span className={styles.programName}>
+              <strong>{name}</strong> {program}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 const chapters = [
   {
@@ -64,8 +97,14 @@ const chapters = [
   },
 ];
 
+const listenToPortrait = listenToSection("/about");
+
 export function Portrait() {
-  const [chapter, setChapter] = useState(0);
+  const chapter = useSyncExternalStore(
+    listenToPortrait,
+    () => (location.hash === "#honors" ? 1 : 0),
+    () => 0,
+  );
   return (
     <article className={styles.profile}>
       <header className={styles.identity}>
@@ -87,7 +126,10 @@ export function Portrait() {
         </div>
         <span className={styles.place}>Cincinnati, Ohio</span>
       </header>
-      <Landscape />
+      <div className={chapter ? styles.collection : "contents"}>
+        <Landscape />
+        {chapter === 1 && <StartupPrograms />}
+      </div>
       <section
         id="portrait-story"
         className={styles.reader}
@@ -108,7 +150,7 @@ export function Portrait() {
               key={item.label}
               aria-pressed={chapter === i}
               aria-controls="portrait-story"
-              onClick={() => setChapter(i)}
+              onClick={() => replaceSection(i === 1 ? "#honors" : "")}
             >
               {item.label}
             </button>

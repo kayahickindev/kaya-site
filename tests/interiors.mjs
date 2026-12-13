@@ -167,6 +167,21 @@ async function inspectScene(path, width) {
       if (tab.getAttribute("aria-pressed") !== "true") issues.push("inactive portrait tab");
       if (tab === tabs[1] && !document.querySelector("#portrait-story").innerText.includes("Founders, Inc."))
         issues.push("missing Founders, Inc. program");
+      const programs = all('[aria-label="MyFutureSelf startup programs"] li');
+      if (tab === tabs[1]) {
+        const names = programs.map(el => el.textContent.trim());
+        if (names.join("|") !== "NVIDIA Inception|Microsoft for Startups|AWS Activate|Google for Startups Cloud Program|Claude Startups|OpenAI for Startups")
+          issues.push("missing MyFutureSelf program or incorrect attribution");
+        for (const program of programs) {
+          const mark = program.querySelector("[data-brand]");
+          if (!mark || mark.dataset.brand !== program.querySelector("strong").textContent ||
+              mark.getAttribute("aria-hidden") !== "true" || bounds(mark).width < 16 ||
+              getComputedStyle(mark).backgroundImage === "none")
+            issues.push("missing or mislabeled startup program logo");
+        }
+        if (width === 375 && innerHeight === 667 && programs.some(el => bounds(el.querySelector("span:last-child")).width <= 1))
+          issues.push("program names reduced to a list of vendors");
+      } else if (programs.length) issues.push("programs belong in Education & honors");
       const heading = document.querySelector("#portrait-story h2");
       if (!heading?.offsetWidth || !!document.querySelector("#portrait-story li") !== (tab === tabs[1]))
         issues.push("wrong portrait view");
@@ -203,6 +218,15 @@ async function inspectScene(path, width) {
           !(await image.decode().then(() => true, () => false)))
         issues.push("wrong credential or missing document");
       else documents.add(image.src);
+      if (record.dataset.credential === "microsoft-secure-ai") {
+        const verification = viewer?.querySelector('a[href^="https:"]');
+        verification?.focus();
+        verification?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+        await check();
+        if (!verification || verification.isConnected ||
+            document.activeElement !== viewer?.querySelector("img")?.closest("a"))
+          issues.push("losing the verification link should focus the certificate");
+      }
       if (record === records.at(-1)) {
         viewer?.querySelector('[aria-label="Next record"]').click();
         await check();
@@ -309,11 +333,15 @@ async function inspectScene(path, width) {
       await check();
       const images = all('button[data-offset="0"] img').filter((img) => img.offsetWidth);
       await Promise.all(images.map((image) => image.decode()));
+      const url = images[0]?.currentSrc ? new URL(images[0].currentSrc) : null;
+      const source = url?.searchParams.get("url") ?? url?.pathname;
       if (images.length !== 1 || !images[0].naturalWidth ||
           !document.documentElement.classList.contains(images[0].dataset.appearance) ||
-          !images[0].currentSrc.endsWith(`/${screens[index]}${images[0].dataset.appearance === "light" ? "-light" : ""}.webp`) ||
+          source !== `/products/myfutureself/screens/${screens[index]}${images[0].dataset.appearance === "light" ? "-light" : ""}.webp` ||
           choice.getAttribute("aria-current") !== "step")
         issues.push("wrong app appearance or selection");
+      if (all('button[data-offset][inert] img').length)
+        issues.push("hidden phones should not request screenshots");
     }
     choices[0]?.click();
     await check();
@@ -343,6 +371,7 @@ export async function verifyInteriors({ url, send, evaluate, viewport, sleep }) 
     const ready = `location.pathname === ${JSON.stringify(path)} && !!document.querySelector("nav[data-marker-ready]")`;
     await waitFor(ready);
     const frames = [...sizes];
+    if (path === "/about") frames.push([375, 667], [768, 568]);
     if (path === "/about") frames.push([320, 400], [320, 460], [338, 320], [445, 320]);
     if (path === "/stack") frames.push([1440, 500]);
     if (path === "/contact") frames.push([500, 500]);
@@ -351,7 +380,34 @@ export async function verifyInteriors({ url, send, evaluate, viewport, sleep }) 
       const issues = await evaluate(`(${inspectScene.toString()})(${JSON.stringify(path)}, ${width})`);
       assert.deepEqual(issues, [], path + " at " + width + "x" + height + " " + issues.join(", "));
     }
+    if (path === "/about") {
+      await send("Page.navigate", { url: new URL("/about#honors", url).href });
+      const honors = 'document.querySelectorAll(\'[aria-label="MyFutureSelf startup programs"] li\').length === 6';
+      await waitFor(honors);
+      await evaluate('document.querySelector(\'#portrait-story a[href="/credentials"]\').click()');
+      await waitFor('location.pathname === "/credentials" && !!document.querySelector("[data-credential]")');
+      await evaluate("history.back()");
+      await waitFor('location.hash === "#honors" && ' + honors);
+      await evaluate('document.querySelector(\'nav a[href="/about"]\').click()');
+      await waitFor('!location.hash && !(' + honors + ')');
+      console.log("PASS the honors link survives visiting Credentials and going back");
+    }
     if (path === "/work") {
+      await evaluate('document.querySelector("#tab-appointra").click()');
+      await waitFor('location.hash === "#appointra"');
+      await evaluate(`window.tabResize = new Promise(resolve => {
+        addEventListener("resize", () => {
+          const widths = [document.documentElement.scrollWidth];
+          requestAnimationFrame(() => {
+            widths.push(document.documentElement.scrollWidth);
+            resolve(widths);
+          });
+        }, { once: true });
+      }); void 0`);
+      await viewport(390, 844, true);
+      assert.deepEqual(await evaluate("window.tabResize"), [390, 390]);
+      await viewport(1440, 900);
+      console.log("PASS resizing Work keeps the selected tab underline inside the viewport");
       // Pasting a fragment into the current gallery creates a native entry.
       // The browser must bring the selected gallery back after opening a case.
       await evaluate('location.hash = "dog-ai"');
@@ -362,6 +418,8 @@ export async function verifyInteriors({ url, send, evaluate, viewport, sleep }) 
       await evaluate("history.back()");
       await waitFor('location.hash === "#dog-ai" && ' + selected);
       await waitFor('document.activeElement === document.querySelector(\'main a[href="/work/dog-ai"]\')');
+      await evaluate('document.querySelector(\'nav a[href="/work"]\').click()');
+      await waitFor('!location.hash && document.querySelector("#tab-myfutureself")?.ariaSelected === "true"');
       console.log("PASS Back restores a same-page Work fragment");
     }
     console.log("PASS", path, "fits all", frames.length, "viewports");

@@ -1,23 +1,17 @@
 "use client";
 
-import { useEffect, useRef, type ComponentType } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { MotionConfig, type MotionValue, useMotionValue } from "framer-motion";
-import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpRight,
-  MousePointer2,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { storeReach } from "@/data/store-reach";
 import { siteConfig } from "@/data/content";
 import type { ContributionCalendar } from "@/lib/github-contributions";
-import type { ClientMarketingMetricsSnapshot } from "@/lib/marketing-metrics";
 import { ContributionGraph } from "./ContributionGraph";
-import { LANDING, ramp, metricsUpdatedLabel } from "./aperture";
-import { MetricTiles, ContributionTotal } from "./MetricTiles";
+import { createTravel, LANDING, ramp } from "./aperture";
+import { MetricTiles } from "./MetricTiles";
 import { ParticleMorph } from "./ParticleMorph";
+import { RouteScene } from "./transitions/RouteScene";
 import { TopNav } from "./TopNav";
 import styles from "./CommandCenter.module.css";
 
@@ -102,29 +96,47 @@ function SocialPill({
   );
 }
 
-function metricTiles(metrics: ClientMarketingMetricsSnapshot) {
-  return [
-    {
-      display: storeReach.downloads,
-      label: "Total downloads",
-    },
-    {
-      display: metrics.arr,
-      label: "ARR",
-    },
-    {
-      display: metrics.fiveStarRatings,
-      label: "5-star ratings",
-    },
-  ];
+// A tiny version of the same skyline. Each bar is the busiest day in its
+// part of the year, with the same gold highlight as the full-size view.
+function SkylinePreview({ calendar }: { calendar: ContributionCalendar }) {
+  const bars = Array<number>(14).fill(0);
+  calendar.days.forEach(({ count }, index) => {
+    const part = Math.floor((index * bars.length) / calendar.days.length);
+    bars[part] = Math.max(bars[part], count);
+  });
+  const peak = Math.max(1, ...bars);
+  return (
+    <svg
+      className={styles.preview}
+      viewBox="0 0 41 22"
+      fill="currentColor"
+      aria-hidden
+    >
+      {bars.map((count, index) => {
+        const height = 2 + Math.round(18 * Math.sqrt(count / peak));
+        return (
+          <rect
+            key={index}
+            x={index * 3}
+            y={21 - height}
+            width="2"
+            height={height}
+            rx=".6"
+            className={count === peak ? styles.peak : undefined}
+            style={{ animationDelay: `${index * 22}ms` }}
+          />
+        );
+      })}
+    </svg>
+  );
 }
 
 function GitHubStrip({
   calendar,
-  travel,
+  fallback,
 }: {
   calendar: ContributionCalendar;
-  travel: MotionValue<number>;
+  fallback: boolean;
 }) {
   return (
     <>
@@ -136,9 +148,11 @@ function GitHubStrip({
         aria-describedby="activity-hint"
       >
         <span data-tipbox="" className={styles.tooltip} hidden />
-        <div className={styles.fallback}>
-          <ContributionGraph calendar={calendar} variant="compact" />
-        </div>
+        {fallback && (
+          <div className={styles.fallback}>
+            <ContributionGraph calendar={calendar} />
+          </div>
+        )}
       </div>
       <div className={styles.github}>
         <a
@@ -148,21 +162,12 @@ function GitHubStrip({
           className="group"
         >
           <span data-caption="" className={styles.caption}>
-            <span className={styles.activityTotal}>
-              <ContributionTotal total={calendar.total} travel={travel} />{" "}
-              contributions
-            </span>
-            <span className={styles.profile}>
-              <GitHubIcon size={15} /> GitHub · Last 12 months
-              <ArrowUpRight
-                size={13}
-                className="transition motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5"
-              />
-            </span>
+            A year on <em>GitHub.</em>
+            <ArrowUpRight size={18} aria-hidden />
           </span>
         </a>
         <div className={styles.dayCue} aria-hidden="true">
-          <MousePointer2 size={13} /> Explore by day
+          One building per day
           <span data-peak="" />
         </div>
         <p id="activity-hint" className="sr-only">
@@ -224,16 +229,13 @@ function SocialLinks() {
 }
 
 export function CommandCenter({
-  metrics,
   contributions,
 }: {
-  metrics: ClientMarketingMetricsSnapshot;
   contributions: ContributionCalendar | null;
 }) {
-  const liveMetricTiles = metricTiles(metrics);
-  const updated = metricsUpdatedLabel(metrics.generatedAt);
   const stage = useRef<HTMLDivElement>(null);
-  const travel = useMotionValue(0);
+  const [travel] = useState(createTravel);
+  const [fallback, setFallback] = useState(false);
 
   useEffect(() => {
     const element = stage.current;
@@ -350,24 +352,30 @@ export function CommandCenter({
     };
     const controller = new AbortController();
     const options = { passive: true, signal: controller.signal };
-    reachLink.addEventListener(
-      "click",
-      (event) => {
-        if (
-          event.button !== 0 ||
-          event.metaKey ||
-          event.ctrlKey ||
-          event.shiftKey ||
-          event.altKey
-        )
-          return;
-        event.preventDefault();
-        if (location.hash !== "#activity")
-          history.pushState(history.state, "", "#activity");
-        sync();
-      },
-      { signal: controller.signal },
-    );
+    // A same-page Next link can clear the fragment without a hashchange.
+    // Send both entrances through the same reversible animation.
+    function changePanel(event: MouseEvent) {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      event.preventDefault();
+      if (event.currentTarget !== reachLink) return close();
+      if (location.hash !== "#activity")
+        history.pushState(history.state, "", "#activity");
+      sync();
+    }
+    const mark = element.querySelector<HTMLAnchorElement>(".site-mark");
+    for (const link of [reachLink, mark]) {
+      link?.addEventListener("click", changePanel, {
+        signal: controller.signal,
+      });
+    }
     back.addEventListener("click", close, options);
     window.addEventListener("keydown", keyboard, options);
     window.addEventListener("hashchange", sync, options);
@@ -391,73 +399,95 @@ export function CommandCenter({
   }, [travel]);
 
   return (
-    <MotionConfig reducedMotion="user">
-      <main className={styles.page}>
-        <div ref={stage} className={styles.stage} data-story="">
-          <div className={styles.navigation}>
-            <TopNav />
-          </div>
-          <div className={styles.art}>
-            <ParticleMorph travel={travel} calendar={contributions} />
-          </div>
-          <div data-layer="" className={styles.cover}>
-            <div className={styles.portrait}>
-              <Image
-                src="/og/headshot.jpg"
-                alt=""
-                width={128}
-                height={128}
-                preload
+    <main className={styles.page}>
+      <div
+        ref={stage}
+        className={styles.stage}
+        data-story=""
+        data-fallback={fallback ? "" : undefined}
+      >
+        <div className={styles.navigation}>
+          <TopNav />
+        </div>
+        <RouteScene>
+          <div className="absolute inset-0">
+            <div className={styles.art}>
+              <ParticleMorph
+                travel={travel}
+                calendar={contributions}
+                onFallback={setFallback}
               />
             </div>
-            <h1 className={styles.title}>
-              <span>Kaya</span>{" "}
-              <em>
-                Hickin<span>.</span>
-              </em>
-            </h1>
-            <div className={styles.identity}>
-              <p>
-                Co-founder &amp; CTO at <strong>MyFutureSelf</strong>
-              </p>
-              <a
-                href="#activity"
-                aria-controls="activity"
-                aria-label={`${storeReach.users} users. View downloads, revenue and ${contributions ? "GitHub activity" : "ratings"}`}
-                title={`See activity. ${storeReach.definition}`}
-              >
-                {storeReach.users} users
-                <ArrowUpRight size={16} aria-hidden />
-              </a>
+            <div data-layer="" className={styles.cover}>
+              <div className={styles.portrait}>
+                <Image
+                  src="/og/headshot.jpg"
+                  alt=""
+                  width={128}
+                  height={128}
+                  preload
+                />
+              </div>
+              <h1 className={styles.title}>
+                <span>Kaya</span>{" "}
+                <em>
+                  Hickin<span>.</span>
+                </em>
+              </h1>
+              <div className={styles.identity}>
+                <p>
+                  Co-founder &amp; CTO at <strong>MyFutureSelf</strong>
+                </p>
+                <a
+                  href="#activity"
+                  aria-controls="activity"
+                  title={
+                    contributions
+                      ? "See total downloads and explore GitHub contributions by day"
+                      : storeReach.definition
+                  }
+                >
+                  <span>{storeReach.users} downloads</span>
+                  {contributions && (
+                    <>
+                      <SkylinePreview calendar={contributions} />
+                      GitHub skyline
+                    </>
+                  )}
+                  <ArrowRight size={16} aria-hidden />
+                </a>
+              </div>
+              <Actions cover />
+              <div className={styles.networks}>
+                <SocialLinks />
+              </div>
             </div>
-            <Actions cover />
-            <div className={styles.networks}>
-              <SocialLinks />
-            </div>
+            <section
+              id="activity"
+              data-layer=""
+              className={styles.scene}
+              aria-labelledby="traction-heading"
+              inert
+            >
+              <div className={styles.traction}>
+                <h2 id="traction-heading" tabIndex={-1} className="sr-only">
+                  {contributions
+                    ? "Downloads and GitHub activity"
+                    : "MyFutureSelf downloads"}
+                </h2>
+                <MetricTiles contributions={contributions?.total} />
+              </div>
+              {contributions && (
+                <GitHubStrip calendar={contributions} fallback={fallback} />
+              )}
+              <Actions />
+              <button className={styles.back} data-back="">
+                <ArrowLeft size={16} aria-hidden /> Back to intro
+              </button>
+            </section>
           </div>
-          <section
-            id="activity"
-            data-layer=""
-            className={styles.scene}
-            aria-labelledby="traction-heading"
-            inert
-          >
-            <div className={styles.traction}>
-              <h2 id="traction-heading" tabIndex={-1} className={styles.label}>
-                MyFutureSelf{updated && ` · ${updated}`}
-              </h2>
-              <MetricTiles metrics={liveMetricTiles} />
-            </div>
-            {contributions && (
-              <GitHubStrip calendar={contributions} travel={travel} />
-            )}
-            <Actions />
-            <button className={styles.back} data-back="">
-              <ArrowLeft size={16} aria-hidden /> Back to intro
-            </button>
-          </section>
-        </div>
-      </main>
-    </MotionConfig>
+        </RouteScene>
+      </div>
+    </main>
   );
 }

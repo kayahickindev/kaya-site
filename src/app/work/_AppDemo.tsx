@@ -29,9 +29,13 @@ function Device({ index, front }: { index: number; front: boolean }) {
               width={1206}
               height={2622}
               data-appearance={mode}
-              loading="eager"
+              loading="lazy"
+              onLoad={(event) => {
+                event.currentTarget.dataset.decoded = "";
+              }}
+              sizes="(max-width: 959px) min(53vw, 30vh), min(360px, 33vh, 27vw)"
+              fetchPriority={front ? "high" : "auto"}
               className={styles.rawImage}
-              unoptimized
               draggable={false}
             />
           ))}
@@ -177,7 +181,7 @@ export function AppDemo({
                 dragged.current = true;
               }}
             >
-              {(!hidden || tour) && <Device index={i} front={current} />}
+              {!hidden && <Device index={i} front={current} />}
             </button>
           );
         })}

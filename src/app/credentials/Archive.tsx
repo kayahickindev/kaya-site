@@ -26,6 +26,8 @@ function RecordViewer({
 }) {
   const [index, setIndex] = useState(initial);
   const viewer = useRef<HTMLDialogElement>(null);
+  const paper = useRef<HTMLAnchorElement>(null);
+  const verify = useRef<HTMLAnchorElement>(null);
   const item = records[index];
   const art = artwork[item.id];
 
@@ -33,8 +35,19 @@ function RecordViewer({
     viewer.current?.showModal();
   }, []);
 
+  function select(next: number) {
+    if (
+      !records[next].verificationUrl &&
+      verify.current === document.activeElement
+    ) {
+      // Some issuers have no public verification URL. Stay in the viewer
+      // when the focused link is about to disappear.
+      paper.current?.focus({ preventScroll: true });
+    }
+    setIndex(next);
+  }
   function move(by: number) {
-    setIndex((current) => wrap(current + by));
+    select(wrap(index + by));
   }
   const swipe = useSwipe(move);
 
@@ -57,10 +70,10 @@ function RecordViewer({
             move(1);
             break;
           case "Home":
-            setIndex(0);
+            select(0);
             break;
           case "End":
-            setIndex(records.length - 1);
+            select(records.length - 1);
             break;
           default:
             return;
@@ -78,6 +91,7 @@ function RecordViewer({
           <X size={22} aria-hidden />
         </button>
         <a
+          ref={paper}
           className={s.paper}
           href={art.src}
           aria-label={"Open full-size image of " + item.name}
@@ -102,6 +116,7 @@ function RecordViewer({
           <p className={s.description}>{item.description}</p>
           {item.verificationUrl && (
             <a
+              ref={verify}
               href={item.verificationUrl}
               target="_blank"
               rel="noopener noreferrer"

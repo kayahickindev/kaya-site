@@ -1,22 +1,22 @@
-/* The header has its own snapshot. Only the page beneath it changes direction. */
-@media (prefers-reduced-motion: no-preference) {
-  ::view-transition-group(.masthead) {
-    z-index: 3;
-    animation-duration: 320ms;
-    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  /* The live nav marker already moves. Only one header should be legible. */
-  ::view-transition-old(.masthead) {
-    animation: none;
-    opacity: 0;
-  }
-  ::view-transition-new(.masthead) {
-    animation: none;
-    mix-blend-mode: normal;
-  }
+/* Captured pixels are decorative. A second tap belongs to the live links,
+   even while the first navigation is still animating. */
+::view-transition {
+  pointer-events: none;
+}
 
+:root {
+  view-transition-name: none;
+}
+
+@property --sun-reveal {
+  syntax: "<length>";
+  initial-value: 0px;
+  inherits: false;
+}
+
+@media (prefers-reduced-motion: no-preference) {
   /* Expand one edge of the orbit over the retreating page. The origin is
-     relative to the viewport even when the home snapshot is two screens tall. */
+     relative to the viewport, independent of the height of the incoming page. */
   ::view-transition-old(.scene-orbit) {
     --drift: -2.5vw;
     animation: recede 295ms cubic-bezier(.42, 0, .26, 1) both;
@@ -28,23 +28,22 @@
     animation: horizon 435ms cubic-bezier(.54, .04, .2, 1) both;
     transform-origin: 50% 50dvh;
     mix-blend-mode: normal;
-    background: var(--paper);
   }
 
   /* Between interiors, clear the outgoing type before its replacement
      becomes legible. The crest of the movement stays close to the header. */
   ::view-transition-old(.scene-next), ::view-transition-new(.scene-previous) {
-    --shift: clamp(-42px, -3.5vw, -16px);
+    --shift: clamp(-30px, -2.3vw, -14px);
   }
   ::view-transition-old(.scene-previous), ::view-transition-new(.scene-next) {
-    --shift: clamp(16px, 3.5vw, 42px);
+    --shift: clamp(14px, 2.3vw, 30px);
   }
   ::view-transition-old(.scene-next), ::view-transition-old(.scene-previous) {
-    animation: move-out 110ms ease-in both;
+    animation: move-out 119ms ease-in both;
     mix-blend-mode: normal;
   }
   ::view-transition-new(.scene-next), ::view-transition-new(.scene-previous) {
-    animation: move-in 235ms 95ms cubic-bezier(.19,.72,.21,1) both;
+    animation: move-in 235ms 77ms cubic-bezier(.19,.72,.21,1) both;
     mix-blend-mode: normal;
   }
   @keyframes move-out {
@@ -71,11 +70,11 @@
   }
   ::view-transition-old(.scene-inspect),
   ::view-transition-old(.scene-overview) {
-    animation: 125ms ease-out both depart;
+    animation: 115ms ease-in both depart;
   }
   ::view-transition-new(.scene-inspect),
   ::view-transition-new(.scene-overview) {
-    animation: 335ms 128ms cubic-bezier(0.16, 0.85, 0.21, 1) both land;
+    animation: 300ms 80ms cubic-bezier(0.16, 0.85, 0.21, 1) both land;
   }
   ::view-transition-old(.scene-inspect),
   ::view-transition-new(.scene-overview) {
@@ -108,20 +107,15 @@
     }
   }
   /* Theme changes originate at the switch, even after keyboard activation. */
-  html[data-theme-change]::view-transition-old(root),
-  html[data-theme-change]::view-transition-new(root) {
-    animation: none;
+  html[data-theme-change]::view-transition-old(root) {
+    mask-image: radial-gradient(circle at var(--sun-center),
+        transparent var(--sun-reveal), black calc(var(--sun-reveal) + 1px));
     mix-blend-mode: normal;
-  }
-  html[data-theme-change]::view-transition-new(root) {
     animation: daylight 560ms cubic-bezier(0.44, 0.05, 0.12, 1) both;
   }
   @keyframes daylight {
-    from {
-      clip-path: circle(0 at var(--sun-center));
-    }
     to {
-      clip-path: circle(var(--sun-radius) at var(--sun-center));
+      --sun-reveal: var(--sun-radius);
     }
   }
 }

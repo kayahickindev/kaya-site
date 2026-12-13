@@ -229,7 +229,15 @@ export function StackGrid() {
           setLevel(index);
           setDown(index);
         }}
-        onPointerUp={release}
+        onPointerUp={(event) => {
+          if (!event.isPrimary || !scrubbing.current) return;
+          // Pointer capture keeps focus on the first layer of a drag. Let
+          // the next keystroke start at the layer the visitor ended on.
+          event.currentTarget
+            .querySelector<HTMLButtonElement>('button[aria-pressed="true"]')
+            ?.focus({ preventScroll: true });
+          release();
+        }}
         onPointerCancel={release}
         onLostPointerCapture={release}
         onPointerLeave={() => {

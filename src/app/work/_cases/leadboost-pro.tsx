@@ -68,9 +68,9 @@ export default function LeadBoostPro({ detail }: StudyProps) {
           <span>/ 03</span>
         </div>
         <div className={s.client} key={site.id} aria-live="polite">
-          <p className={s.eyebrow}>Selected client</p>
+          <p className={s.eyebrow}>{closeup ? "Design detail" : "Selected client"}</p>
           <h2>{site.name}</h2>
-          <p className={s.brief}>{site.brief}</p>
+          <p className={s.brief}>{closeup ? site.focus : site.brief}</p>
         </div>
       </aside>
 
@@ -115,8 +115,7 @@ export default function LeadBoostPro({ detail }: StudyProps) {
                       src={"/products/leadboost-pro/" + item.id + ".webp"}
                       alt=""
                       fill
-                      sizes="80px"
-                      unoptimized
+                      sizes="72px"
                       draggable={false}
                     />
                   </span>
@@ -130,7 +129,15 @@ export default function LeadBoostPro({ detail }: StudyProps) {
           <div className={s.mount}>
             <ViewTransition name={`client-${site.id}`} share="case-anchor" default="none">
               <div className={s.imageArea} data-view={view}>
-                <div className={s.capture} key={site.id}>
+                <div
+                  className={s.capture}
+                  key={site.id}
+                  style={{
+                    "--focus": site.position,
+                    "--zoom": site.zoom,
+                    "--inset": site.inset,
+                  } as CSSProperties}
+                >
                   <Image
                     src={"/products/leadboost-pro/" + site.id + ".webp"}
                     alt={
@@ -143,15 +150,8 @@ export default function LeadBoostPro({ detail }: StudyProps) {
                     loading="eager"
                     unoptimized
                     draggable={false}
-                    style={
-                      {
-                        "--focus": site.position,
-                        transformOrigin: site.position,
-                      } as CSSProperties
-                    }
                   />
                 </div>
-                {closeup && <span className={s.detailLabel}>{site.focus}</span>}
               </div>
             </ViewTransition>
             <div className={s.caption}>

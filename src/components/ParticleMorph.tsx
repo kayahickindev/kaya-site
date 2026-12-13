@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { MotionValue } from "framer-motion";
+import type { Travel } from "./aperture";
 import type { ContributionCalendar } from "@/lib/github-contributions";
 import { createSkyline } from "./Skyline";
 import { mountStillOrbit } from "./StillOrbit";
@@ -288,8 +288,10 @@ function compile(gl: WebGL2RenderingContext, type: number, src: string) {
 export function ParticleMorph({
   travel,
   calendar,
+  onFallback,
 }: {
-  travel: MotionValue<number>;
+  onFallback: (active: boolean) => void;
+  travel: Travel;
   calendar: ContributionCalendar | null;
 }) {
   const [lost, setLost] = useState(false);
@@ -319,8 +321,8 @@ export function ParticleMorph({
     if (!canvas || !stage || !backup) return;
     const terrain = stage.querySelector<HTMLElement>("[data-terrain]");
     // The accessible SVG calendar remains available if GPU setup fails.
-    stage.setAttribute("data-fallback", "");
     const fallback = () => {
+      onFallback(true);
       canvas.hidden = true;
       return mountStillOrbit(backup);
     };
@@ -436,11 +438,12 @@ export function ParticleMorph({
             terrain,
             () => {
               if (reduceMotion.matches) render();
+              else start();
             },
             compile,
           )
         : undefined;
-    stage.toggleAttribute("data-fallback", !!calendar && !skyline);
+    onFallback(!!calendar && !skyline);
     gl.bindVertexArray(vao);
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
@@ -565,6 +568,12 @@ export function ParticleMorph({
       py += (ty - py) * drift;
       focus += ((hovered || focused ? 1 : 0) - focus) * (1 - Math.exp(-9 * dt));
       render(dt);
+      // Reading a day freezes the skyline. Wait for another pick, theme,
+      // resize or return trip instead of submitting the identical frame.
+      if (travel.get() === 1 && (!skyline || skyline.isReading())) {
+        running = false;
+        return;
+      }
       raf = requestAnimationFrame(frame);
     };
 
@@ -615,8 +624,9 @@ export function ParticleMorph({
     const onTravel = (position: number) => {
       if (position > 0) introDone = true;
       if (reduceMotion.matches && width && height) render();
+      else if (!running) start();
     };
-    const unsubscribe = travel.on("change", onTravel);
+    const unsubscribe = travel.subscribe(onTravel);
     onTravel(travel.get());
     resize();
     start();
@@ -641,7 +651,7 @@ export function ParticleMorph({
       gl.deleteShader(vs);
       gl.deleteShader(fs);
     };
-  }, [lost, travel, calendar]);
+  }, [lost, travel, calendar, onFallback]);
 
   return (
     <>

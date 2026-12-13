@@ -1,13 +1,14 @@
 "use client";
 
 import {
-  useEffect,
+  useLayoutEffect,
   useId,
   useRef,
   ViewTransition,
   type CSSProperties,
 } from "react";
 import s from "./dogModel.module.css";
+import { useIllustration } from "./_ProjectFrames";
 
 // The sample values in Snowy's original results (Dog AI 1.9.3, listing image 2).
 // Each scale stands alone. These are neither probabilities nor accuracy metrics.
@@ -98,17 +99,33 @@ function stipple(canvas: HTMLCanvasElement, image: HTMLImageElement) {
       ctx.fill();
     }
   }
-  canvas.parentElement?.setAttribute("data-ready", "");
+  return canvas;
 }
+
+// Keep just the finished texture. It can be copied into a new case-study
+// frame before first paint without retaining the original DOM or photo.
+let texture: HTMLCanvasElement | undefined;
 
 function Snowy() {
   const id = useId();
   const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
+    const paint = (source: HTMLCanvasElement) => {
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.drawImage(source, 0, 0);
+      canvas.parentElement?.setAttribute("data-ready", "");
+    };
+    if (texture) return paint(texture);
     const image = new Image();
-    image.onload = () => stipple(canvas, image);
+    image.onload = () => {
+      const dots = document.createElement("canvas");
+      dots.width = dots.height = 2 * size;
+      texture = stipple(dots, image);
+      if (texture) paint(texture);
+    };
     image.src = source;
     return () => {
       image.onload = null;
@@ -199,8 +216,10 @@ function Signals() {
 }
 
 export function DogModel() {
+  const { figure } = useIllustration("dog-ai");
   return (
     <figure
+      ref={figure}
       className={s.model}
       aria-label="Sample mood estimates for a photo of Snowy"
     >

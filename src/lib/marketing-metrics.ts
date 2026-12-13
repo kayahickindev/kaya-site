@@ -191,18 +191,6 @@ export function normalizeMarketingMetricsSnapshot(
   };
 }
 
-// Client props are serialized into the HTML and RSC payload. Pass only the
-// strings used in the activity view, independently of the public API contract.
-export function clientMarketingMetricsSnapshot(snapshot: MarketingMetricsSnapshot) {
-  return {
-    generatedAt: snapshot.generatedAt,
-    arr: snapshot.metrics.arr.display,
-    fiveStarRatings: snapshot.metrics.fiveStarRatings.display,
-  };
-}
-
-export type ClientMarketingMetricsSnapshot = ReturnType<typeof clientMarketingMetricsSnapshot>;
-
 // /api/profile-metrics has its own allowlist. Keep exact financial values
 // and any additional fields from the authenticated feed on the server.
 export function publicMarketingMetricsSnapshot(

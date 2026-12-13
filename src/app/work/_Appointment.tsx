@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useRef, ViewTransition } from "react";
+import { useId, ViewTransition } from "react";
+import { useIllustration } from "./_ProjectFrames";
 import s from "./appointment.module.css";
 
 // Position, scale and bank of each folded letter on its way in.
@@ -471,27 +472,17 @@ function Reply({ id }: { id: string }) {
 
 export function Appointment() {
   const id = useId().replace(/:/g, "");
-  const illustration = useRef<SVGSVGElement>(null);
-
-  function replay() {
-    for (const clip of illustration.current?.getAnimations({ subtree: true }) ??
-      []) {
-      if (clip instanceof CSSAnimation) {
-        clip.currentTime = 0;
-        clip.play();
-      }
-    }
-  }
+  const { figure, replay } = useIllustration("appointra");
 
   return (
     <ViewTransition name="outbound-letter" share="case-anchor" default="none">
       <figure
+        ref={figure}
         className={s.work}
         aria-label="Appointra turns a reply from one of many inboxes into a scheduled sales call."
       >
         <svg
           viewBox="0 0 820 550"
-          ref={illustration}
           aria-hidden="true"
           focusable="false"
         >

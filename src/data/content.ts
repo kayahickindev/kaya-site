@@ -74,10 +74,10 @@ export const siteConfig = {
 
   seo: {
     title: "Kaya Hickin | Co-founder & CTO, MyFutureSelf",
-    description: (users: string, arr: string) =>
+    description: (downloads: string, arr: string) =>
       "Kaya Hickin is the co-founder and CTO of MyFutureSelf, an AI agent that is your future self. " +
       "It tells you what to do today and who can help you get there. " +
-      `MyFutureSelf has ${users} users across iOS and Android with ${arr} ARR, and it is his third profitable company. ` +
+      `His third profitable company has reached ${arr} ARR and ${downloads} first-time downloads across iOS and Android. ` +
       "He leads engineering across the mobile apps, AI and university platform.",
   },
 

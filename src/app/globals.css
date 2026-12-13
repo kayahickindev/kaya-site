@@ -113,11 +113,7 @@ summary {
 }
 
 .interior {
-  display: flex;
-  flex-direction: column;
   position: relative;
-  min-height: 100dvh;
-  padding-inline: var(--gutter);
   background: radial-gradient(
     ellipse at 78% 0%,
     color-mix(in srgb, var(--accent) 5%, transparent),
@@ -214,7 +210,14 @@ summary {
   --head: clamp(64px, 9.4svh, 94px);
   --foot: max(env(safe-area-inset-bottom), clamp(14px, 3svh, 32px));
   --scene-height: calc(100dvh - var(--head) - var(--foot));
-  padding-block: var(--head) var(--foot);
+}
+/* All route captures use the same viewport. The live navigation sits
+   outside this box and never scales with a project or a page change. */
+.page-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding: var(--head) var(--gutter) var(--foot);
 }
 .interior > header {
   top: calc((var(--head) - 40px) / 2);

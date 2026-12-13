@@ -8,7 +8,6 @@ import {
   type CSSProperties,
 } from "react";
 import Image from "next/image";
-import { motion, useReducedMotion } from "framer-motion";
 import { Pause, Play, RotateCcw, ArrowUpRight, X } from "lucide-react";
 import { useProjectFrame } from "../_ProjectFrames";
 import type { StudyProps } from "../_projectDetails";
@@ -17,8 +16,6 @@ import { useSwipe } from "@/components/useSwipe";
 import s from "./viral-loop.module.css";
 
 const duration = 7000;
-const dashboardViews = ["0 0 1500 622", "0 65 340 557", "340 65 870 557"];
-const dashboardLabels = ["Overview", "Agents", "Campaigns"];
 const dashboardActions = [
   "Inspect agents ↗",
   "Inspect campaigns ↗",
@@ -52,7 +49,6 @@ export default function ViralLoop({ detail }: StudyProps) {
   const [agent, setAgent] = useState(0);
   const [zoom, setZoom] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
-  const reducedMotion = useReducedMotion();
   const [id, creator, hook] = takes[take];
   const finished = elapsed >= duration && take === takes.length - 1;
   const beat = Math.min(2, Math.floor(elapsed / (duration / 3)));
@@ -337,7 +333,7 @@ export default function ViralLoop({ detail }: StudyProps) {
                   {agents.map(([name], i) => (
                     <button
                       key={name}
-                      onClick={() => setAgent(i)}
+                      onClick={() => { setAgent(i); setZoom(1); }}
                       aria-pressed={agent === i}
                     >
                       <small>0{i + 1}</small>{" "}
@@ -351,27 +347,29 @@ export default function ViralLoop({ detail }: StudyProps) {
               </div>
               <figure className={s.dashboard}>
                 <button
-                  onClick={() => setZoom((zoom + 1) % dashboardViews.length)}
+                  onClick={() => setZoom((zoom + 1) % dashboardActions.length)}
                   aria-label={dashboardActions[zoom]}
                 >
-                  <motion.svg
-                    initial={false}
-                    animate={{ viewBox: dashboardViews[zoom] }}
-                    transition={{
-                      duration: reducedMotion ? 0 : 0.6,
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
-                    role="img"
-                    aria-label={
-                      dashboardLabels[zoom] + " of the public demo dashboard"
-                    }
-                  >
-                    <image
-                      href="/products/viral-loop/dashboard.webp"
-                      width="1500"
-                      height="622"
-                    />
-                  </motion.svg>
+                  <span className={s.inspection}>
+                    <span
+                      className={s.detail}
+                      data-zoom={zoom}
+                      style={{
+                        "--agent-y": 120 + agent * 80,
+                        "--creator-y": 139 + take * 94,
+                      } as CSSProperties}
+                    >
+                      <Image
+                        src="/products/viral-loop/dashboard.webp"
+                        width={1500}
+                        height={622}
+                        loading="lazy"
+                        unoptimized
+                        draggable={false}
+                        alt={zoom === 1 ? agents[agent][0] + " in the demo dashboard" : zoom === 2 ? creator + "’s demo campaign" : "Viral Loop demo dashboard"}
+                      />
+                    </span>
+                  </span>
                   <span>{dashboardActions[zoom]}</span>
                 </button>
                 <figcaption>

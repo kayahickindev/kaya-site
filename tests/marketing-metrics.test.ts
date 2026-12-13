@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   FALLBACK_MARKETING_METRICS,
-  clientMarketingMetricsSnapshot,
   normalizeMarketingMetricsSnapshot,
   parseMetricDisplay,
   payingSubscribersMetric,
@@ -98,16 +97,6 @@ test("paying subscribers are floored to the thousand, never the exact count", ()
   assert.equal(payingSubscribersMetric(5999).display, "5,000+");
   assert.equal(payingSubscribersMetric(6000).display, "6,000+");
   assert.equal(payingSubscribersMetric(12345).display, "12,000+");
-});
-
-test("only the two displayed values and update time reach the homepage", () => {
-  const normalized = normalizeMarketingMetricsSnapshot(currentSnapshot);
-  assert.ok(normalized);
-  assert.deepEqual(clientMarketingMetricsSnapshot(normalized), {
-    generatedAt: currentSnapshot.generatedAt,
-    arr: "$189K",
-    fiveStarRatings: "2,000+",
-  });
 });
 
 test("removes exact private values from the public profile snapshot", () => {
