@@ -36,20 +36,10 @@ export type PublicMarketingMetricsSnapshot = Omit<
   };
 };
 
-// Last recorded public snapshot, 2026-12-11: the live feed generated
-// 2026-12-11 05:16 UTC (App Store Connect for downloads, rating and ratings
-// count; the MyFutureSelf metrics function for Future Self Actions and coaching
-// value), and the paying subscriber and ARR figures production published from
-// it the same day.
-//
-// Production reads live figures through FOUNDER_METRICS_ACCESS_TOKEN. Without
-// the token every page renders this snapshot, so it has to be correct on its own.
-//
-// `raw` is deliberately 0 for the two private financial metrics: the exact
-// subscriber count and the exact ARR are not published. Everything the
-// interface shows for those two comes from `display`. `paidSubscribersEver`
-// is kept for the profile feed contract and is not rendered; the site shows
-// `payingSubscribers`.
+// The portfolio uses only the two display figures dated below. The other
+// fields preserve the existing GitHub profile feed’s fallback shape. Its
+// lifetime download total includes repeats. See store-reach for first installs.
+export const publishedOn = "2026-12-13";
 export const FALLBACK_MARKETING_METRICS: MarketingMetricsSnapshot = {
   generatedAt: "fallback",
   metrics: {
@@ -79,7 +69,7 @@ export const FALLBACK_MARKETING_METRICS: MarketingMetricsSnapshot = {
       display: "5.7K+",
       label: "Active Paid Subscribers",
     },
-    arr: { raw: 0, display: "$239K", label: "ARR" },
+    arr: { raw: 0, display: "$238K", label: "ARR" },
     payingSubscribers: {
       raw: 6000,
       display: "6,000+",
@@ -229,6 +219,7 @@ export async function getMarketingMetrics(): Promise<MarketingMetricsSnapshot> {
 
   try {
     const response = await fetch(url, {
+      signal: AbortSignal.timeout(5000),
       headers: { Authorization: `Bearer ${accessToken}` },
       next: { revalidate: 3600 },
     });

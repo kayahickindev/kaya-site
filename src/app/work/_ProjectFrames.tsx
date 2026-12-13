@@ -3,6 +3,7 @@
 import {
   createContext,
   useContext,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -93,12 +94,12 @@ export function useProjectFrame(slug: string, first = 0) {
   const store = useContext(FramesContext);
   if (!store) throw new Error("ProjectFrames is missing");
   const [frames, setFrames] = store;
-  function select(update: SetStateAction<number>) {
+  const select = useCallback((update: SetStateAction<number>) => {
     setFrames((current) => {
       const previous = current[slug] ?? first;
       const next = typeof update === "function" ? update(previous) : update;
       return next === previous ? current : { ...current, [slug]: next };
     });
-  }
+  }, [first, setFrames, slug]);
   return [frames[slug] ?? first, select] as const;
 }

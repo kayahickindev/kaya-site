@@ -2,22 +2,50 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { credentialGroups } from "../src/data/credentials.ts";
-import { storeReach } from "../src/data/store-reach.ts";
+import { recordedReach, formatReach } from "../src/data/store-reach.ts";
 
-const summary = readFileSync("public/llms.txt", "utf8");
-const profile = readFileSync("public/llms-full.txt", "utf8");
+const summary = readFileSync("src/data/llms.txt", "utf8");
+const profile = readFileSync("src/data/llms-full.txt", "utf8");
 
-test("Home rounds the combined iOS and Android download count down", () => {
-  const installs = 85_860 + 22_946;
-  assert.equal(storeReach.users, `${Math.floor(installs / 1000)}K+`);
+test("the portfolio uses the store report floor without exposing source data", () => {
+  const next = formatReach({ ...recordedReach, floor: 120_000, other: "private" });
+  assert.equal(formatReach(recordedReach)?.display, "109K+");
+  assert.deepEqual(next, {
+    asOf: recordedReach.asOf,
+    appStoreThrough: recordedReach.appStoreThrough,
+    googlePlayThrough: recordedReach.googlePlayThrough,
+    display: "120K+",
+  });
+});
+
+test("ignore invalid, older and unrounded public store reports", () => {
+  for (const value of [
+    undefined,
+    null,
+    {},
+    { floor: 120001 },
+    { floor: 100000 },
+    { asOf: "2026-12-12" },
+    { asOf: "2027-02-30" },
+    { appStoreThrough: "yesterday" },
+    { appStoreThrough: "2020-01-01" },
+    { googlePlayThrough: "2001-01-01" },
+    { asOf: "3000-01-01" },
+    { googlePlayThrough: "2026-12-14" },
+  ]) {
+    const input = !value || !Object.keys(value).length ? value : { ...recordedReach, ...value };
+    assert.equal(formatReach(input), null);
+  }
 });
 
 test("public text uses store reach and omits retired performance claims", () => {
   for (const copy of [summary, profile]) {
     assert.doesNotMatch(copy, /GitHub (activity|skyline|contributions)|#activity/i);
     assert.match(copy, /https:\/\/github\.com\/kayahickindev\b/);
-    assert.ok(copy.includes(storeReach.users + " users"));
-    assert.ok(copy.includes("People using both stores may count twice"));
+    assert.equal(copy.split("{{storeReport}}").length, 2);
+    assert.match(copy, /Kaya Hickin is an entrepreneur and the co-founder and CTO of MyFutureSelf/);
+    assert.match(copy, /\$3M\+ in (?:client )?sales pipeline/);
+    assert.doesNotMatch(copy, /AI coaching app|weekend (?:experiment|project)|\$2M\+/);
     assert.doesNotMatch(
       copy,
       /paying subscribers|\b\d+[\d,]*\+? (qualified )?meetings|hundreds of (qualified )?meetings/i,
@@ -67,34 +95,22 @@ test("all credential records have real artwork and an up-to-date public entry", 
   const records = credentialGroups.flatMap((group) => group.items);
   assert.equal(new Set(records.map((item) => item.id)).size, records.length);
   assert.equal(records.length, 16);
-  assert.equal(
-    new Set(records.map((item) => item.shortName)).size,
-    records.length,
-  );
+  assert.equal(new Set(records.map((item) => item.shortName)).size, records.length);
   for (const item of records) {
     for (const file of new Set([item.mark, item.darkMark ?? item.mark])) {
       assert.ok(existsSync(`public/logos/credentials/${file}`), item.id);
     }
     assert.ok(!("credentialId" in item), "Keep IDs out of the gallery data");
+    assert.ok(existsSync(`src/app/credentials/artwork/${item.id}.webp`), item.id);
+    const entry = profile.split("\n").find((line) => line.startsWith("- " + item.name + "."));
     assert.ok(
-      existsSync(`src/app/credentials/artwork/${item.id}.webp`),
-      item.id,
-    );
-    const entry = profile
-      .split("\n")
-      .find((line) => line.startsWith("- " + item.name + "."));
-    assert.ok(
-      entry?.includes(item.issuer) &&
-        entry.includes(item.earned) &&
-        entry.includes(item.kind),
+      entry?.includes(item.issuer) && entry.includes(item.earned) && entry.includes(item.kind),
       item.name,
     );
     if (item.verificationUrl) {
       const url = new URL(item.verificationUrl);
       assert.equal(url.protocol, "https:");
-      assert.ok(
-        ["www.credly.com", "learn.microsoft.com"].includes(url.hostname),
-      );
+      assert.ok(["www.credly.com", "learn.microsoft.com"].includes(url.hostname));
     }
   }
 });
@@ -108,19 +124,14 @@ test("five layers use unique tools and local artwork", async () => {
   );
   const names = layers.flatMap((layer) => layer.tools.map((tool) => tool.name));
   assert.equal(names.length, new Set(names).size);
-  assert.doesNotMatch(
-    names.join(" "),
-    /Responses API|Claude API|Whisper|ElevenLabs|Realtime/i,
-  );
+  assert.doesNotMatch(names.join(" "), /Responses API|Claude API|Whisper|ElevenLabs|Realtime/i);
   assert.deepEqual(
     layers[0].tools.map((tool) => tool.name),
     ["Claude Code", "Codex", "Ghostty", "Herdr", "Wispr Flow", "Granola"],
   );
   for (const { name } of layers[0].tools)
     for (const copy of [summary, profile]) assert.ok(copy.includes(name), name);
-  for (const { name, icon, darkIcon } of layers.flatMap(
-    (layer) => layer.tools,
-  )) {
+  for (const { name, icon, darkIcon } of layers.flatMap((layer) => layer.tools)) {
     for (const file of new Set([icon, darkIcon ?? icon])) {
       assert.ok(existsSync(`public/logos/${file}`), name);
     }

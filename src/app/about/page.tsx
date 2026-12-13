@@ -1,5 +1,5 @@
 import { pageMetadata } from "@/lib/page-metadata";
-import { SubpageShell } from "@/components/SubpageShell";
+import { PortfolioShell } from "@/components/PortfolioShell";
 import { Portrait } from "./Portrait";
 
 export const metadata = pageMetadata(
@@ -10,8 +10,8 @@ export const metadata = pageMetadata(
 
 export default function AboutPage() {
   return (
-    <SubpageShell page={metadata}>
+    <PortfolioShell page={metadata}>
       <Portrait />
-    </SubpageShell>
+    </PortfolioShell>
   );
 }

@@ -10,6 +10,8 @@ import {
   type PointerEvent,
 } from "react";
 import Image from "next/image";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { Boxes, Database, Globe, Smartphone, Workflow } from "lucide-react";
 import { siteConfig } from "@/data/content";
 import s from "./Stack.module.css";
@@ -127,7 +129,7 @@ function Plate({ index, id }: { index: number; id: string }) {
   );
 }
 
-export function StackGrid() {
+export function StackGrid({ compact = false }: { compact?: boolean }) {
   const [level, setLevel] = useState(0);
   const [down, setDown] = useState<number | null>(null);
   const scrubbing = useRef(false);
@@ -193,6 +195,51 @@ export function StackGrid() {
     if (stack.current) delete stack.current.dataset.tracking;
     scrubbing.current = false;
     setDown(null);
+  }
+
+  if (compact) {
+    const layer = layers[level];
+    return (
+      <article className="wrap compact">
+        <h1>How I build</h1>
+        <Link className="stack-build" href="/work/myfutureself#engineering">
+          MyFutureSelf engineering <ArrowRight aria-hidden />
+        </Link>
+        <div role="group" className="layers" aria-label="Choose a layer" onKeyDown={navigate}>
+          {layers.map(({ name }, i) => (
+            <button key={name} onClick={() => setLevel(i)} aria-pressed={level === i}>
+              {name}
+            </button>
+          ))}
+        </div>
+        <div className="material">
+          <div className={s.stage + " " + s.miniature} aria-hidden inert>
+            <div className={s.stack}>
+              {layers.map(({ name }, i) => (
+                <button
+                  tabIndex={-1}
+                  key={name}
+                  aria-pressed={i === level}
+                  style={{ "--layer": i, zIndex: layers.length - i } as CSSProperties}
+                >
+                  <Plate id={id} index={i} />
+                  <span className={s.label}>{name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <section aria-live="polite">
+            <h2>{layer.name}.</h2>
+            <p>{layer.description}</p>
+            <ul>
+              {layer.tools.map((tool) => (
+                <li key={tool.name}>{tool.name}</li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      </article>
+    );
   }
 
   return (

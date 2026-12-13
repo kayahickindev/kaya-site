@@ -1,187 +1,164 @@
 "use client";
 
-import {
-  useEffect,
-  useRef,
-  useState,
-  ViewTransition,
-  type CSSProperties,
-} from "react";
+import { useEffect, useRef, useState, ViewTransition, type CSSProperties } from "react";
 import Image from "next/image";
-import { Pause, Play, RotateCcw, ArrowUpRight, X } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Pause, Play, RotateCcw } from "lucide-react";
+import { useSwipe } from "@/components/useSwipe";
 import { useProjectFrame } from "../_ProjectFrames";
 import type { StudyProps } from "../_projectDetails";
 import { variants as takes } from "../_recordsData";
-import { useSwipe } from "@/components/useSwipe";
-import s from "./viral-loop.module.css";
+import { StudyHeader, StudyTitle } from "./StudyHeader";
+import { Details } from "./Details";
 
 const duration = 7000;
-const dashboardActions = [
-  "Inspect agents ↗",
-  "Inspect campaigns ↗",
-  "Full dashboard ↙",
-];
-const agents = [
-  ["Researcher", "Find the audience and the angles."],
-  ["Caster", "Pair creators with the app’s pitch."],
-  ["Writer", "Turn the brief into different opening lines."],
-  ["Producer", "Bring the creator and script together."],
-  ["Launcher", "Get the videos in front of an audience."],
-  ["Analyst", "The strongest hooks go to human creators."],
-];
-const contributions = [
-  "Service design & pricing",
-  "Campaign dashboard",
-  "Content generation pipeline",
-];
-// Exact public-demo copy, split only at editorial phrase boundaries.
 const phrases = [
   ["POV: you found", "the app that planned", "your week in 6 seconds."],
   ["I deleted", "4 productivity apps", "after I tried this one."],
-  ["Why is no one", "talking about", "this app yet."],
+  ["Why is no one", "talking about", "this app yet?"],
+];
+const examples = [
+  "Maya has six seconds to plan her week. Show the calendar filling up before she finishes her coffee.",
+  "Devon deletes four apps. Start on his home screen and let the disappearing icons make the point.",
+  "Sofia found a study trick. Open with the question she’d send to her group chat.",
+];
+const steps = [
+  [
+    "Researcher",
+    "Finds people with a reason to try the product. Here, it’s people juggling a week’s worth of plans.",
+  ],
+  [
+    "Caster",
+    "Matches the idea to a creator. Maya shows her routine, Devon reviews tech and Sofia shares study tips.",
+  ],
+  ["Writer", "Gives each creator a different opening line for the same product."],
+  ["Producer", "Pairs the script with a shot list and makes a short video for each version."],
+  ["Launcher", "Publishes the versions so the team can see which openings hold attention."],
+  [
+    "Analyst",
+    "Compares results and sends the strongest ideas back to creators for the next round.",
+  ],
 ];
 
 export default function ViralLoop({ detail }: StudyProps) {
   const [take, setTake] = useProjectFrame(detail.slug);
   const [playing, setPlaying] = useState(false);
   const [elapsed, setElapsed] = useState(0);
-  const [panel, setPanel] = useState<"agents" | "credits">("agents");
-  const [agent, setAgent] = useState(0);
-  const [zoom, setZoom] = useState(0);
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [step, setStep] = useState(0);
+  const offset = useRef(0);
   const [id, creator, hook] = takes[take];
   const finished = elapsed >= duration && take === takes.length - 1;
-  const beat = Math.min(2, Math.floor(elapsed / (duration / 3)));
+  const beat = Math.min(2, Math.floor((3 * elapsed) / duration));
 
   useEffect(() => {
     if (!playing) return;
-    if (document.hidden) {
-      setPlaying(false);
-      return;
-    }
-    const started = performance.now() - elapsed;
-    const timer = window.setInterval(() => {
-      const next = performance.now() - started;
-      setElapsed(Math.min(next, duration));
-      if (next >= duration) setPlaying(false);
-    }, 40);
+    const start = performance.now() - offset.current;
     const pause = () => {
       if (document.hidden) setPlaying(false);
     };
+    const timer = window.setInterval(() => {
+      const now = Math.min(performance.now() - start, duration);
+      offset.current = now;
+      setElapsed(now);
+      if (now >= duration) {
+        clearInterval(timer);
+        if (take === takes.length - 1) setPlaying(false);
+        else {
+          offset.current = 0;
+          setElapsed(0);
+          setTake(take + 1);
+        }
+      }
+    }, 40);
     document.addEventListener("visibilitychange", pause);
     return () => {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", pause);
     };
-    // elapsed is the starting offset; adding it would recreate the clock on every tick.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, take]);
-
-  // Advance only after a completed take. A user pause never advances the reel.
-  useEffect(() => {
-    if (elapsed < duration || take === takes.length - 1) return;
-    setTake(take + 1);
-    setElapsed(0);
-    setPlaying(true);
-    // useProjectFrame's setter is intentionally not referentially stable.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [elapsed, take]);
+  }, [playing, take, setTake]);
 
   function select(index: number) {
     setPlaying(false);
     setElapsed(0);
+    offset.current = 0;
     setTake(index);
   }
   function toggle() {
-    if (finished) {
-      setTake(0);
-      setElapsed(0);
-    }
+    if (finished) select(0);
     setPlaying(!playing);
   }
-  function inspect(next: "agents" | "credits") {
-    setPlaying(false);
-    setPanel(next);
-    setZoom(0);
-    dialog.current?.showModal();
-  }
-  const swipe = useSwipe((by) =>
-    select((take + by + takes.length) % takes.length),
+  const swipe = useSwipe((by) => select((take + by + takes.length) % takes.length));
+  const action = playing ? "Pause" : finished ? "Replay" : "Play scripts";
+  const dashboard = (
+    <Image
+      src="/products/viral-loop/dashboard.webp"
+      width={1500}
+      height={622}
+      unoptimized
+      alt="Example Viral Loop dashboard showing the six campaign roles and three creator scripts"
+    />
   );
 
   return (
-    <section
-      id="project-stage"
-      className={s.stage}
-      aria-label="Viral Loop project study"
-    >
-      <header className={s.heading}>
-        <ViewTransition
-          name={"title-" + detail.slug}
-          share="case-title"
-          default="none"
-        >
-          <h1 className={s.title}>{detail.project.name}</h1>
-        </ViewTransition>
-        <p className={s.tagline}>
-          Six agents turn app briefs into{" "}
-          <br />
-          <em>creator videos.</em>
+    <article className="wrap mini-case vl" id="project-stage">
+      <StudyHeader detail={detail} />
+      <div className="film-header">
+        <StudyTitle detail={detail} />
+        <p>
+          I built a system that turns one product brief into short videos for creators. Each version
+          starts with a different opening line.
         </p>
-        <button className={s.about} aria-haspopup="dialog" onClick={() => inspect("credits")}>
-          What I built <ArrowUpRight size={15} />
-        </button>
-      </header>
-      <div className={s.surface} data-playing={playing}>
+        <a href="#behind-the-loop" className="line-link" onClick={() => setPlaying(false)}>
+          How it works <ArrowDown aria-hidden />
+        </a>
+      </div>
+      <div className="film" role="group" aria-label="Example scripts">
         <div
-          className={s.reel}
-          style={
-            {
-              "--take": take,
-              "--progress": elapsed / duration,
-            } as CSSProperties
-          }
-          {...swipe}
+          className="film-media"
+          style={{ "--take": take, "--progress": elapsed / duration } as CSSProperties}
         >
-          {takes.map(([key, name], i) => (
-            <ViewTransition key={key} name={take === i ? `clip-${key}` : undefined} share="case-clip" default="none">
-              <button
-                className={s.frame}
-                data-active={take === i}
-                onClick={() => select(i)}
-                aria-label={`0${i + 1} ${name}, select sample hook`}
-                aria-pressed={take === i}
+          <div className="strip" {...swipe}>
+            {takes.map(([key, name], i) => (
+              <ViewTransition
+                key={key}
+                name={take === i ? "clip-" + key : undefined}
+                share="case-clip"
+                default="none"
               >
-                <span className={s.crop}>
+                <button
+                  onClick={() => select(i)}
+                  aria-label={"Select " + name + "’s opening line"}
+                  aria-pressed={take === i}
+                >
                   <Image
                     src={"/products/viral-loop/" + key + ".webp"}
                     alt={name + ", AI creator from the public demo"}
                     fill
                     sizes="(max-width: 759px) 80vw, 65vw"
                     loading="eager"
-                    className={s.portrait}
+                    draggable={false}
                   />
-                </span>
-                <span className={s.frameTop}>
-                  <span>0{i + 1}</span>{" "}
-                  <span>{name}</span>
-                </span>
-                <span className={s.vertical} aria-hidden="true">
-                  {name}
-                </span>
-              </button>
-            </ViewTransition>
-          ))}
+                  <span className="top-caption">
+                    <span>0{i + 1}</span>
+                    <b>{name}</b>
+                  </span>
+                  <span className="vertical" aria-hidden>
+                    {name}
+                  </span>
+                </button>
+              </ViewTransition>
+            ))}
+          </div>
           <ViewTransition name="clip-script" share="case-script" default="none">
-            <div className={s.caption} key={id} data-playing={playing}>
-              <p className={s.kicker}>{creator}’s opening line</p>
-              <blockquote aria-label={hook}>
+            <div className="dialogue">
+              <span className="kicker">{creator}’s opening line</span>
+              <blockquote key={id}>
                 {phrases[take].map((phrase, i) => (
                   <span
                     key={phrase}
-                    aria-hidden="true"
-                    data-lit={!playing || i <= beat}
-                    data-current={playing ? i === beat : i === 2}
+                    className={
+                      "phrase" +
+                      (i === (playing ? beat : 2) ? " lit" : playing && i > beat ? " dim" : "")
+                    }
                   >
                     {phrase}
                     {i < 2 ? " " : ""}
@@ -190,228 +167,112 @@ export default function ViralLoop({ detail }: StudyProps) {
               </blockquote>
             </div>
           </ViewTransition>
-          <span className={s.edition} aria-hidden="true">
-            VL / {detail.timeframe}
-          </span>
         </div>
-        <div className={s.transport}>
+        <div className="transport">
           <button
-            className={s.play}
+            className="play"
             onClick={toggle}
-            aria-label={
-              playing
-                ? "Pause scripts"
-                : finished
-                  ? "Replay scripts"
-                  : "Play scripts"
-            }
+            aria-label={playing ? "Pause scripts" : finished ? "Replay scripts" : "Play scripts"}
           >
-            {playing ? (
-              <Pause size={17} fill="currentColor" />
-            ) : finished ? (
-              <RotateCcw size={17} />
-            ) : (
-              <Play size={17} fill="currentColor" />
-            )}
-            <span>
-              {playing ? "Pause" : finished ? "Replay" : "Play scripts"}
-            </span>
+            {playing ? <Pause /> : finished ? <RotateCcw /> : <Play />}
+            <span>{action}</span>
           </button>
           <div
-            className={s.timeline}
-            aria-label="Choose a sample creator"
+            className="timeline"
+            role="group"
+            aria-label="Choose a creator"
             onKeyDown={(e) => {
-              if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+              if (
+                (e.key !== "ArrowLeft" && e.key !== "ArrowRight") ||
+                e.altKey ||
+                e.metaKey ||
+                e.ctrlKey
+              )
+                return;
               e.preventDefault();
-              const buttons = Array.from(
-                e.currentTarget.querySelectorAll("button"),
-              );
-              const focused = buttons.indexOf(e.target as HTMLButtonElement);
+              const buttons = Array.from(e.currentTarget.querySelectorAll("button"));
+              const i = buttons.indexOf(e.target as HTMLButtonElement);
               const next =
-                ((focused < 0 ? take : focused) +
-                  (e.key === "ArrowRight" ? 1 : -1) +
-                  takes.length) %
+                ((i < 0 ? take : i) + (e.key === "ArrowRight" ? 1 : -1) + takes.length) %
                 takes.length;
               select(next);
               buttons[next]?.focus();
             }}
           >
             {takes.map(([key, name], i) => (
-              <button
-                key={key}
-                onClick={() => select(i)}
-                aria-pressed={take === i}
-              >
-                <span className={s.track}>
-                  <span
+              <button key={key} aria-pressed={take === i} onClick={() => select(i)}>
+                <span className="track">
+                  <i
                     style={{
-                      width: `${i < take ? 100 : i === take ? (elapsed / duration) * 100 : 0}%`,
+                      width: (i < take ? 100 : i === take ? (elapsed / duration) * 100 : 0) + "%",
                     }}
                   />
                 </span>
-                <span className={s.trackLabel}>
-                  <small>0{i + 1}</small>{" "}
+                <span className="track-tag">
+                  <small>0{i + 1}</small>
                   {name}
                 </span>
               </button>
             ))}
           </div>
-          <span className={s.time}>
-            {String(Math.floor((take * duration + elapsed) / 1000)).padStart(
-              2,
-              "0",
-            )}
-            <span> / 21s</span>
-          </span>
+          <div className="time">
+            <b>{String(Math.floor((take * duration + elapsed) / 1000)).padStart(2, "0")}</b> / 21s
+          </div>
         </div>
       </div>
-      <footer className={s.notes}>
-        <p>
-          Script rehearsal <span>· AI portraits · No audio</span>
-        </p>
-        <button aria-haspopup="dialog" onClick={() => inspect("agents")}>
-          Behind the loop <span>6 agents</span>
-          <ArrowUpRight size={14} />
-        </button>
-      </footer>
-      <p className="sr-only" aria-live="polite">
-        Take {take + 1}, {creator}. {hook}
-      </p>
-      <dialog
-        ref={dialog}
-        className={s.modal}
-        aria-label="Behind Viral Loop"
-        onClose={() => setZoom(0)}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) dialog.current?.close();
-        }}
-      >
-        <div className={s.modalInner}>
-          <header className={s.modalHeader}>
-            <div className={s.tabs}>
-              <button
-                aria-pressed={panel === "agents"}
-                onClick={() => {
-                  setPanel("agents");
-                  setZoom(0);
-                }}
-              >
-                The six agents
+      <div className="film-end">Sample scripts · AI portraits · No audio</div>
+      <span className="sr-only" aria-live="polite">
+        {creator}. {hook}
+      </span>
+      <section className="behind" id="behind-the-loop" aria-labelledby="how-it-works">
+        <div>
+          <span className="kicker">Behind the loop</span>
+          <h2 id="how-it-works">
+            One brief. <span className="tone">Three openings.</span>
+          </h2>
+          <p>The brief is simple. Make planning your week look easy.</p>
+          <p className="shot-note" aria-live="polite">
+            {examples[take]}
+          </p>
+          <div className="segments" role="group" aria-label="Example shot ideas">
+            {takes.map(([key, name], i) => (
+              <button key={key} aria-pressed={take === i} onClick={() => select(i)}>
+                {name}
               </button>
-              <button
-                aria-pressed={panel === "credits"}
-                onClick={() => {
-                  setPanel("credits");
-                  setZoom(0);
-                }}
-              >
-                My build
-              </button>
-            </div>
-            <button
-              className={s.close}
-              autoFocus
-              onClick={() => dialog.current?.close()}
-              aria-label="Close details"
-            >
-              <X size={21} />
-            </button>
-          </header>
-          {panel === "agents" ? (
-            <div className={s.workflow}>
-              <div className={s.agentCopy}>
-                <p className={s.eyebrow}>From brief to audience</p>
-                <h2>
-                  Behind
-                  <br />
-                  <em>the loop.</em>
-                </h2>
-                <div
-                  className={s.agentButtons}
-                  aria-label="Explore the six agents"
-                >
-                  {agents.map(([name], i) => (
-                    <button
-                      key={name}
-                      onClick={() => { setAgent(i); setZoom(1); }}
-                      aria-pressed={agent === i}
-                    >
-                      <small>0{i + 1}</small>{" "}
-                      {name}
-                    </button>
-                  ))}
-                </div>
-                <p className={s.agentDetail} aria-live="polite">
-                  {agents[agent][1]}
-                </p>
-              </div>
-              <figure className={s.dashboard}>
-                <button
-                  onClick={() => setZoom((zoom + 1) % dashboardActions.length)}
-                  aria-label={dashboardActions[zoom]}
-                >
-                  <span className={s.inspection}>
-                    <span
-                      className={s.detail}
-                      data-zoom={zoom}
-                      style={{
-                        "--agent-y": 120 + agent * 80,
-                        "--creator-y": 139 + take * 94,
-                      } as CSSProperties}
-                    >
-                      <Image
-                        src="/products/viral-loop/dashboard.webp"
-                        width={1500}
-                        height={622}
-                        loading="lazy"
-                        unoptimized
-                        draggable={false}
-                        alt={zoom === 1 ? agents[agent][0] + " in the demo dashboard" : zoom === 2 ? creator + "’s demo campaign" : "Viral Loop demo dashboard"}
-                      />
-                    </span>
-                  </span>
-                  <span>{dashboardActions[zoom]}</span>
-                </button>
-                <figcaption>
-                  Public demo · Illustrative campaign data
-                </figcaption>
-              </figure>
-            </div>
-          ) : (
-            <div className={s.build}>
-              <div>
-                <p className={s.eyebrow}>
-                  Kaya Hickin / {detail.role} / {detail.timeframe}
-                </p>
-                <h2>
-                  I built
-                  <br />
-                  <em>the whole loop.</em>
-                </h2>
-                <p className={s.buildIntro}>
-                  An app’s pitch becomes short videos, distributed through
-                  creators.
-                </p>
-              </div>
-              <div className={s.buildDetails}>
-                {contributions.map((item, i) => (
-                  <p key={item}>
-                    <small>0{i + 1}</small>{" "}
-                    {item}
-                  </p>
-                ))}
-                <span>AI video / Creator campaigns</span>
-                <strong>{detail.outcome}</strong>
-                <p className={s.disclosure}>
-                  The rehearsal uses public-demo scripts and AI creator stills.
-                  These are sample hooks, not customer testimonials or video
-                  clips.
-                </p>
-              </div>
-            </div>
-          )}
+            ))}
+          </div>
+          <p>
+            I designed the service, set the pricing and built the campaign dashboard and content
+            pipeline. Six AI agents split the work.
+          </p>
+          <a className="line-link" href={detail.project.links.website}>
+            Explore Viral Loop <ArrowUpRight aria-hidden />
+          </a>
         </div>
-      </dialog>
-    </section>
+        <div className="campaign">
+          <Details
+            title="Campaign dashboard"
+            label={dashboard}
+            buttonClass="enlarge"
+            accessibleLabel="Enlarge the example campaign dashboard"
+            variant="full"
+          >
+            {dashboard}
+          </Details>
+          <small>Public demo with illustrative campaign data</small>
+          <div className="clients agent-list" role="group" aria-label="Campaign steps">
+            {steps.map(([name], i) => (
+              <button key={name} onClick={() => setStep(i)} aria-pressed={step === i}>
+                <small>0{i + 1}</small>
+                {name}
+              </button>
+            ))}
+          </div>
+          <p className="step-detail" aria-live="polite">
+            <b>{steps[step][0]}</b> {steps[step][1]}
+          </p>
+        </div>
+      </section>
+    </article>
   );
 }

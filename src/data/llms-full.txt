@@ -1,6 +1,6 @@
 # Kaya Hickin
 
-Kaya Hickin is the co-founder and CTO of MyFutureSelf in Cincinnati, Ohio. He leads engineering across the iOS and Android apps, AI and university platform. He co-founded the company with Giancarlo Sarti, who leads growth and go-to-market. MyFutureSelf is his third profitable company and is backed by Cintrifuse Capital.
+Kaya Hickin is an entrepreneur and the co-founder and CTO of MyFutureSelf, an AI company backed by Cintrifuse Capital. He and Giancarlo Sarti have built three companies together since meeting at Miami University.
 
 [Canonical founder overview](https://kayahickin.com/)
 
@@ -10,7 +10,7 @@ February 2025 to present. MyFutureSelf turns a long-term goal into a daily plan.
 
 Kaya built the iOS app in SwiftUI and the Android app in React Native, using Firebase and WebRTC for live voice conversations. He also built the AI, backend and university platform. The university platform introduces students to alumni who work in fields they want to explore. His current work includes bringing the agent to universities and corporations.
 
-The portfolio's “108K+ users” figure combines first-time App Store downloads through December 10, 2026 and Google Play first installs through December 8, 2026. People using both stores may count twice. The figure is rounded down and does not measure active users.
+{{storeReport}}
 
 [Case study and product links](https://kayahickin.com/work/myfutureself)
 
@@ -22,7 +22,7 @@ The case study uses public-demo scripts and AI creator stills. Its sample hooks 
 
 [Case study](https://kayahickin.com/work/viral-loop)
 
-## Dog AI, independent builder
+## Dog AI, independent project
 
 2025. Dog AI is an iPhone app that estimates a dog's mood from photos and video. Kaya trained his own multimodal language model to read canine body language, then turned the project into a paid App Store app.
 
@@ -32,7 +32,7 @@ The case study uses public-demo scripts and AI creator stills. Its sample hooks 
 
 June 2024 to February 2025. Appointra was a cold outreach agency for AI startups. Kaya built the outbound system that identified interested buyers in email replies and connected them with the appropriate sales team.
 
-The company reached $20K MRR in under three months and generated $2M+ in client sales pipeline. These are historical Appointra milestones. The company wound down in 2025 so the founders could focus on MyFutureSelf.
+The company reached $20K MRR in under three months and generated $3M+ in client sales pipeline. These are historical Appointra milestones. The company wound down in 2025 so the founders could focus on MyFutureSelf.
 
 [Case study](https://kayahickin.com/work/appointra)
 
@@ -44,7 +44,7 @@ January 2023 to June 2024. Kaya co-founded LeadBoost Pro in his college dorm dur
 
 ## Background and education
 
-Kaya paid for his first computer by landscaping with his father. He learned to code in middle school by running Minecraft servers and making Roblox games. He graduated as valedictorian in 2022 and was a three-sport athlete.
+Kaya grew up in a small farm town in Ohio. He paid for his first computer by landscaping with his father. He learned to code in middle school by running Minecraft servers and making Roblox games. He graduated as valedictorian in 2022 and was a three-sport athlete.
 
 He paid his own way through Miami University and graduated cum laude in May 2026 with a B.S. in Business, a Marketing major and an Entrepreneurship minor. He also earned Dean's List honors. During college, he spent a semester living in Europe while studying in Luxembourg.
 

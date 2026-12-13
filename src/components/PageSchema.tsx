@@ -6,7 +6,7 @@ import type { PageMetadata } from "@/lib/page-metadata";
 const home = siteConfig.url + "/";
 const person = { "@id": home + "#kaya" };
 const website = { "@id": home + "#website" };
-const company = { "@id": home + "#myfutureself" };
+const company = { "@id": siteConfig.social.myfutureself + "#organization" };
 const { github, linkedin, twitter, instagram, myfutureself } =
   siteConfig.social;
 
@@ -114,6 +114,7 @@ export function PageSchema({ page }: { page: PageMetadata }) {
       ...(profile && {
         image: home + "headshot.jpg",
         jobTitle: "Co-founder and CTO",
+        description: siteConfig.seo.bio,
         worksFor: company,
         sameAs: [github, linkedin, twitter, instagram],
       }),
@@ -125,7 +126,7 @@ export function PageSchema({ page }: { page: PageMetadata }) {
         },
         award: siteConfig.recognitions
           .filter((honor) => !honor.program)
-          .map((honor) => honor.name),
+          .map(({ name, organization, year }) => [name, organization, year].join(", ")),
       }),
     },
   ];
@@ -139,6 +140,8 @@ export function PageSchema({ page }: { page: PageMetadata }) {
             ...company,
             name: "MyFutureSelf",
             url: myfutureself,
+            sameAs: ["https://www.linkedin.com/company/my-future-self/"],
+            subjectOf: { "@type": "WebPage", url: myfutureself + "mission" },
             founder: [person, { "@type": "Person", name: "Giancarlo Sarti" }],
           },
         ]

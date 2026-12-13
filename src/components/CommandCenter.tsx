@@ -4,7 +4,6 @@ import { useEffect, useRef, type ComponentType } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { storeReach } from "@/data/store-reach";
 import { siteConfig } from "@/data/content";
 import { ParticleMorph } from "./ParticleMorph";
 import { RouteScene } from "./transitions/RouteScene";
@@ -128,7 +127,7 @@ function ramp(start: number, end: number, position: number) {
   return t * t * (3 - 2 * t);
 }
 
-export function CommandCenter() {
+export function CommandCenter({ downloads }: { downloads: string }) {
   const stage = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -205,7 +204,7 @@ export function CommandCenter() {
                   Co-founder &amp; CTO at <strong>MyFutureSelf</strong>
                 </p>
                 <p className={styles.downloads}>
-                  <span>{storeReach.users}</span> downloads
+                  <span>{downloads}</span> first-time downloads
                 </p>
               </div>
               <div className={styles.actions}>

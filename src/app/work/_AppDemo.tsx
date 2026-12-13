@@ -50,13 +50,13 @@ const wrap = (index: number) => (index + total) % total;
 type DemoProps = {
   screenIndex: number;
   onScreenChange: (index: number) => void;
-  tour?: boolean;
+  carousel?: boolean;
 };
 
 export function AppDemo({
   screenIndex: index,
   onScreenChange,
-  tour = false,
+  carousel = false,
 }: DemoProps) {
   const front = useRef<HTMLButtonElement>(null);
   const chapters = useRef<HTMLDivElement>(null);
@@ -112,7 +112,7 @@ export function AppDemo({
       role="region"
       aria-label="MyFutureSelf sample screens"
       data-product="myfutureself"
-      data-tour={tour || undefined}
+      data-carousel={carousel || undefined}
       data-screen={screens[index].file}
       onKeyDown={(event) => {
         if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -141,7 +141,7 @@ export function AppDemo({
           const half = Math.floor(total / 2);
           const offset = wrap(i - index + half) - half;
           const current = offset === 0;
-          const hidden = offset > 1 || offset < (tour ? -1 : 0);
+          const hidden = offset > 1 || offset < (carousel ? -1 : 0);
           const target = current ? wrap(index + 1) : i;
           return (
             <button
@@ -186,7 +186,7 @@ export function AppDemo({
           );
         })}
       </div>
-      {tour && (
+      {carousel && (
         <div className={styles.transport}>
           <button
             type="button"

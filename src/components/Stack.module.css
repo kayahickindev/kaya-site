@@ -398,3 +398,16 @@
     gap: min(2cqw, 9px);
   }
 }
+
+.stage.miniature {
+  width: 100%;
+  height: clamp(275px, 85vw, 425px);
+  display: block;
+}
+.miniature .stack {
+  width: min(100%, 450px);
+  margin: auto;
+}
+.miniature .label {
+  font-size: clamp(12px, 3.5vw, 17px);
+}

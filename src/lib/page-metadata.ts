@@ -11,11 +11,10 @@ export function pageMetadata(path: string, name: string, description: string) {
   const card = previewCards.find((preview) => preview.slug === slug);
   const images = [
     {
-      url: card ? `/opengraph-image/${card.slug}` : "/opengraph-image",
+      url: (card ? `/opengraph-image/${card.slug}` : "/opengraph-image") + "?v=20261213",
       width: 1200,
       height: 630,
-      alt:
-        card?.alt ?? "Kaya Hickin, co-founder and CTO, building MyFutureSelf.",
+      alt: card?.alt ?? "Kaya Hickin. Co-founder & CTO at MyFutureSelf.",
     },
   ];
   return {

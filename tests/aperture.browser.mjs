@@ -68,11 +68,11 @@ function inspectIntro(width) {
   const main = document.querySelector('main');
   if (/skyline|contributions|one building per day|back to intro|total downloads/i.test(main.innerText))
     issues.push('removed skyline copy remains');
-  if ((main.innerText.match(/108K\+\s+downloads/g) || []).length !== 1)
-    issues.push('expected one visible 108K+ downloads');
+  if ((main.innerText.match(/\b\d+K\+\s+first-time downloads/g) || []).length !== 1)
+    issues.push('expected one visible first-time download count');
   const download = all('main *').filter(el =>
-    /108K\+\s+downloads/.test(el.textContent) &&
-    ![...el.children].some(child => /108K\+\s+downloads/.test(child.textContent)));
+    /\b\d+K\+\s+first-time downloads/.test(el.textContent) &&
+    ![...el.children].some(child => /\b\d+K\+\s+first-time downloads/.test(child.textContent)));
   if (download.length !== 1 || !visible(download[0]) ||
       download[0].closest('a, button, [role="button"], [tabindex]') ||
       download[0].querySelector('a, button, svg, canvas'))
@@ -157,7 +157,7 @@ const tapDuring = async (trigger, animation, destination) => {
     return false;
   })()`);
   assert.ok(found, "missing animation " + animation);
-  await tap(`nav a[href="${destination}"]`);
+  await tap(`header a[href="${destination}"]`);
   await evaluate('document.getAnimations().filter(a => a.playState === "paused" && a.effect?.pseudoElement).forEach(a => a.play())');
   for (let i = 0; i < 80; i++) {
     if (await evaluate(`location.pathname === "${destination}" && !document.getAnimations().some(a =>
@@ -192,7 +192,7 @@ try {
   await ready();
   await intro();
   assert.equal(await evaluate("document.querySelector('main h1').textContent"), "Kaya Hickin.");
-  assert.match(await evaluate("document.querySelector('meta[name=description]').content"), /108K\+ first-time downloads/);
+  assert.match(await evaluate("document.querySelector('meta[name=description]').content"), /^Three-time founder Kaya Hickin is the co-founder and CTO of MyFutureSelf/);
   assert.match(await evaluate("document.querySelector('main [data-layer] p').textContent"), /Co-founder & CTO at MyFutureSelf/);
   await wheel(1400);
   await intro();
@@ -393,7 +393,7 @@ try {
   // front device. Enter on a chapter should keep the visible selection.
   await evaluate(`document.querySelector('main header a[href="/work/myfutureself"]').click()`);
   for (let i = 0; i < 100; i++) {
-    if (await evaluate("!!document.querySelector('main [data-tour]')")) break;
+    if (await evaluate("!!document.querySelector('main [data-carousel]')")) break;
     await sleep(20);
   }
   await evaluate(`document.querySelector('${advance}').focus()`);
@@ -407,7 +407,7 @@ try {
   assert.equal(await evaluate(`document.activeElement === document.querySelector('${chapter}')`), true);
   await key("Enter");
   await sleep(120);
-  assert.equal(await evaluate("document.querySelector('[data-tour]').dataset.screen"), "day");
+  assert.equal(await evaluate("document.querySelector('[data-carousel]').dataset.screen"), "day");
   console.log("PASS gallery keyboard focus follows the screen and its chapter");
   await send("Page.navigate", { url: new URL("/contact", url).href });
   const launch = 'button[aria-label="Launch paper airplane"]';

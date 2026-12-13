@@ -1,225 +1,164 @@
 "use client";
 
-import { useState, useRef, ViewTransition, type CSSProperties } from "react";
 import Image from "next/image";
-import { ArrowUpRight, Plus, Minus } from "lucide-react";
+import { useRef, useState, ViewTransition } from "react";
+import { ArrowRight, ArrowLeft, ArrowUpRight, LayoutGrid, Plus, X } from "lucide-react";
 import { useSwipe } from "@/components/useSwipe";
-import { useProjectFrame } from "../_ProjectFrames";
+import { StudyHeader, StudyTitle } from "./StudyHeader";
 import type { StudyProps } from "../_projectDetails";
 import { sites } from "../_recordsData";
-import s from "./leadboost-pro.module.css";
+
+const wallOrder = [3, 0, 1, 2, 4];
+
+function Website({ index, thumbnail = false }: { index: number; thumbnail?: boolean }) {
+  const { id, name } = sites[index];
+  return (
+    <Image
+      src={"/products/leadboost-pro/" + id + ".webp"}
+      width={1460}
+      height={913}
+      loading="eager"
+      unoptimized
+      draggable={false}
+      alt={thumbnail ? "" : name + " homepage"}
+    />
+  );
+}
 
 export default function LeadBoostPro({ detail }: StudyProps) {
-  const [index, setIndex] = useProjectFrame(detail.slug);
-  const [view, setView] = useState<"full" | "detail">("full");
-  const notes = useRef<HTMLDialogElement>(null);
-  const [direction, setDirection] = useState(1);
-  const site = sites[index];
-  const closeup = view === "detail";
-  function select(next: number) {
-    setDirection(next > index ? 1 : -1);
-    setIndex((next + sites.length) % sites.length);
+  const [selected, setSelected] = useState(-1);
+  const site = sites[selected];
+  const dialog = useRef<HTMLDialogElement>(null);
+  const art = useRef<HTMLDivElement>(null);
+  const swipe = useSwipe((by) => {
+    if (site) setSelected((selected + by + sites.length) % sites.length);
+  });
+
+  function select(index: number, fromArt = false) {
+    setSelected(index);
+    if (fromArt || matchMedia("(max-width: 720px)").matches) {
+      requestAnimationFrame(() => {
+        const target = art.current;
+        target?.querySelector("button")?.focus({ preventScroll: true });
+        target?.scrollIntoView({ block: "nearest" });
+      });
+    }
   }
-  const swipe = useSwipe((by) => select(index + by));
 
   return (
-    <section
-      id="project-stage"
-      className={s.stage}
-      onKeyDown={(event) => {
-        if (event.key === "Escape" && !notes.current?.open) setView("full");
-      }}
-      style={
-        {
-          "--site-color": site.color,
-          "--direction": direction,
-        } as CSSProperties
-      }
-    >
-      <header className={s.heading}>
-        <p className={s.eyebrow}>Profitable from month one</p>
-        <ViewTransition
-          name={"title-" + detail.slug}
-          share="case-title"
-          default="none"
-        >
-          <h1 className={s.title}>{detail.project.name}</h1>
-        </ViewTransition>
-        <button
-          className={s.about}
-          aria-haspopup="dialog"
-          aria-label="20+ sites / The story of LeadBoost Pro"
-          aria-controls="leadboost-notes"
-          onClick={(event) => {
-            event.currentTarget.focus();
-            notes.current?.showModal();
-          }}
-        >
-          <span>
-            20+ sites <span className={s.aboutLabel}>/ The story</span>
-          </span>
-          <Plus size={18} aria-hidden="true" />
-        </button>
-      </header>
-
-      <aside className={s.story}>
-        <div className={s.folio} aria-hidden="true">
-          <span>0{index + 1}</span>
-          <span>/ 03</span>
-        </div>
-        <div className={s.client} key={site.id} aria-live="polite">
-          <p className={s.eyebrow}>{closeup ? "Design detail" : "Selected client"}</p>
-          <h2>{site.name}</h2>
-          <p className={s.brief}>{closeup ? site.focus : site.brief}</p>
-        </div>
-      </aside>
-
-      <figure
-        className={s.gallery}
-        {...swipe}
-        tabIndex={0}
-        aria-label="Client website gallery. Use left and right arrow keys to browse."
-        onKeyDown={(event) => {
-          if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-            event.preventDefault();
-            select(index + (event.key === "ArrowRight" ? 1 : -1));
-          }
-        }}
-      >
-        <div className={s.deck}>
-          <nav className={s.siteList} aria-label="Client gallery">
-            {sites.map((item, i) => {
-              const depth = (i - index + sites.length - 1) % sites.length;
-              return (
-                <button
-                  key={item.id}
-                  aria-describedby={`client-${item.id}`}
-                  title={item.name}
-                  aria-pressed={index === i}
-                  onClick={(event) => {
-                    event.currentTarget.focus();
-                    select(i);
-                  }}
-                  style={
-                    {
-                      "--tab-color": item.color,
-                      "--depth": depth,
-                    } as CSSProperties
-                  }
-                >
-                  <span className={s.tabNumber}>0{i + 1}</span>
-                  <span id={`client-${item.id}`} className={s.fullName}>{item.name}</span>
-                  <span className={s.shortName}>{item.short}</span>
-                  <span className={s.tabPreview} aria-hidden="true">
-                    <Image
-                      src={"/products/leadboost-pro/" + item.id + ".webp"}
-                      alt=""
-                      fill
-                      sizes="72px"
-                      draggable={false}
-                    />
-                  </span>
-                  <span className={s.tabMark} aria-hidden="true">
-                    {index === i ? "●" : "+"}
-                  </span>
-                </button>
-              );
-            })}
-          </nav>
-          <div className={s.mount}>
-            <ViewTransition name={`client-${site.id}`} share="case-anchor" default="none">
-              <div className={s.imageArea} data-view={view}>
-                <div
-                  className={s.capture}
-                  key={site.id}
-                  style={{
-                    "--focus": site.position,
-                    "--zoom": site.zoom,
-                    "--inset": site.inset,
-                  } as CSSProperties}
-                >
-                  <Image
-                    src={"/products/leadboost-pro/" + site.id + ".webp"}
-                    alt={
-                      site.name +
-                      " current homepage capture" +
-                      (closeup ? ", detail: " + site.focus : "")
-                    }
-                    fill
-                    sizes="(max-width: 759px) 90vw, 70vw"
-                    loading="eager"
-                    unoptimized
-                    draggable={false}
-                  />
-                </div>
-              </div>
-            </ViewTransition>
-            <div className={s.caption}>
-              <a
-                href={"https://" + site.domain}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {site.domain}
-                <ArrowUpRight size={14} aria-hidden="true" />
-              </a>
-              <button
-                onClick={(event) => {
-                  event.currentTarget.focus();
-                  setView(closeup ? "full" : "detail");
-                }}
-                aria-pressed={closeup}
-              >
-                {closeup ? "Full capture" : "Explore detail"}
-                {closeup ? <Minus size={16} /> : <Plus size={16} />}
+    <article id="project-stage" className="wrap mini-case leads">
+      <StudyHeader detail={detail} />
+      <section className="casegrid lb">
+        <div className="cstory">
+          <span className="kicker">Profitable in month one</span>
+          <StudyTitle detail={detail} />
+          <h2 className="serif">
+            20+ websites. <span className="tone">One dorm room.</span>
+          </h2>
+          <p>
+            I co-founded LeadBoost Pro as a freshman at Miami University to help local businesses
+            find customers. The sites I built paid for college.
+          </p>
+          <div className="clients" role="group" aria-label="Choose a website">
+            <button aria-pressed={!site} onClick={() => select(-1)}>
+              <small className="gridico">
+                <LayoutGrid aria-hidden />
+              </small>
+              All five sites {!site && <ArrowRight aria-hidden />}
+            </button>
+            {sites.map(({ name }, i) => (
+              <button aria-pressed={selected === i} key={name} onClick={() => select(i)}>
+                <small>0{i + 1}</small>
+                {name}
+                {selected === i && <ArrowRight aria-hidden />}
               </button>
-            </div>
+            ))}
           </div>
         </div>
-        <figcaption className={s.credit}>
-          Current screenshots. Sites may differ from my original builds.
-        </figcaption>
-      </figure>
-
-      <dialog
-        ref={notes}
-        id="leadboost-notes"
-        className={s.notes}
-        aria-label="The LeadBoost story"
-        onClick={(event) => {
-          if (event.target !== event.currentTarget) return;
-          const { left, top, right, bottom } =
-            event.currentTarget.getBoundingClientRect();
-          const { clientX: x, clientY: y } = event;
-          if (x < left || x > right || y < top || y > bottom)
-            event.currentTarget.close();
-        }}
-      >
-        <div className={s.notesTop}>
-          <span>From a dorm room.</span>
-          <button
-            onClick={() => notes.current?.close()}
-            aria-label="Close story"
-          >
-            <Minus size={20} />
-          </button>
+        <div
+          ref={art}
+          id="lb-art"
+          className="lb-art"
+          {...swipe}
+          onKeyDown={(e) => {
+            if (!site || dialog.current?.open || e.altKey || e.ctrlKey || e.metaKey) return;
+            if (e.key === "Escape") select(-1, true);
+            else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+              e.preventDefault();
+              setSelected(
+                (selected + (e.key === "ArrowLeft" ? -1 : 1) + sites.length) % sites.length,
+              );
+            }
+          }}
+        >
+          <span className="sr-only" aria-live="polite">
+            {site?.name ?? "All five sites"}
+          </span>
+          {site ? (
+            <figure className="website">
+              <div className="client-bar">
+                <button onClick={() => select(-1, true)} aria-label="Show all five sites">
+                  <ArrowLeft />
+                </button>
+                <a href={"https://" + site.domain} target="_blank" rel="noopener noreferrer">
+                  {site.domain}
+                </a>
+                <button
+                  aria-label={"Enlarge " + site.name + " website"}
+                  aria-haspopup="dialog"
+                  onClick={() => dialog.current?.showModal()}
+                >
+                  <Plus />
+                </button>
+              </div>
+              <button
+                className="large-site"
+                aria-haspopup="dialog"
+                aria-label={"View " + site.name + " full size"}
+                onClick={() => dialog.current?.showModal()}
+              >
+                <Website index={selected} />
+              </button>
+              <dialog
+                ref={dialog}
+                className="modal full"
+                aria-label={site.name + " full size"}
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) dialog.current?.close();
+                }}
+              >
+                <button aria-label="Close website" onClick={() => dialog.current?.close()}>
+                  <X />
+                </button>
+                <Website index={selected} />
+              </dialog>
+            </figure>
+          ) : (
+            <div className="wall" role="group" aria-label="Five website previews">
+              {wallOrder.map((i) => {
+                const item = sites[i];
+                return (
+                  <button
+                    key={item.id}
+                    aria-label={"View " + item.name}
+                    onClick={() => select(i, true)}
+                  >
+                    <span className="window">
+                      <i />
+                      <span className="domain">{item.domain}</span>
+                      <span className="shortsite">{item.short}</span>
+                      <ArrowUpRight aria-hidden />
+                    </span>
+                    <ViewTransition name={"client-" + item.id} share="case-anchor" default="none">
+                      <Website index={i} thumbnail />
+                    </ViewTransition>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
-        <p>
-          I co-founded LeadBoost Pro my freshman year at Miami University. We
-          turned a profit in our first month.
-        </p>
-        <p>
-          I built 20+ websites and helped the owners market their services, from
-          lawn care to commercial roofing.
-        </p>
-        <p className={s.disciplines}>
-          Web development · Marketing · Consulting
-        </p>
-        <div className={s.clientNote}>
-          <h3>{site.brief}</h3>
-          <p>{site.note}</p>
-        </div>
-      </dialog>
-    </section>
+      </section>
+    </article>
   );
 }

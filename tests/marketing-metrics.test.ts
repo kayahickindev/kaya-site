@@ -134,7 +134,7 @@ test("removes exact private values from the public profile snapshot", () => {
 });
 
 
-test("the recorded snapshot carries the figures the site publishes", () => {
+test("the fallback preserves the feed format and published mobile ARR", () => {
   const recorded = FALLBACK_MARKETING_METRICS.metrics;
 
   assert.equal(recorded.appDownloads.display, "117K+");
@@ -144,7 +144,7 @@ test("the recorded snapshot carries the figures the site publishes", () => {
   assert.equal(recorded.futureSelfActions.display, "225K+");
   assert.equal(recorded.coachingValueDelivered.display, "$18.5M+");
   assert.equal(recorded.payingSubscribers.display, "6,000+");
-  assert.equal(recorded.arr.display, "$239K");
+  assert.equal(recorded.arr.display, "$238K");
   assert.equal(recorded.arr.label, "ARR");
 });
 

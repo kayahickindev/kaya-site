@@ -1,20 +1,21 @@
 import { CommandCenter } from "@/components/CommandCenter";
 import { PageSchema } from "@/components/PageSchema";
 import { siteConfig } from "@/data/content";
-import { storeReach } from "@/data/store-reach";
+import { getStoreReach } from "@/data/store-reach";
 import { pageMetadata } from "@/lib/page-metadata";
 
 export const metadata = pageMetadata(
   "/",
   siteConfig.name,
-  siteConfig.seo.description(storeReach.users),
+  siteConfig.seo.description,
 );
 
-export default function Home() {
+export default async function Home() {
+  const reach = await getStoreReach();
   return (
     <>
       <PageSchema page={metadata} />
-      <CommandCenter />
+      <CommandCenter downloads={reach.display} />
     </>
   );
 }

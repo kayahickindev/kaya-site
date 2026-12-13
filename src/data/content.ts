@@ -73,25 +73,29 @@ export const siteConfig = {
   url: "https://kayahickin.com",
 
   seo: {
-    title: "Kaya Hickin | Co-founder & CTO, MyFutureSelf",
-    description: (downloads: string) =>
-      `Kaya Hickin is the co-founder and CTO of MyFutureSelf, an AI coaching app with ${downloads} first-time downloads across iOS and Android.`,
+    title: "Kaya Hickin | Co-founder & CTO of MyFutureSelf",
+    description: "Three-time founder Kaya Hickin is the co-founder and CTO of MyFutureSelf, an AI company backed by Cintrifuse Capital.",
+    bio: "Kaya Hickin is an entrepreneur and the co-founder and CTO of MyFutureSelf, an AI company backed by Cintrifuse Capital. He and Giancarlo Sarti have built three companies together since meeting at Miami University.",
   },
 
   availability: "Cincinnati, OH",
 
   recognitions: [
     {
-      name: "Inno Under 25, Cincinnati Business Courier, 2026",
+      name: "Inno Under 25",
+      organization: "Cincinnati Business Courier",
+      year: "2026",
       source: "https://www.bizjournals.com/cincinnati/news/2026/11/20/inno-under-25-honorees-startup-founders-watch.html",
     },
-    { name: "Founders, Inc. · Off Season II, San Francisco", program: true },
     {
-      name: "Startup Catalyst Award, Miami University 2026",
+      name: "Startup Catalyst Award",
+      organization: "Miami University",
+      year: "2026",
       source: "https://www.linkedin.com/posts/miami-university-institute-for-entrepreneurship_the-future-of-entrepreneurship-is-in-good-activity-7455620311288541184-qsdO",
     },
-    { name: "RedHawk Venture Pitch Prize, Miami University 2025" },
-    { name: "Values and Ventures Honorable Mention, TCU 2026" },
+    { name: "Values and Ventures, honorable mention", organization: "Texas Christian University", year: "2026" },
+    { name: "RedHawk Venture Pitch Prize", organization: "Miami University", year: "2025" },
+    { name: "Off Season II", organization: "Founders, Inc. · San Francisco", year: "SF", program: true },
   ],
 
   education:
@@ -104,12 +108,12 @@ export const siteConfig = {
       slug: "myfutureself",
       name: "MyFutureSelf",
       tagline:
-        "An AI agent that is your future self. It tells you what to do today and who can help you get there.",
+        "Call your future self. Meet people who’ve already done what you want to do.",
       description:
-        "MyFutureSelf is an AI agent that is your future self. It tells you what to do today and who can help you get there.",
+        "MyFutureSelf is building an AI future self for everyone. For universities, we connect students with alumni whose experience fits their goals.",
       links: {
         website: "https://myfutureselfapp.com/",
-        appStore: "https://apps.apple.com/us/app/myfutureself-daily-habit-coach/id6745573360",
+        appStore: "https://apps.apple.com/us/app/id6745573360",
         playStore: "https://play.google.com/store/apps/details?id=app.successai.myfutureself",
       },
       featured: true,
@@ -134,7 +138,7 @@ export const siteConfig = {
       name: "Dog AI",
       tagline: "I trained a model to estimate a dog’s mood from photos and video.",
       description:
-        "I trained a multimodal language model to estimate six dog moods from photos and video. A weekend project became a paid iOS app.",
+        "I trained a multimodal language model to estimate six dog moods from photos and video. I shipped it as a paid iPhone app.",
       links: {
         appStore: "https://apps.apple.com/us/app/dog-ai-dog-mood-detector/id6746574124",
       },
@@ -147,7 +151,7 @@ export const siteConfig = {
       name: "Appointra",
       tagline: "B2B outbound, on autopilot.",
       description:
-        "We grew Appointra to $20K MRR in under three months and generated $2M+ in sales pipeline for AI startups.",
+        "We grew Appointra to $20K MRR in under three months and generated $3M+ in sales pipeline for AI startups.",
       links: {
         website: "https://appointra.net/",
       },
@@ -191,7 +195,7 @@ export const siteConfig = {
       start: "2024-06",
       end: "2025-02",
       description:
-        "I built the outbound system. We reached $20K in monthly recurring revenue in under three months and generated $2M+ in pipeline for clients.",
+        "I built the outbound system. We reached $20K in monthly recurring revenue in under three months and generated $3M+ in pipeline for clients.",
       metrics: [],
       active: false,
     },
