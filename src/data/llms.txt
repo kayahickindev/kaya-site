@@ -1,6 +1,6 @@
 # Kaya Hickin
 
-> Kaya Hickin is the co-founder and CTO of MyFutureSelf in Cincinnati, Ohio. He leads engineering for the company's iOS and Android apps, AI and university platform.
+> Kaya Hickin is an entrepreneur and the co-founder and CTO of MyFutureSelf, an AI company backed by Cintrifuse Capital. He and Giancarlo Sarti have built three companies together since meeting at Miami University.
 
 Kaya learned to code in middle school, played three sports in high school and graduated as valedictorian. He lived in Luxembourg while studying abroad and graduated cum laude from Miami University in 2026. He and Giancarlo Sarti co-founded LeadBoost Pro, Appointra and MyFutureSelf.
 
@@ -16,15 +16,15 @@ Kaya learned to code in middle school, played three sports in high school and gr
 
 The [portfolio](https://kayahickin.com/work) includes these five projects.
 
-- [MyFutureSelf](https://kayahickin.com/work/myfutureself) is an AI coaching app. Kaya built its voice conversations and a university platform that connects students to alumni.
+- [MyFutureSelf](https://kayahickin.com/work/myfutureself) is building an AI future self for everyone. Kaya built the AI you can call and a platform that introduces students to alumni.
 - [Dog AI](https://kayahickin.com/work/dog-ai) is an iPhone app that uses a multimodal model Kaya trained to estimate six dog moods from photos and video.
-- [Appointra](https://kayahickin.com/work/appointra) reached $20K MRR in under three months. Kaya built the system that routed interested buyers to AI startups.
+- [Appointra](https://kayahickin.com/work/appointra) reached $20K MRR in under three months. The company generated $3M+ in sales pipeline for clients.
 - [LeadBoost Pro](https://kayahickin.com/work/leadboost-pro) was Kaya’s first company. The team built over 20 websites for small businesses.
 - [Viral Loop](https://kayahickin.com/work/viral-loop) uses six AI agents to turn app briefs into short videos for creators.
 
 ## Sources and definitions
 
-The portfolio's “108K+ users” figure counts first-time MyFutureSelf downloads from the App Store through December 10, 2026 and first installs from Google Play through December 8, 2026. People using both stores may count twice.
+{{storeReport}}
 
 - [Full profile](https://kayahickin.com/llms-full.txt) includes the project timeline, honors, sources and all 16 credential records.
 - [MyFutureSelf founder biographies](https://myfutureselfapp.com/mission) describe each co-founder's role.

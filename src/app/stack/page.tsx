@@ -1,3 +1,5 @@
+import { PortfolioShell } from "@/components/PortfolioShell";
+import { CompactIndex } from "@/components/CompactIndex";
 import { pageMetadata } from "@/lib/page-metadata";
 import { StackGrid } from "@/components/StackGrid";
 import { SubpageShell } from "@/components/SubpageShell";
@@ -10,8 +12,16 @@ export const metadata = pageMetadata(
 
 export default function StackPage() {
   return (
-    <SubpageShell page={metadata}>
-      <StackGrid />
-    </SubpageShell>
+    <CompactIndex
+      compact={
+        <PortfolioShell page={metadata}>
+          <StackGrid compact />
+        </PortfolioShell>
+      }
+    >
+      <SubpageShell page={metadata}>
+        <StackGrid />
+      </SubpageShell>
+    </CompactIndex>
   );
 }

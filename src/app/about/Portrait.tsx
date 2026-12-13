@@ -1,8 +1,10 @@
 "use client";
-import { useSyncExternalStore } from "react";
-import { listenToSection, replaceSection } from "@/components/sectionHash";
+
 import Image from "next/image";
 import Link from "next/link";
+import { useSyncExternalStore } from "react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { listenToSection, replaceSection } from "@/components/sectionHash";
 import { siteConfig } from "@/data/content";
 import { Landscape } from "./Landscape";
 import styles from "./about.module.css";
@@ -16,22 +18,18 @@ const programs = [
   ["OpenAI", "for Startups"],
 ];
 
-function StartupPrograms({ active }: { active: boolean }) {
+function StartupPrograms() {
   return (
-    <section
-      hidden={!active}
-      className={styles.programs}
-      aria-label="MyFutureSelf startup programs"
-    >
+    <section className="partners" aria-label="MyFutureSelf startup programs">
       <h2>
         <strong>MyFutureSelf</strong> · Startup programs
       </h2>
       <ul>
         {programs.map(([name, program]) => (
           <li key={name}>
-            <span className={styles.mark} data-brand={name} aria-hidden="true" />
-            <span className={styles.programName}>
-              <strong>{name}</strong> {program}
+            <span className={styles.mark} data-brand={name} aria-hidden />
+            <span>
+              <b>{name}</b> {program}
             </span>
           </li>
         ))}
@@ -40,132 +38,179 @@ function StartupPrograms({ active }: { active: boolean }) {
   );
 }
 
-const chapters = [
-  {
-    label: "Story",
-    title: (
-      <>
-        Landscaping paid for <em>my first computer.</em>
-      </>
-    ),
-    body: (
-      <div className={styles.beats}>
-        <p>
-          I was 13 and working with my dad. I learned to code in middle school
-          by running Minecraft servers and making Roblox games.
-        </p>
-        <p>
-          I played three sports in high school and graduated as valedictorian.
-          The <Link href="/work/leadboost-pro">websites I built</Link> from my
-          dorm paid for college. I spent a semester living in Europe while
-          studying in Luxembourg.
-        </p>
-        <p>
-          Giancarlo Sarti and I met at Miami University. We’ve built three
-          companies together. We grew{" "}
-          <Link href="/work/appointra">Appointra</Link> to $20K MRR in under
-          three months, then co-founded{" "}
-          <Link href="/work/myfutureself">MyFutureSelf</Link> in 2025.
-        </p>
-        <p>
-          The Cincinnati Business Courier named me to its 2026 Inno Under 25
-          list.
-        </p>
-      </div>
-    ),
-  },
-  {
-    label: "Education & honors",
-    title: (
-      <>
-        Miami <em className={styles.inline}>University.</em>
-      </>
-    ),
-    body: (
-      <div className={styles.record}>
-        <div className={styles.education}>
-          <p>{siteConfig.education}</p>
-          <p>Self-funded. Graduated cum laude.</p>
-        </div>
-        <ul>
-          {siteConfig.recognitions.map(({ name, source }) => (
-            <li key={name}>
-              {source ? (
-                <a href={source} target="_blank" rel="noopener noreferrer">{name}</a>
-              ) : name}
-            </li>
-          ))}
-        </ul>
-        <Link href="/credentials">Professional credentials ↗</Link>
-      </div>
-    ),
-  },
-];
-
-const listenToPortrait = listenToSection("/about");
-
-export function Portrait() {
-  const chapter = useSyncExternalStore(
-    listenToPortrait,
-    () => (location.hash === "#honors" ? 1 : 0),
-    () => 0,
-  );
+function Story() {
   return (
-    <article className={styles.profile}>
-      <header className={styles.identity}>
-        <figure className={styles.portrait}>
+    <div className="story-words">
+      <h2>
+        Landscaping paid for <span className="tone">my first computer.</span>
+      </h2>
+      <p>
+        I grew up in a small farm town in Ohio. At 13, I worked with my dad in his landscaping
+        business. I learned to code in middle school by running Minecraft servers and making Roblox
+        games.
+      </p>
+      <p>
+        I played three sports in high school and graduated as valedictorian. The{" "}
+        <Link href="/work/leadboost-pro">websites I built</Link> from my dorm paid for college. I
+        spent a semester living in Europe while studying in Luxembourg.
+      </p>
+      <p>
+        Giancarlo Sarti and I met at Miami University. We’ve built three companies together. We grew{" "}
+        <Link href="/work/appointra">Appointra</Link> to $20K MRR in under three months, then
+        co-founded <Link href="/work/myfutureself">MyFutureSelf</Link> in 2025.
+      </p>
+      <p>The Cincinnati Business Courier named me to its 2026 Inno Under 25 list.</p>
+    </div>
+  );
+}
+
+function Recognition() {
+  return (
+    <div className="list-honors">
+      <h2>Miami University</h2>
+      <p className="degree">
+        B.S. in Business, Marketing major, Entrepreneurship minor.
+        <br />
+        Farmer School of Business · May 2026
+      </p>
+      <p className="degree-source">Self-funded. Graduated cum laude.</p>
+      <h2 className="rec-title">Recognition</h2>
+      <ul>
+        {siteConfig.recognitions.map(({ name, organization, year, source }) => (
+          <li key={name} className="award">
+            <span>{year}</span>
+            <div>
+              <h3>{name}</h3>
+              <p>{organization}</p>
+            </div>
+            {source && (
+              <a
+                href={source}
+                className="source-icon"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={"Read " + name + " coverage"}
+              >
+                <ArrowUpRight />
+              </a>
+            )}
+          </li>
+        ))}
+      </ul>
+      <Link href="/credentials" className="line-link">
+        Professional credentials <ArrowRight aria-hidden />
+      </Link>
+    </div>
+  );
+}
+
+function Founders() {
+  return (
+    <>
+      <section className="story-next">
+        <div>
+          <span className="kicker">With Giancarlo Sarti</span>
+          <h2>
+            Three companies, <span className="tone">one co-founder.</span>
+          </h2>
+          <p>
+            We started <Link href="/work/leadboost-pro">LeadBoost Pro</Link> in college to build
+            websites for local businesses. Then we built{" "}
+            <Link href="/work/appointra">Appointra</Link> to help AI startups turn replies into
+            sales calls.
+          </p>
+          <p>
+            Today I’m the CTO of <Link href="/work/myfutureself">MyFutureSelf</Link>. We’re building
+            an AI version of your future self you can call and a way to meet people who’ve already
+            taken the path you’re considering.
+          </p>
+          <Link className="btn" href="/work/myfutureself">
+            Explore MyFutureSelf <ArrowRight aria-hidden />
+          </Link>
+        </div>
+        <figure>
           <Image
-            src="/headshot.jpg"
-            alt="Kaya Hickin smiling outdoors in a navy jacket"
-            fill
-            preload
-            sizes="120px"
+            src="/founders.webp"
+            width={1600}
+            height={2000}
+            sizes="(max-width: 720px) 90vw, 490px"
+            alt="Giancarlo Sarti and Kaya Hickin, co-founders of MyFutureSelf"
           />
         </figure>
-
-        <div>
-          <h1>
-            Kaya Hickin<span>.</span>
-          </h1>
-          <p className={styles.byline}>Co-founder & CTO at MyFutureSelf</p>
-        </div>
-        <span className={styles.place}>Cincinnati, Ohio</span>
-      </header>
-      <div className={chapter ? styles.collection : "contents"}>
-        <Landscape />
-        <StartupPrograms active={chapter === 1} />
-      </div>
-      <section
-        id="portrait-story"
-        className={styles.reader}
-        aria-live="polite"
-        aria-atomic="true"
-      >
-        {chapters.map(({ label, title, body }, index) => (
-          <div key={label} hidden={chapter !== index}>
-            <h2>{title}</h2>
-            <div className={styles.copy}>{body}</div>
-          </div>
-        ))}
       </section>
-      <footer className={styles.footer}>
-        <div
-          className={styles.index}
-          role="group"
-          aria-label="Portrait sections"
-        >
-          {chapters.map((item, i) => (
-            <button
-              key={item.label}
-              aria-pressed={chapter === i}
-              aria-controls="portrait-story"
-              onClick={() => replaceSection(i === 1 ? "#honors" : "")}
-            >
-              {item.label}
-            </button>
-          ))}
+      <section className="short-bio">
+        <h2 className="kicker">Short bio</h2>
+        <p>{siteConfig.seo.bio}</p>
+        <a href="https://myfutureselfapp.com/mission" className="line-link">
+          Our mission and founders <ArrowUpRight aria-hidden />
+        </a>
+      </section>
+    </>
+  );
+}
+
+const listen = listenToSection("/about");
+
+export function Portrait() {
+  const honors = useSyncExternalStore(
+    listen,
+    () => location.hash === "#honors",
+    () => false,
+  );
+  return (
+    <article className="wrap about-page">
+      <div className="section-head">
+        <h1>About me</h1>
+        <Image
+          src="/og/headshot.jpg"
+          alt="Kaya Hickin smiling in a navy jacket"
+          width={104}
+          height={104}
+          preload
+        />
+        <div className="identity">
+          Kaya Hickin<span>Co-founder &amp; CTO at MyFutureSelf</span>
         </div>
-      </footer>
+      </div>
+      <section id="portrait-story" className={honors ? "honors" : "story-open"}>
+        <div className={honors ? "grad" : undefined}>
+          <Landscape />
+          <div hidden={!honors}>
+            <StartupPrograms />
+          </div>
+        </div>
+        <div hidden={honors}>
+          <Story />
+        </div>
+        <div hidden={!honors}>
+          <Recognition />
+        </div>
+      </section>
+      <div className="chapters">
+        <nav className="subnav" aria-label="About Kaya">
+          {["My story", "Education & honors"].map((label, i) => (
+            <a
+              key={label}
+              aria-current={honors === (i === 1) ? "page" : undefined}
+              href={i ? "#honors" : "#story"}
+              aria-controls="portrait-story"
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                replaceSection(i ? "#honors" : "");
+                requestAnimationFrame(() => {
+                  const story = document.getElementById("portrait-story");
+                  if (story && story.getBoundingClientRect().top < 0)
+                    story.scrollIntoView({ block: "start" });
+                });
+              }}
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
+      </div>
+      {!honors && <Founders />}
     </article>
   );
 }

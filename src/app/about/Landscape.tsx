@@ -97,7 +97,7 @@ export function Landscape() {
   return (
     <button
       type="button"
-      className={s.landscape}
+      className="city"
       data-digital={night}
       aria-label={
         night ? "Sunset over Cincinnati" : "Nightfall over Cincinnati"
@@ -111,7 +111,7 @@ export function Landscape() {
       }}
     >
       <canvas ref={canvas} width={width} height={height} aria-hidden="true" />
-      <span className={s.artCaption}>
+      <span className={s.artCaption + " skyswitch"}>
         {night ? <Sun size={15} aria-hidden /> : <Moon size={14} aria-hidden />}
         {night ? "Sunset" : "Nightfall"}
       </span>

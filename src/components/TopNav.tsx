@@ -27,7 +27,7 @@ function finishPreviousTransition() {
   page.activeViewTransition?.skipTransition();
 }
 
-function ThemeToggle() {
+export function ThemeToggle({ compact = false }: { compact?: boolean } = {}) {
   const { setTheme } = useTheme();
 
   const toggleTheme = (event: MouseEvent<HTMLButtonElement>) => {
@@ -71,7 +71,7 @@ function ThemeToggle() {
         type="button"
         onClick={toggleTheme}
         aria-label="Toggle color theme"
-        className="grid h-9 w-9 place-items-center rounded-full border border-black/10 bg-white/45 text-neutral-700 backdrop-blur transition hover:bg-neutral-950/[0.055] hover:text-neutral-950 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-300 dark:hover:bg-white/[0.07] dark:hover:text-white"
+        className={compact ? "toggle" : "grid h-9 w-9 place-items-center rounded-full border border-black/10 bg-white/45 text-neutral-700 backdrop-blur transition hover:bg-neutral-950/[0.055] hover:text-neutral-950 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-300 dark:hover:bg-white/[0.07] dark:hover:text-white"}
       >
         {/* Icon driven by the .dark class so there is no hydration mismatch. */}
         <Sun size={16} className="hidden dark:block" />

@@ -28,6 +28,13 @@ test("sitemap lists the canonical pages once and is linked from robots.txt", asy
   assert.doesNotMatch(robots, /^Disallow:\s*\/\s*$/im);
 });
 
+test("the profile feed stays separate from the indexed portfolio", async () => {
+  const res = await fetch(new URL("/api/profile-metrics", base));
+  assert.ok([200, 503].includes(res.status));
+  assert.equal(res.headers.get("x-robots-tag"), "noindex");
+  if (res.status === 503) assert.equal(res.headers.get("cache-control"), "no-store");
+});
+
 const titles = new Set();
 const descriptions = new Set();
 const previews = new Set();
@@ -71,7 +78,11 @@ for (const path of paths) {
     if (path === "/about") {
       assert.equal(page["@type"], "ProfilePage");
       assert.match(markup, /valedictorian/);
-      for (const honor of person.award) assert.ok(markup.includes(honor), honor);
+      assert.equal(person.award.length, 4);
+      for (const honor of person.award) {
+        for (const part of honor.split(", ")) assert.ok(markup.includes(part), part);
+      }
+      assert.ok(person.award.includes("Inno Under 25, Cincinnati Business Courier, 2026"));
     }
     if (path === "/work") {
       const items = page.mainEntity.itemListElement;
@@ -95,7 +106,7 @@ for (const path of paths) {
     }
     const card = "/opengraph-image" + (path === "/" ? "" : "/" + path.split("/").pop());
     for (const tag of ["og:image", "twitter:image"]) {
-      assert.ok(markup.includes('"' + tag + '" content="' + canonical(card) + '"'));
+      assert.ok(markup.includes('"' + tag + '" content="' + canonical(card + "?v=20261213") + '"'));
     }
     const png = Buffer.from(await (await get(card, /image\/png/)).arrayBuffer());
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
@@ -108,4 +119,17 @@ for (const path of paths) {
 test("unknown cards return a real 404", async () => {
   const res = await fetch(new URL("/opengraph-image/unknown", base));
   assert.equal(res.status, 404);
+});
+
+
+test("both plain text profiles publish the same first-time store figure as the case study", async () => {
+  const html = await (await get("/work/myfutureself", /text\/html/)).text();
+  const display = html.match(/<strong>([0-9]+K\+)<\/strong><span>First-time downloads/);
+  assert.ok(display);
+  for (const path of ["/llms.txt", "/llms-full.txt"]) {
+    const text = await (await get(path, /text\/plain/)).text();
+    assert.ok(text.includes(display[1] + " first-time downloads"));
+    assert.ok(text.includes("People using both stores may count twice"));
+    assert.doesNotMatch(text,/\{\{storeReport\}\}|\d+K\+ users/);
+  }
 });

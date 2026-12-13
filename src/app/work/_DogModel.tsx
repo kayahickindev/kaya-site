@@ -12,7 +12,7 @@ import { useIllustration } from "./_ProjectFrames";
 
 // The sample values in Snowy's original results (Dog AI 1.9.3, listing image 2).
 // Each scale stands alone. These are neither probabilities nor accuracy metrics.
-const moods = [
+export const moods = [
   ["Happy", 70],
   ["Playful", 20],
   ["Tired", 10],

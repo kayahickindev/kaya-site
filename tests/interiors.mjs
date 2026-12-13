@@ -30,20 +30,34 @@ async function inspectScene(path, width) {
   await document.fonts.ready;
   await tick();
   const issues = [];
+  const editorial = !!document.querySelector(".portfolio-page");
+  const compact = !!document.querySelector("main .compact");
+  const header = document.querySelector("header.site-header, header.mast");
   async function check() {
     await tick();
     const root = document.documentElement;
     // Mobile Chrome can expand innerWidth to fit an overflowing illustration.
-    if (root.scrollHeight > innerHeight + 1 || root.scrollWidth > width + 1 || innerWidth > width + 1)
+    if ((!editorial && root.scrollHeight > innerHeight + 1) || root.scrollWidth > width + 1 || innerWidth > width + 1)
       issues.push("document overflow");
     const modal = document.querySelector("dialog[open]");
     if (
       modal &&
-      (modal.scrollHeight > modal.clientHeight + 1 || modal.scrollWidth > modal.clientWidth + 1)
+      ((!editorial && modal.scrollHeight > modal.clientHeight + 1) ||
+        modal.scrollWidth > modal.clientWidth + 1 ||
+        bounds(modal).top < -1 || bounds(modal).bottom > innerHeight + 1)
     )
       issues.push("dialog overflow");
     const main = modal || document.querySelector("main");
-    const top = modal ? 0 : bounds(document.querySelector("header.site-header")).bottom;
+    // Case studies and short-screen fallbacks flow vertically. Test their
+    // real scrollable area and ensure the footer remains reachable.
+    const top = modal ? bounds(modal).top - modal.scrollTop : bounds(header).bottom;
+    const end = modal ? top + modal.scrollHeight + 4 : root.scrollHeight - scrollY;
+    if (editorial && !modal && root.scrollHeight > innerHeight + 1) {
+      const foot = document.querySelector(".portfolio-page > footer");
+      if (!foot || bounds(foot).bottom > end + 1 ||
+          [root, document.body].some(el => ["clip", "hidden"].includes(getComputedStyle(el).overflowY)))
+        issues.push("unreachable page footer");
+    }
     const footer = main.querySelector("[data-project] > footer");
     for (const element of main.querySelectorAll("h1,h2,p,blockquote,button,a,select,input")) {
       const r = bounds(element);
@@ -54,7 +68,7 @@ async function inspectScene(path, width) {
         !element.checkVisibility({ visibilityProperty: true })
       )
         continue;
-      const bottom = footer && !footer.contains(element) ? bounds(footer).top : innerHeight;
+      const bottom = footer && !footer.contains(element) ? bounds(footer).top : editorial ? end : innerHeight;
       if (r.top < top - 2 || r.left < -2 || r.right > innerWidth + 2 || r.bottom > bottom + 2)
         issues.push(
           (element.innerText || element.ariaLabel || element.tagName).slice(0, 35) +
@@ -63,7 +77,18 @@ async function inspectScene(path, width) {
     }
   }
   await check();
-  if (path === "/stack") {
+  if (path === "/stack" && compact) {
+    const buttons = all('.layers button');
+    if (buttons.length !== 5) issues.push("missing compact stack layers");
+    for (const button of buttons) {
+      button.click();
+      await check();
+      if (button.ariaPressed !== "true" ||
+          document.querySelector(".material h2")?.innerText !== button.innerText + "." ||
+          !document.querySelector(".material li"))
+        issues.push("wrong compact stack panel");
+    }
+  } else if (path === "/stack") {
     // The label and the visible front edge should agree, even after resizing.
     const layers = all("main button[data-layer]");
     const names = ["Workflow", "iOS", "Android", "Web", "Backend"];
@@ -134,10 +159,26 @@ async function inspectScene(path, width) {
       issues.push("replay control does not follow motion preference");
     if (reduced && svg.getAnimations({ subtree: true }).length)
       issues.push("Appointra motion enabled with reduced motion");
-    if (!document.querySelector("main").textContent.includes("$20K MRR in under three months"))
+    const text = document.querySelector("main").textContent;
+    if (path === "/work" && !text.includes("$20K MRR · $3M+ in pipeline for clients"))
+      issues.push("missing Appointra overview figures");
+    if (path === "/work/appointra" && !text.includes("$20K MRR in under 3 months"))
       issues.push("missing Appointra revenue milestone");
+    if (path === "/work/appointra" && !text.includes("$3M+ Pipeline generated for clients"))
+      issues.push("missing pipeline or mistaken for revenue");
   }
-  if (path === "/work") {
+  if (path === "/work" && compact) {
+    const filters = all(".short-filters button");
+    if (filters.length !== 3) issues.push("missing work filters");
+    for (const [index, button] of filters.entries()) {
+      button.click();
+      await check();
+      const links = all(".mini-projects h2 a");
+      if (button.ariaPressed !== "true" || links.length !== [5, 3, 2][index] ||
+          new Set(links.map(link => link.pathname)).size !== links.length)
+        issues.push("wrong project filter results");
+    }
+  } else if (path === "/work") {
     const tabs = all('main [role="tab"]');
     const centers = tabs.map(tab => {
       const r = bounds(tab);
@@ -165,12 +206,17 @@ async function inspectScene(path, width) {
     const story = document.querySelector("#portrait-story").innerText;
     for (const milestone of ["middle school", "played three sports", "valedictorian", "Europe", "Luxembourg", "$20K MRR in under three months", "co-founded MyFutureSelf", "Cincinnati Business Courier named me to its 2026 Inno Under 25 list"])
       if (!story.includes(milestone)) issues.push("missing About milestone " + milestone);
-    const tabs = all('main [aria-label="Portrait sections"] button');
+    const tabs = all('main [aria-label="About Kaya"] a');
+    if (document.querySelector("main h1")?.innerText !== "About me" || !story.includes("small farm town"))
+      issues.push("missing About title or early story");
+    if (tabs.length && (bounds(tabs[0]).top < bounds(document.querySelector("#portrait-story")).top) !==
+        matchMedia("(max-width: 910px) and (max-height: 460px)").matches)
+      issues.push("wrong About navigation placement");
     if (tabs.length !== 2) issues.push("missing portrait sections");
     for (const tab of [...tabs.slice(1), ...tabs.slice(0, 1)]) {
       tab.click();
       await check();
-      if (tab.getAttribute("aria-pressed") !== "true") issues.push("inactive portrait tab");
+      if (tab.ariaCurrent !== "page") issues.push("inactive portrait tab");
       if (tab === tabs[1] && !document.querySelector("#portrait-story").innerText.includes("Founders, Inc."))
         issues.push("missing Founders, Inc. program");
       const programs = all('[aria-label="MyFutureSelf startup programs"] li').filter(el => el.offsetWidth);
@@ -180,7 +226,7 @@ async function inspectScene(path, width) {
           issues.push("missing MyFutureSelf program or incorrect attribution");
         for (const program of programs) {
           const mark = program.querySelector("[data-brand]");
-          if (!mark || mark.dataset.brand !== program.querySelector("strong").textContent ||
+          if (!mark || mark.dataset.brand !== program.querySelector("b").textContent ||
               mark.getAttribute("aria-hidden") !== "true" || bounds(mark).width < 16 ||
               getComputedStyle(mark).backgroundImage === "none")
             issues.push("missing or mislabeled startup program logo");
@@ -189,10 +235,12 @@ async function inspectScene(path, width) {
           issues.push("program names reduced to a list of vendors");
       } else if (programs.length) issues.push("programs belong in Education & honors");
       const headings = all("#portrait-story h2").filter(el => el.offsetWidth);
-      if (headings.length !== 1 || all("#portrait-story li").some(el => el.offsetWidth) !== (tab === tabs[1]))
+      if (headings.map(h => h.innerText).join("|").replace(/\s+/g, " ") !==
+          (tab === tabs[1] ? "MyFutureSelf · Startup programs|Miami University|Recognition" :
+                            "Landscaping paid for my first computer."))
         issues.push("wrong portrait view");
-      const text = bounds(document.querySelector("#portrait-story"));
-      for (const selector of ["main header", "main footer", "main button[data-digital] canvas"]) {
+      const text = bounds(document.querySelector(tab === tabs[1] ? ".list-honors" : ".story-words"));
+      for (const selector of [".section-head", ".chapters", "main button[data-digital] canvas"]) {
         const adjacent = bounds(document.querySelector(selector));
         if (adjacent.right > text.left && adjacent.left < text.right &&
             adjacent.bottom > text.top && adjacent.top < text.bottom)
@@ -311,8 +359,9 @@ async function inspectScene(path, width) {
       issues.push("unexpected screen expansion controls");
   }
   if (path === "/work/dog-ai") {
-    if (document.querySelector("main [data-product], main dialog") || !document.querySelector("main figure canvas"))
-      issues.push("expected the model illustration without a phone or modal");
+    if (document.querySelector("main [data-product]") || !document.querySelector("main figure canvas") ||
+        !document.querySelector("main dialog.scores") || document.querySelector("main .kicker")?.textContent !== "Independent project")
+      issues.push("expected the independent project, model and expanded scores");
     const scores = all("main dl dd").map((value) => value.textContent);
     if (scores.join(",") !== "70,20,10,70,80,0") issues.push("unexpected sample scores");
     for (const label of all("main dl dt"))
@@ -320,6 +369,22 @@ async function inspectScene(path, width) {
   }
   if (path === "/work/appointra") checkAppointment();
   if (path === "/work/viral-loop") {
+    const steps = all('#behind-the-loop .agent-list button');
+    const creators = all('.timeline button');
+    if (steps.length !== 6 || creators.length !== 3 || !document.querySelector(".behind img"))
+      issues.push("missing inline campaign or creators");
+    for (const button of creators) {
+      button.click();
+      await check();
+      if (button.ariaPressed !== "true" || !document.querySelector(".shot-note")?.textContent.startsWith(button.querySelector(".track-tag").lastChild.textContent))
+        issues.push("creator and shot example disagree");
+    }
+    for (const button of steps) {
+      button.click();
+      await check();
+      if (button.ariaPressed !== "true" || !button.textContent.endsWith(document.querySelector(".step-detail b")?.textContent))
+        issues.push("wrong campaign detail");
+    }
     const play = document.querySelector('button[aria-label="Play scripts"]');
     play?.click();
     await check();
@@ -328,14 +393,27 @@ async function inspectScene(path, width) {
     await check();
     if (play?.ariaLabel !== "Play scripts") issues.push("script did not pause");
   }
-  // Return to the app tour and the workflow to test their controls.
-  if (path === "/work/myfutureself" || path === "/work/viral-loop") {
-    const views = all("main button[aria-pressed]");
-    views[path === "/work/myfutureself" ? 0 : 1].click();
-    await tick();
+  if (path === "/work/leadboost-pro") {
+    document.querySelector(".clients button").click();
+    await check();
+    const websites = all(".wall img");
+    if (websites.length !== 5 || !["elora", "carlo", "vrg", "exterior", "leadboost"].every(
+        name => websites.some(img => img.src.endsWith("/" + name + ".webp"))))
+      issues.push("wrong website collage");
+    document.querySelector(".wall button")?.click();
+    await check();
   }
   if (path === "/work/myfutureself") {
-    const choices = all('main [data-tour] [aria-label="Choose a screen"] button');
+    const tabs = all('nav[aria-label="MyFutureSelf chapters"] a');
+    if (tabs.length !== 3) issues.push("missing MyFutureSelf chapters");
+    for (const tab of [...tabs.slice(1), ...tabs.slice(0, 1)]) {
+      tab.click();
+      await check();
+      const headings = all("#project-stage h1").filter(h => h.offsetWidth);
+      if (tab.ariaCurrent !== "page" || headings.length !== 1)
+        issues.push("incorrect MyFutureSelf chapter");
+    }
+    const choices = all('main [data-carousel] [aria-label="Choose a screen"] button');
     const screens = ["profile", "day", "chat", "reflections", "streak", "memory"];
     if (choices.length !== screens.length) issues.push("missing app screens");
     for (const [index, choice] of choices.entries()) {
@@ -350,6 +428,8 @@ async function inspectScene(path, width) {
           source !== `/products/myfutureself/screens/${screens[index]}${images[0].dataset.appearance === "light" ? "-light" : ""}.webp` ||
           choice.getAttribute("aria-current") !== "step")
         issues.push("wrong app appearance or selection");
+      if (all("[data-carousel] button[data-offset]:not([inert])").filter(b => b.offsetWidth).length !== 3)
+        issues.push("expected a center screen and two neighbors");
       if (all('button[data-offset][inert] img').length)
         issues.push("hidden phones should not request screenshots");
     }
@@ -378,10 +458,11 @@ export async function verifyInteriors({ url, send, evaluate, viewport, sleep }) 
   }
   for (const path of paths) {
     await send("Page.navigate", { url: new URL(path, url).href });
-    const ready = `location.pathname === ${JSON.stringify(path)} && !!document.querySelector("nav[data-marker-ready]")`;
+    const ready = `location.pathname === ${JSON.stringify(path)} && !!document.querySelector("nav[data-marker-ready], #portfolio-nav") && document.readyState === "complete"`;
     await waitFor(ready);
     const frames = [...sizes];
     if (path === "/about") frames.push([375, 667], [768, 568]);
+    if (path === "/work" || path === "/stack") frames.unshift([320, 256]);
     if (path === "/about") frames.push([320, 400], [320, 460], [338, 320], [445, 320]);
     if (path === "/stack") frames.push([1440, 500]);
     if (path === "/contact") frames.push([500, 500]);
@@ -392,7 +473,7 @@ export async function verifyInteriors({ url, send, evaluate, viewport, sleep }) 
     }
     if (path === "/about") {
       await send("Page.navigate", { url: new URL("/about#honors", url).href });
-      const honors = 'document.querySelectorAll(\'[aria-label="MyFutureSelf startup programs"]:not([hidden]) li\').length === 6';
+      const honors = 'document.querySelector("#portrait-story.honors .partners")?.offsetWidth > 0 && document.querySelectorAll(".partners li").length === 6';
       await waitFor(honors);
       await evaluate('document.querySelector(\'#portrait-story a[href="/credentials"]\').click()');
       await waitFor('location.pathname === "/credentials" && !!document.querySelector("[data-credential]")');

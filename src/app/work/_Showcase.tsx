@@ -11,6 +11,7 @@ import Link from "next/link";
 import { listenToSection, replaceSection } from "@/components/sectionHash";
 import { ArrowRight } from "lucide-react";
 import { useSwipe } from "@/components/useSwipe";
+import type { PortfolioFigures } from "@/lib/portfolio-figures";
 import { projectDetails } from "./_projectDetails";
 import { useProjectReturn } from "./_ProjectFrames";
 import { Demo } from "./_ProjectLinks";
@@ -63,7 +64,7 @@ function useSelectionLine(selected: number) {
   return line;
 }
 
-export function Showcase({ figures }: { figures: string[] | null }) {
+export function Showcase({ figures }: { figures: PortfolioFigures }) {
   const fromURL = useSyncExternalStore(
     listenToProject,
     selectedProject,
@@ -182,10 +183,10 @@ export function Showcase({ figures }: { figures: string[] | null }) {
         <div key={detail.slug} className={s.copy}>
           <p className={s.summary}>{detail.summary}</p>
           <p className={s.result}>
-            {figures && detail.slug === "myfutureself" ? (
+            {detail.slug === "myfutureself" ? (
               <>
-                <strong>{figures[0]}</strong> ARR <span>·</span> {figures[1]}{" "}
-                users
+                <strong>{figures.arr}</strong> mobile ARR <span>·</span>{" "}
+                {figures.downloads.display} first-time downloads
               </>
             ) : (
               detail.outcome

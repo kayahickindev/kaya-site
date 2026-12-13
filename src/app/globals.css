@@ -43,6 +43,10 @@ html {
   scroll-padding-top: 5rem;
 }
 
+em, i {
+  font-style: normal;
+}
+
 body {
   background: var(--paper);
   color: var(--ink);
@@ -139,7 +143,7 @@ summary {
   .page-title em {
     color: var(--accent);
     font:
-      italic 400 1.12em/0.94 var(--font-serif),
+      normal 400 1.12em/0.94 var(--font-serif),
       Georgia,
       serif;
     letter-spacing: -0.035em;

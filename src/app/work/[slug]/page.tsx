@@ -1,19 +1,11 @@
-import { storeReach } from "@/data/store-reach";
-import { getMarketingMetrics } from "@/lib/marketing-metrics";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { SubpageShell } from "@/components/SubpageShell";
-import { pageMetadata } from "@/lib/page-metadata";
-import {
-  getProjectDetail,
-  projectDetails,
-  type ProjectDetail,
-} from "../_projectDetails";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { Destinations } from "../_ProjectLinks";
-import colors from "../project.module.css";
-import s from "../scene.module.css";
+import { PortfolioShell } from "@/components/PortfolioShell";
+import { pageMetadata } from "@/lib/page-metadata";
+import { getPortfolioFigures } from "@/lib/portfolio-figures";
+import { caseOrder, getProjectDetail, type ProjectDetail } from "../_projectDetails";
 
 const studies = {
   myfutureself: () => import("../_cases/myfutureself"),
@@ -25,14 +17,10 @@ const studies = {
 
 type Props = { params: Promise<{ slug: string }> };
 export function generateStaticParams() {
-  return projectDetails.map(({ slug }) => ({ slug }));
+  return caseOrder.map((slug) => ({ slug }));
 }
 function projectMetadata(detail: ProjectDetail) {
-  return pageMetadata(
-    `/work/${detail.slug}`,
-    detail.project.name,
-    detail.intro,
-  );
+  return pageMetadata(`/work/${detail.slug}`, detail.project.name, detail.intro);
 }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -43,39 +31,33 @@ export default async function ProjectPage({ params }: Props) {
   const { slug } = await params;
   const detail = getProjectDetail(slug);
   if (!detail || !Object.hasOwn(studies, slug)) notFound();
-  const selected = projectDetails.indexOf(detail);
-  const next = projectDetails[(selected + 1) % projectDetails.length];
-  const [{ default: CaseStudy }, snapshot] = await Promise.all([
+  const selected = caseOrder.indexOf(slug);
+  const next = getProjectDetail(caseOrder[(selected + 1) % caseOrder.length])!;
+  const [{ default: CaseStudy }, figures] = await Promise.all([
     studies[slug as keyof typeof studies](),
-    slug === "myfutureself" ? getMarketingMetrics() : null,
+    slug === "myfutureself" ? getPortfolioFigures() : null,
   ]);
   return (
-    <SubpageShell page={projectMetadata(detail)}>
-      <div className={s.work + " " + colors.project} data-project={slug}>
-        <CaseStudy
-          key={slug}
-          detail={detail}
-          figures={snapshot && [snapshot.metrics.arr.display, storeReach.users]}
-        />
-        <footer className={s.foot}>
-          <Link
-            transitionTypes={["overview"]}
-            href={selected ? "/work#" + slug : "/work"}
-          >
-            <ArrowLeft size={16} /> <span>All work</span>
-          </Link>
-          <div className={s.destinations}>
-            <Destinations detail={detail} />
-          </div>
-          <Link
-            href={"/work/" + next.slug}
-            aria-label={"Next project, " + next.project.name}
-          >
-            <span>{next.project.name}</span>
-            <ArrowRight size={16} />
-          </Link>
-        </footer>
+    <PortfolioShell page={projectMetadata(detail)} project={slug}>
+      <CaseStudy key={slug} detail={detail} figures={figures} />
+      <div className="casefoot wrap">
+        <Link
+          className="linky"
+          transitionTypes={["overview"]}
+          href={selected ? "/work#" + slug : "/work"}
+        >
+          <ArrowLeft aria-hidden /> All work
+        </Link>
+        <Link
+          className="linky"
+          href={"/work/" + next.slug}
+          aria-label={"Next project, " + next.project.name}
+        >
+          <span>Next project</span>
+          {next.project.name}
+          <ArrowRight aria-hidden />
+        </Link>
       </div>
-    </SubpageShell>
+    </PortfolioShell>
   );
 }

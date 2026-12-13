@@ -1,42 +1,57 @@
 "use client";
 
-import { ViewTransition } from "react";
-import { DogModel } from "../_DogModel";
+import { ArrowUpRight } from "lucide-react";
+import { DogModel, moods } from "../_DogModel";
+import { StudyHeader, StudyTitle } from "./StudyHeader";
+import { Details } from "./Details";
 import type { StudyProps } from "../_projectDetails";
-import s from "./illustratedCase.module.css";
 
 export default function DogAI({ detail }: StudyProps) {
   return (
-    <section id="project-stage" className={s.stage}>
-      <header className={s.heading}>
-        <ViewTransition
-          name={"title-" + detail.slug}
-          share="case-title"
-          default="none"
-        >
-          <h1>{detail.project.name}</h1>
-        </ViewTransition>
-        <p>
-          Independent project <span>·</span> {detail.timeframe}
-        </p>
-      </header>
-      <div className={s.story}>
-        <h2>
-          Can a dog look happy <em>and curious?</em>
-        </h2>
-        <p>
-          I used a Harvard dataset on dog behavior to train my own multimodal
-          language model. It reads a dog’s body language in photos and video.
-        </p>
-        <p>
-          The model scores six moods independently. In this photo, Snowy scored
-          70 out of 100 for both happy and curious.
-        </p>
-        <p>I turned that weekend experiment into a paid iPhone app.</p>
-      </div>
-      <div className={s.art}>
-        <DogModel />
-      </div>
-    </section>
+    <article className="wrap mini-case dogai" id="project-stage">
+      <StudyHeader detail={detail} />
+      <section className="casegrid">
+        <div className="cstory">
+          <span className="kicker">Independent project</span>
+          <StudyTitle detail={detail} />
+          <h2 className="serif">
+            Can a dog look happy <span className="tone">and curious?</span>
+          </h2>
+          <p>
+            I trained a multimodal model on a Harvard dataset to read a dog’s body language in
+            photos and video. Then I shipped it as a paid iPhone app.
+          </p>
+          <p>
+            The model gave Snowy a 70 for both happiness and curiosity. Each mood gets its own score
+            out of 100.
+          </p>
+          <div className="hops">
+            <a href={detail.project.links.appStore} className="btn">
+              View on the App Store <ArrowUpRight aria-hidden />
+            </a>
+            <Details title="Snowy’s scores" variant="scores" label="All six scores">
+              <span className="kicker">Dog AI</span>
+              <h2>Snowy’s scores</h2>
+              {moods.map(([name, value]) => (
+                <div key={name}>
+                  <span>{name}</span>
+                  <div aria-hidden>
+                    <i style={{ width: value + "%" }} />
+                  </div>
+                  <b>{value}</b>
+                </div>
+              ))}
+              <p>
+                Each score runs from 0 to 100 independently. It’s possible to score highly on
+                several moods at once.
+              </p>
+            </Details>
+          </div>
+        </div>
+        <div className="retain">
+          <DogModel />
+        </div>
+      </section>
+    </article>
   );
 }

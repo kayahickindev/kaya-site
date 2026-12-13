@@ -70,6 +70,7 @@ export function Portfolio({ viral }: { viral: boolean }) {
         <div className={s.showroom}>
           {sites.map(({ id, name, domain, color }, i) => {
             const depth = (i - active + sites.length) % sites.length;
+            if (depth > 2) return null;
             return (
               <div
                 className={s.browser}

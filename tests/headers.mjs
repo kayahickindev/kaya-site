@@ -44,7 +44,7 @@ function checkCsp(value) {
 
 const routes = [
   { path: "/", heading: /Kaya\s+Hickin/ },
-  { path: "/about", heading: /Kaya\s+Hickin/ },
+  { path: "/about", heading: /About\s+me/ },
   { path: "/work", heading: /MyFutureSelf/ },
   { path: "/work/myfutureself", heading: /MyFutureSelf/ },
   { path: "/llms-full.txt", text: /^# Kaya Hickin\b/m },
@@ -68,6 +68,7 @@ for (const route of routes) {
       assert.match(headers.get("content-type"), /^text\/html\b/i);
       const heading = body.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? "";
       assert.match(heading.replace(/<[^>]*>/g, ""), route.heading);
+      if (route.path === "/about") assert.match(body, /Kaya Hickin is an entrepreneur/);
     }
     assert.equal(headers.get("x-powered-by"), null);
     assert.equal(headers.get("x-frame-options"), "DENY");
