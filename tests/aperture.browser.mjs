@@ -366,7 +366,7 @@ try {
     const handoff = await evaluate(`(async () => {
       const phones = new Set();
       const start = performance.now();
-      document.querySelector('main a[href="${path}"]').click();
+      document.querySelector('main a[href="${path}"]:not([role="tab"])').click();
       let arrived;
       do {
         await new Promise(requestAnimationFrame);
@@ -391,7 +391,7 @@ try {
   console.log("PASS just the selected phone travels into MyFutureSelf and back");
   // A fast keyboard selection during entry must leave focus on the new
   // front device. Enter on a chapter should keep the visible selection.
-  await evaluate(`document.querySelector('main a[href="/work/myfutureself"]').click()`);
+  await evaluate(`document.querySelector('main header a[href="/work/myfutureself"]').click()`);
   for (let i = 0; i < 100; i++) {
     if (await evaluate("!!document.querySelector('main [data-tour]')")) break;
     await sleep(20);

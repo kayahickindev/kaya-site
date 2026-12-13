@@ -103,7 +103,11 @@ async function inspectScene(path, width) {
       if (button.getAttribute("aria-pressed") !== "true") issues.push("unselected layer");
       if (document.querySelector("main h1").textContent !== button.textContent + ".")
         issues.push("incorrect layer details");
-      const items = all("main li");
+      const panel = document.getElementById(button.getAttribute("aria-controls"));
+      const items = all("main li").filter(item => item.offsetWidth);
+      if (!panel?.offsetWidth || items.some(item => !panel.contains(item)))
+        issues.push("tools outside the selected stack layer");
+      if (all("main [hidden] img").length) issues.push("inactive layers requested logos");
       if (!items.length || (button === layers[0] && items.length !== 6))
         issues.push("missing tools");
       for (const item of items) {
@@ -141,10 +145,12 @@ async function inspectScene(path, width) {
     });
     if (tabs.length !== 5) issues.push("missing project selectors");
     for (const tab of tabs) {
+      if (tab.getAttribute("href") !== "/work/" + tab.id.slice(4))
+        issues.push("missing case study destination on " + tab.id);
       tab.click();
       await check();
       if (tab.ariaSelected !== "true") issues.push("inactive " + tab.id);
-      if (centers.some(([x, y], i) => document.elementFromPoint(x,y)?.closest('button') !== tabs[i]))
+      if (centers.some(([x, y], i) => document.elementFromPoint(x,y)?.closest('[role="tab"]') !== tabs[i]))
         issues.push("project targets moved during selection");
       const link = document.querySelector("main header a");
       if (link?.pathname !== "/work/" + tab.id.slice(4)) issues.push("wrong project link");
@@ -167,7 +173,7 @@ async function inspectScene(path, width) {
       if (tab.getAttribute("aria-pressed") !== "true") issues.push("inactive portrait tab");
       if (tab === tabs[1] && !document.querySelector("#portrait-story").innerText.includes("Founders, Inc."))
         issues.push("missing Founders, Inc. program");
-      const programs = all('[aria-label="MyFutureSelf startup programs"] li');
+      const programs = all('[aria-label="MyFutureSelf startup programs"] li').filter(el => el.offsetWidth);
       if (tab === tabs[1]) {
         const names = programs.map(el => el.textContent.trim());
         if (names.join("|") !== "NVIDIA Inception|Microsoft for Startups|AWS Activate|Google for Startups Cloud Program|Claude Startups|OpenAI for Startups")
@@ -182,8 +188,8 @@ async function inspectScene(path, width) {
         if (width === 375 && innerHeight === 667 && programs.some(el => bounds(el.querySelector("span:last-child")).width <= 1))
           issues.push("program names reduced to a list of vendors");
       } else if (programs.length) issues.push("programs belong in Education & honors");
-      const heading = document.querySelector("#portrait-story h2");
-      if (!heading?.offsetWidth || !!document.querySelector("#portrait-story li") !== (tab === tabs[1]))
+      const headings = all("#portrait-story h2").filter(el => el.offsetWidth);
+      if (headings.length !== 1 || all("#portrait-story li").some(el => el.offsetWidth) !== (tab === tabs[1]))
         issues.push("wrong portrait view");
       const text = bounds(document.querySelector("#portrait-story"));
       for (const selector of ["main header", "main footer", "main button[data-digital] canvas"]) {
@@ -202,6 +208,8 @@ async function inspectScene(path, width) {
     if (records.length !== 16 || document.querySelector("main select, main [role=tablist]"))
       issues.push("credentials must all be available without a selector");
     const documents = new Set();
+    if (document.querySelector("dialog img") || all("[data-record-caption]").length !== records.length)
+      issues.push("expected credential details without preloading full artwork");
     for (const record of records) {
       const mark = [...record.querySelectorAll("img")].find(img => img.offsetWidth > 0);
       if (!mark || !record.offsetWidth || !(await mark.decode().then(() => true, () => false)))
@@ -214,16 +222,18 @@ async function inspectScene(path, width) {
       const viewer = document.querySelector("dialog[open]");
       const image = viewer?.querySelector("img");
       if (!image || !image.src.includes(record.dataset.credential) ||
-          !viewer.querySelector("h2")?.textContent ||
+          !viewer.querySelector("#record-name")?.offsetWidth ||
+          viewer.querySelector("#record-name").textContent !== image.alt.split(", issued to")[0] ||
+          all("[data-record-caption]").filter(el => el.offsetWidth).length !== 1 ||
           !(await image.decode().then(() => true, () => false)))
         issues.push("wrong credential or missing document");
       else documents.add(image.src);
       if (record.dataset.credential === "microsoft-secure-ai") {
-        const verification = viewer?.querySelector('a[href^="https:"]');
+        const verification = viewer?.querySelector('[data-record-caption]:not([hidden]) a');
         verification?.focus();
         verification?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
         await check();
-        if (!verification || verification.isConnected ||
+        if (!verification || verification.offsetWidth ||
             document.activeElement !== viewer?.querySelector("img")?.closest("a"))
           issues.push("losing the verification link should focus the certificate");
       }
@@ -382,7 +392,7 @@ export async function verifyInteriors({ url, send, evaluate, viewport, sleep }) 
     }
     if (path === "/about") {
       await send("Page.navigate", { url: new URL("/about#honors", url).href });
-      const honors = 'document.querySelectorAll(\'[aria-label="MyFutureSelf startup programs"] li\').length === 6';
+      const honors = 'document.querySelectorAll(\'[aria-label="MyFutureSelf startup programs"]:not([hidden]) li\').length === 6';
       await waitFor(honors);
       await evaluate('document.querySelector(\'#portrait-story a[href="/credentials"]\').click()');
       await waitFor('location.pathname === "/credentials" && !!document.querySelector("[data-credential]")');
@@ -413,11 +423,11 @@ export async function verifyInteriors({ url, send, evaluate, viewport, sleep }) 
       await evaluate('location.hash = "dog-ai"');
       const selected = 'document.querySelector("#tab-dog-ai")?.ariaSelected === "true"';
       await waitFor(selected);
-      await evaluate(`document.querySelector('main a[href="/work/dog-ai"]').click()`);
+      await evaluate(`document.querySelector('main header a[href="/work/dog-ai"]').click()`);
       await waitFor('location.pathname === "/work/dog-ai" && !!document.querySelector("#project-stage dl")');
       await evaluate("history.back()");
       await waitFor('location.hash === "#dog-ai" && ' + selected);
-      await waitFor('document.activeElement === document.querySelector(\'main a[href="/work/dog-ai"]\')');
+      await waitFor('document.activeElement === document.querySelector(\'main header a[href="/work/dog-ai"]\')');
       await evaluate('document.querySelector(\'nav a[href="/work"]\').click()');
       await waitFor('!location.hash && document.querySelector("#tab-myfutureself")?.ariaSelected === "true"');
       console.log("PASS Back restores a same-page Work fragment");

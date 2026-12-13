@@ -1,16 +1,44 @@
 import type { Metadata } from "next";
+import { previewCards } from "@/app/opengraph-image/cards";
 import { siteConfig } from "@/data/content";
 
 // A route's social card and canonical must point to the same destination.
-export function pageMetadata(path: string, name: string, description: string): Metadata {
-  const title = `${name} | ${siteConfig.name}`;
+export function pageMetadata(path: string, name: string, description: string) {
+  const title =
+    path === "/" ? siteConfig.seo.title : `${name} | ${siteConfig.name}`;
   const url = new URL(path, siteConfig.url).href;
-  const images = [{ url: "/opengraph-image", width: 1200, height: 630, alt: siteConfig.seo.title }];
+  const slug = path.split("/").at(-1);
+  const card = previewCards.find((preview) => preview.slug === slug);
+  const images = [
+    {
+      url: card ? `/opengraph-image/${card.slug}` : "/opengraph-image",
+      width: 1200,
+      height: 630,
+      alt:
+        card?.alt ?? "Kaya Hickin, co-founder and CTO, building MyFutureSelf.",
+    },
+  ];
   return {
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { title, description, url, images, siteName: siteConfig.name, type: "website" },
-    twitter: { title, description, images, card: "summary_large_image", creator: "@KayaHickin" },
-  };
+    openGraph: {
+      title,
+      description,
+      url,
+      images,
+      siteName: siteConfig.name,
+      type: path === "/about" ? "profile" : "website",
+      locale: "en_US",
+    },
+    twitter: {
+      title,
+      description,
+      images,
+      card: "summary_large_image",
+      creator: "@KayaHickin",
+    },
+  } satisfies Metadata;
 }
+
+export type PageMetadata = ReturnType<typeof pageMetadata>;

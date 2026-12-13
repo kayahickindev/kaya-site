@@ -1,6 +1,6 @@
-# kayahickin.com
+# [kayahickin.com](https://kayahickin.com/)
 
-Kaya Hickin's portfolio runs on Next.js 16 (App Router), Tailwind CSS v4 and Framer Motion. Deploy through Vercel.
+[Kaya Hickin](https://kayahickin.com/about) is the co-founder and CTO of MyFutureSelf. His [portfolio](https://kayahickin.com/work) runs on Next.js 16 (App Router), Tailwind CSS v4 and Framer Motion. Deploy through Vercel.
 
 ## Run locally
 
@@ -10,6 +10,8 @@ npm run dev
 ```
 
 Open [localhost:3000](http://localhost:3000). Run `npm test`, `npm run lint` and `npm run build` to check changes.
+
+After building, run `npm start -- --hostname 127.0.0.1 --port 3461`. In a second terminal run `node tests/discovery.mjs` to verify the sitemap, page metadata, structured data, case study links and preview images in the original HTTP responses.
 
 ## Edit the site
 

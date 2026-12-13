@@ -249,7 +249,7 @@ export function StackGrid() {
             key={name}
             type="button"
             aria-pressed={index === level}
-            aria-controls={`${id}-detail`}
+            aria-controls={`${id}-detail-${index}`}
             data-layer={index}
             data-down={down === index || undefined}
             onClick={() => setLevel(index)}
@@ -277,40 +277,49 @@ export function StackGrid() {
             <span>.</span>
           </h1>
         </header>
-        <div className={s.detail} key={level}>
-          <p>{layers[level].description}</p>
-          <ul>
-            {layers[level].tools.map(({ name, icon, darkIcon }) => (
-              <li key={name}>
-                <span className={s.logo} data-brand={icon} aria-hidden="true">
-                  <Image
-                    src={`/logos/${icon}`}
-                    alt=""
-                    width={36}
-                    height={36}
-                    unoptimized
-                    draggable={false}
-                    loading="eager"
-                    className={darkIcon ? "dark:hidden" : undefined}
-                  />
-                  {darkIcon && (
-                    <Image
-                      src={`/logos/${darkIcon}`}
-                      alt=""
-                      width={36}
-                      height={36}
-                      className="hidden dark:block"
-                      draggable={false}
-                      loading="eager"
-                      unoptimized
-                    />
+        {layers.map((layer, index) => (
+          <div
+            key={layer.name}
+            className={s.detail}
+            id={`${id}-detail-${index}`}
+            hidden={index !== level}
+          >
+            <p>{layer.description}</p>
+            <ul>
+              {layer.tools.map(({ name, icon, darkIcon }) => (
+                <li key={name}>
+                  {index === level && (
+                    <span className={s.logo} data-brand={icon} aria-hidden="true">
+                      <Image
+                        src={`/logos/${icon}`}
+                        alt=""
+                        width={36}
+                        height={36}
+                        unoptimized
+                        draggable={false}
+                        loading="eager"
+                        className={darkIcon ? "dark:hidden" : undefined}
+                      />
+                      {darkIcon && (
+                        <Image
+                          src={`/logos/${darkIcon}`}
+                          alt=""
+                          width={36}
+                          height={36}
+                          className="hidden dark:block"
+                          draggable={false}
+                          loading="eager"
+                          unoptimized
+                        />
+                      )}
+                    </span>
                   )}
-                </span>
-                <span>{name}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+                  <span>{name}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </div>
     </section>
   );

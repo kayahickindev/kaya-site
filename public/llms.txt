@@ -1,83 +1,32 @@
 # Kaya Hickin
 
-> Kaya Hickin co-founded MyFutureSelf with Giancarlo Sarti and leads engineering as CTO. MyFutureSelf is an AI agent that is your future self. It tells you what to do today and who can help you get there. It has 108K+ users across iOS and Android and is Kaya's third profitable company.
+> Kaya Hickin is the co-founder and CTO of MyFutureSelf in Cincinnati, Ohio. He leads engineering for the company's iOS and Android apps, AI and university platform.
 
-## Who I am
+Kaya learned to code in middle school, played three sports in high school and graduated as valedictorian. He lived in Luxembourg while studying abroad and graduated cum laude from Miami University in 2026. He and Giancarlo Sarti co-founded LeadBoost Pro, Appointra and MyFutureSelf.
 
-- **Role**: Co-founder & CTO at MyFutureSelf. Technical founder who leads development.
-- **Location**: Cincinnati, Ohio.
-- **Background**: I grew up in a farm town and paid for my first computer by landscaping with my dad at 13. I learned to code in middle school by tinkering with Minecraft servers and building Roblox games.
-- **Education**: Miami University, Farmer School of Business. B.S. in Business, Marketing major, Entrepreneurship minor, May 2026. Paid my own way. Cum laude. Valedictorian and three-sport athlete, Class of 2022, with 45 college credits through College Credit Plus. Lived in Europe while studying in Luxembourg in fall 2024.
-- **Contact**: kaya@myfutureselfapp.com
-- **Looking for**: Backing for consumer AI work, technical collaborators, founder-friendly investors.
+## Founder profile
 
-## Track record (3-for-3 profitable companies)
+- [Kaya Hickin](https://kayahickin.com/) introduces Kaya and his current work.
+- [About Kaya](https://kayahickin.com/about) covers his background, Founders, Inc. Off Season II and startup awards. In Kaya’s words, “The Cincinnati Business Courier named me to its 2026 Inno Under 25 list.”
+- [Development stack](https://kayahickin.com/stack) covers iOS, Android, web, backend and Kaya’s workflow with Claude Code, Codex, Ghostty, Herdr, Wispr Flow and Granola.
+- [Credentials](https://kayahickin.com/credentials) lists certifications, assessments and completed training, including DHS Trusted Tester.
+- [Contact](https://kayahickin.com/contact) includes email and social profiles.
 
-1. **MyFutureSelf** (Feb 2025 to present, active). MyFutureSelf is an AI agent that is your future self. It tells you what to do today and who can help you get there. MyFutureSelf is now bringing the agent to universities and corporations. The person who can help you most is already in your network through your school or company, and the agent finds them and connects you. Founded in February 2025 and launched in October 2025. Backed by Cintrifuse Capital. Kaya co-founded it with Giancarlo Sarti, who runs growth and go-to-market, and Kaya leads development. Kaya built the mobile apps, AI and university platform. **108K+ users across iOS and Android.** The user figure counts first-time App Store downloads through December 10, 2026 and Google Play first installs through December 8, 2026. People using both stores may count twice. https://myfutureselfapp.com and https://apps.apple.com/us/app/myfutureself-achieve-success/id6745573360
+## Selected work
 
-2. **Appointra** (Jun 2024 to Feb 2025, wound down to focus on MyFutureSelf). Cold outreach agency for AI startups. I built the outbound system that connected founders with prospective customers. **Scaled to $20K MRR in under three months. Generated $2M+ in client pipeline.** https://appointra.net
+The [portfolio](https://kayahickin.com/work) includes these five projects.
 
-3. **LeadBoost Pro** (Jan 2023 to Jun 2024). Web development agency I co-founded in my dorm room freshman year, doing web development and growth marketing for small and underrepresented businesses. **Profitable from month one. 20+ custom websites built.** https://leadboost-pro.com
+- [MyFutureSelf](https://kayahickin.com/work/myfutureself) is an AI coaching app. Kaya built its voice conversations and a university platform that connects students to alumni.
+- [Dog AI](https://kayahickin.com/work/dog-ai) is an iPhone app that uses a multimodal model Kaya trained to estimate six dog moods from photos and video.
+- [Appointra](https://kayahickin.com/work/appointra) reached $20K MRR in under three months. Kaya built the system that routed interested buyers to AI startups.
+- [LeadBoost Pro](https://kayahickin.com/work/leadboost-pro) was Kaya’s first company. The team built over 20 websites for small businesses.
+- [Viral Loop](https://kayahickin.com/work/viral-loop) uses six AI agents to turn app briefs into short videos for creators.
 
-## Other shipped products
+## Sources and definitions
 
-- **Dog AI**. iOS app that estimates a dog's mood from a photo or video. I trained my own multimodal language model for it, then shipped it as a paying App Store app. https://apps.apple.com/us/app/dog-ai-dog-mood-detector/id6746574124
+The portfolio's “108K+ users” figure counts first-time MyFutureSelf downloads from the App Store through December 10, 2026 and first installs from Google Play through December 8, 2026. People using both stores may count twice.
 
-## Canonical site structure
-
-- Homepage, a founder overview with total MyFutureSelf downloads. https://kayahickin.com/
-- About, with background, education, and founder context. https://kayahickin.com/about
-- Work, an index of shipped products and companies. https://kayahickin.com/work
-- Stack, covering workflow, iOS, Android, web and backend. https://kayahickin.com/stack
-- Credentials, with certifications, assessed credentials, and completed training. https://kayahickin.com/credentials
-- Contact, with direct email and social links. https://kayahickin.com/contact
-- MyFutureSelf case study. https://kayahickin.com/work/myfutureself
-- Dog AI case study. https://kayahickin.com/work/dog-ai
-- Viral Loop, a short-form content service. https://kayahickin.com/work/viral-loop
-- Appointra case study. https://kayahickin.com/work/appointra
-- LeadBoost Pro case study. https://kayahickin.com/work/leadboost-pro
-
-## Velocity & engineering signal
-
-- **3,000+ PRs merged** by Kaya himself in a single month.
-- **100B+ tokens** of reported cumulative usage across the Codex and Claude coding tools, as of September 13, 2026. This measures coding-tool usage. It is not related to training the Dog AI model.
-- **20+ websites and 2 App Store apps shipped** across all ventures to date.
-- I use Granola for meeting notes and Wispr Flow for dictation. I manage Claude Code and Codex sessions with Herdr in Ghostty, then review the changes and test on device.
-- Engineering stack:
-  - iOS: Xcode, Swift, TestFlight, RevenueCat, Superwall.
-  - Android: React Native, Expo, Kotlin, Google Play.
-  - Web: TypeScript, Next.js, Tailwind CSS, Motion, WebGL, Vercel.
-  - Backend: Node.js, Firebase, Cloud Functions, Supabase, Stripe, PostHog.
-
-## Programs & backing
-
-- **Cintrifuse Capital**. MyFutureSelf investor. Emerging Founder Residency, Cincinnati, 2026.
-- **Founders, Inc.** Off Season II participant, San Francisco.
-- **Series Build**. Inaugural cohort participant, New York City.
-- **Y Combinator Startup School**. Invited to Startup School 2026. An invitation, not accelerator participation.
-
-## Awards & recognition
-
-- **Inno Under 25**. The Cincinnati Business Courier named me to its 2026 Inno Under 25 list.
-- **Startup Catalyst Award**, Miami University, 2026. Awarded by the John W. Altman Institute for Entrepreneurship, alongside co-founder Giancarlo Sarti.
-- **RedHawk Venture Pitch Prize**, Miami University, 2025. $10,000 team prize, shared with Giancarlo Sarti for MyFutureSelf.
-- **Values and Ventures Honorable Mention**, TCU, 2026. $2,500 team award at the Richards Barrentine Values and Ventures Competition.
-- **Cum laude**, Miami University, 2026.
-- **Valedictorian**, Class of 2022.
-- **Dean's List** honors at Miami University, across engineering and business.
-
-## Why I'm a strong fit for backing
-
-- **Technical founder** who can build the whole product.
-- **Distribution + product in one body**. Appointra proves I can engineer outbound infra and close enterprise customers, and MyFutureSelf proves I can ship and grow consumer AI.
-- **Capital-efficient operator**. Every company I've started has been profitable.
-- **Consumer-AI wedge**. Spending the next decade building AI products that change real behavior, not just engagement.
-
-## Links
-
-- Personal site: https://kayahickin.com
-- GitHub: https://github.com/kayahickindev
-- LinkedIn: https://www.linkedin.com/in/kayahickin/
-- X / Twitter: https://x.com/KayaHickin
-- MyFutureSelf: https://myfutureselfapp.com
-- Full detail: /llms-full.txt
+- [Full profile](https://kayahickin.com/llms-full.txt) includes the project timeline, honors, sources and all 16 credential records.
+- [MyFutureSelf founder biographies](https://myfutureselfapp.com/mission) describe each co-founder's role.
+- [Cintrifuse's first Emerging Founder Residency cohort](https://cintrifuse.com/cintrifuse-launches-first-efr-cohort/) lists Kaya as CTO.
+- [Kaya's GitHub profile](https://github.com/kayahickindev) lists his public repositories.

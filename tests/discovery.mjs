@@ -1,0 +1,111 @@
+// Run against next start. Fetch raw markup so injecting metadata during hydration cannot pass.
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import test from "node:test";
+
+const base = new URL(process.argv[2] ?? "http://127.0.0.1:3461");
+assert.ok(base.protocol === "http:" && ["127.0.0.1", "[::1]"].includes(base.hostname));
+const origin = "https://kayahickin.com";
+const pages = ["/", "/about", "/work", "/credentials", "/stack", "/contact"];
+const cases = ["myfutureself", "dog-ai", "appointra", "leadboost-pro", "viral-loop"]
+  .map((slug) => "/work/" + slug);
+const paths = [...pages, ...cases];
+const canonical = (path) => origin + path;
+
+async function get(path, mime) {
+  const res = await fetch(base.origin + path, { redirect: "error" });
+  assert.equal(res.status, 200, path);
+  assert.match(res.headers.get("content-type"), mime, path);
+  return res;
+}
+
+test("sitemap lists the canonical pages once and is linked from robots.txt", async () => {
+  const xml = await (await get("/sitemap.xml", /xml/)).text();
+  const urls = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g), (m) => m[1]);
+  assert.deepEqual(urls.sort(), paths.map(canonical).sort());
+  const robots = await (await get("/robots.txt", /text\/plain/)).text();
+  assert.ok(robots.includes("Sitemap: " + canonical("/sitemap.xml")));
+  assert.doesNotMatch(robots, /^Disallow:\s*\/\s*$/im);
+});
+
+const titles = new Set();
+const descriptions = new Set();
+const previews = new Set();
+for (const path of paths) {
+  test(path + " has a single canonical, server-rendered graph and distinct preview", async () => {
+    const html = await (await get(path, /text\/html/)).text();
+    const markup = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
+    const links = [...markup.matchAll(/<link rel="canonical" href="([^"]+)"/g)];
+    assert.deepEqual(links.map((match) => new URL(match[1]).href), [canonical(path)]);
+    assert.match(markup, /<meta name="robots" content="index, follow"/);
+    const scripts = [...html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)];
+    assert.equal(scripts.length, 1);
+    const data = JSON.parse(scripts[0][1]);
+    assert.equal(data["@context"], "https://schema.org");
+    const graph = data["@graph"];
+    const person = graph.find((node) => node["@type"] === "Person");
+    const page = graph.find((node) => node.url === canonical(path) && node["@id"].endsWith("#page"));
+    assert.equal(person.name, "Kaya Hickin");
+    assert.equal(page.author["@id"], canonical("/#kaya"));
+    assert.equal(person["@id"], page.author["@id"]);
+    assert.equal(person.url, canonical("/about"));
+    assert.ok(page.name.includes(person.name) && !titles.has(page.name));
+    assert.ok(page.description.includes(person.name) && !descriptions.has(page.description));
+    titles.add(page.name);
+    descriptions.add(page.description);
+    const ogURL = markup.match(/property="og:url" content="([^"]+)"/);
+    assert.equal(new URL(ogURL[1]).href, page.url);
+    assert.doesNotMatch(html, /#activity|github-contributions|api\.github\.com\/users/);
+    if (path !== "/") {
+      const trail = cases.includes(path) ? ["/", "/work", path] : ["/", path];
+      assert.deepEqual(page.breadcrumb.itemListElement.map((c) => [c.position, c.item]),
+        trail.map((p, i) => [i + 1, canonical(p)]));
+    }
+    if (path === "/about" || path === "/") {
+      assert.equal(page.mainEntity["@id"], person["@id"]);
+      const company = graph.find((node) => node["@id"] === person.worksFor["@id"]);
+      assert.equal(company.name, "MyFutureSelf");
+      assert.equal(person.sameAs.length, 4);
+      assert.ok(!person.sameAs.includes(company.url));
+    }
+    if (path === "/about") {
+      assert.equal(page["@type"], "ProfilePage");
+      assert.match(markup, /valedictorian/);
+      for (const honor of person.award) assert.ok(markup.includes(honor), honor);
+    }
+    if (path === "/work") {
+      const items = page.mainEntity.itemListElement;
+      assert.deepEqual(items.map((item) => [item.position, item.url]),
+        cases.map((p, i) => [i + 1, canonical(p)]));
+      for (const p of cases) assert.ok(markup.includes('<a href="' + p + '"'), p);
+    }
+    if (path === "/credentials") {
+      const items = page.mainEntity.itemListElement;
+      assert.equal(items.length, 16);
+      for (const { item } of items) assert.ok(markup.includes(item.name), item.name);
+    }
+    if (path === "/stack") {
+      for (const tool of ["Wispr Flow", "Swift", "React Native", "Next.js", "PostHog"]) {
+        assert.ok(markup.includes(tool), tool);
+      }
+    }
+    if (path === "/work/myfutureself") {
+      assert.match(markup, /WebRTC/);
+      assert.match(markup, /introduces students to alumni/);
+    }
+    const card = "/opengraph-image" + (path === "/" ? "" : "/" + path.split("/").pop());
+    for (const tag of ["og:image", "twitter:image"]) {
+      assert.ok(markup.includes('"' + tag + '" content="' + canonical(card) + '"'));
+    }
+    const png = Buffer.from(await (await get(card, /image\/png/)).arrayBuffer());
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+    const hash = createHash("sha256").update(png).digest("hex");
+    assert.ok(!previews.has(hash), "duplicate preview");
+    previews.add(hash);
+  });
+}
+
+test("unknown cards return a real 404", async () => {
+  const res = await fetch(new URL("/opengraph-image/unknown", base));
+  assert.equal(res.status, 404);
+});

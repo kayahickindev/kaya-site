@@ -18,36 +18,45 @@ const records = credentialGroups.flatMap((group) => group.items);
 const wrap = (i: number) => (i + records.length) % records.length;
 
 function RecordViewer({
-  initial,
+  index,
+  onSelect,
   onClose,
 }: {
-  initial: number;
+  index: number | null;
+  onSelect: (index: number) => void;
   onClose: () => void;
 }) {
-  const [index, setIndex] = useState(initial);
   const viewer = useRef<HTMLDialogElement>(null);
   const paper = useRef<HTMLAnchorElement>(null);
   const verify = useRef<HTMLAnchorElement>(null);
-  const item = records[index];
-  const art = artwork[item.id];
+  const restoreVerifyFocus = useRef(false);
+  const item = index === null ? null : records[index];
+  const art = item ? artwork[item.id] : null;
+  const isOpen = index !== null;
 
   useLayoutEffect(() => {
-    viewer.current?.showModal();
-  }, []);
+    if (isOpen) viewer.current?.showModal();
+  }, [isOpen]);
+
+  useLayoutEffect(() => {
+    if (restoreVerifyFocus.current) {
+      (verify.current ?? paper.current)?.focus({ preventScroll: true });
+      restoreVerifyFocus.current = false;
+    }
+  }, [index]);
 
   function select(next: number) {
-    if (
-      !records[next].verificationUrl &&
-      verify.current === document.activeElement
-    ) {
-      // Some issuers have no public verification URL. Stay in the viewer
-      // when the focused link is about to disappear.
+    if (next === index) return;
+    if (verify.current === document.activeElement) {
+      // Move focus before hiding this caption, then restore it to the next
+      // verification link when available. Otherwise keep it on the artwork.
+      restoreVerifyFocus.current = true;
       paper.current?.focus({ preventScroll: true });
     }
-    setIndex(next);
+    onSelect(next);
   }
   function move(by: number) {
-    select(wrap(index + by));
+    if (index !== null) select(wrap(index + by));
   }
   const swipe = useSwipe(move);
 
@@ -55,7 +64,7 @@ function RecordViewer({
     <dialog
       ref={viewer}
       className={s.viewer}
-      aria-labelledby="record-name"
+      aria-labelledby={isOpen ? "record-name" : undefined}
       onClose={onClose}
       onClick={(event) => {
         if (event.target === event.currentTarget) viewer.current?.close();
@@ -90,40 +99,47 @@ function RecordViewer({
         >
           <X size={22} aria-hidden />
         </button>
-        <a
-          ref={paper}
-          className={s.paper}
-          href={art.src}
-          aria-label={"Open full-size image of " + item.name}
-          target="_blank"
-          rel="noopener noreferrer"
-          {...swipe}
-        >
-          <Image
-            key={item.id}
-            src={art}
-            alt={item.name + ", issued to Kaya Hickin"}
-            draggable={false}
-            unoptimized
-            loading="eager"
-          />
-        </a>
+        {item && art && (
+          <a
+            ref={paper}
+            className={s.paper}
+            href={art.src}
+            aria-label={"Open full-size image of " + item.name}
+            target="_blank"
+            rel="noopener noreferrer"
+            {...swipe}
+          >
+            <Image
+              key={item.id}
+              src={art}
+              alt={item.name + ", issued to Kaya Hickin"}
+              draggable={false}
+              unoptimized
+              loading="eager"
+            />
+          </a>
+        )}
         <div className={s.caption} aria-live="polite" aria-atomic="true">
-          <p className={s.kind}>{item.kind}</p>
-          <h2 id="record-name">{item.name}</h2>
-          <p className={s.issuer}>{item.issuer}</p>
-          <p className={s.date}>{item.earned}</p>
-          <p className={s.description}>{item.description}</p>
-          {item.verificationUrl && (
-            <a
-              ref={verify}
-              href={item.verificationUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Verify credential <ArrowUpRight size={16} aria-hidden />
-            </a>
-          )}
+          {/* These are the actual viewer captions, including in server HTML. */}
+          {records.map((record, i) => (
+            <div key={record.id} data-record-caption={i} hidden={i !== index}>
+              <p className={s.kind}>{record.kind}</p>
+              <h2 id={i === index ? "record-name" : undefined}>{record.name}</h2>
+              <p className={s.issuer}>{record.issuer}</p>
+              <p className={s.date}>{record.earned}</p>
+              <p className={s.description}>{record.description}</p>
+              {record.verificationUrl && (
+                <a
+                  ref={i === index ? verify : undefined}
+                  href={record.verificationUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Verify credential <ArrowUpRight size={16} aria-hidden />
+                </a>
+              )}
+            </div>
+          ))}
         </div>
         <div className={s.controls}>
           <button
@@ -134,7 +150,7 @@ function RecordViewer({
             <ArrowLeft size={20} aria-hidden />
           </button>
           <span>
-            {index + 1} / {records.length}
+            {index === null ? 0 : index + 1} / {records.length}
           </span>
           <button
             type="button"
@@ -226,15 +242,14 @@ export default function Archive() {
           </li>
         ))}
       </ul>
-      {selection !== null && (
-        <RecordViewer
-          initial={selection}
-          onClose={() => {
-            setSelection(null);
-            trigger.current?.focus({ preventScroll: true });
-          }}
-        />
-      )}
+      <RecordViewer
+        index={selection}
+        onSelect={setSelection}
+        onClose={() => {
+          setSelection(null);
+          trigger.current?.focus({ preventScroll: true });
+        }}
+      />
     </section>
   );
 }

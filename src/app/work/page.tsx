@@ -7,12 +7,12 @@ import { Showcase } from "./_Showcase";
 export const metadata = pageMetadata(
   "/work",
   "Work",
-  "Five projects, from my first websites to MyFutureSelf.",
+  "Explore five projects by Kaya Hickin, from training a model for Dog AI to scaling Appointra and building the iOS and Android apps for MyFutureSelf.",
 );
 export default async function WorkPage() {
   const snapshot = await getMarketingMetrics();
   return (
-    <SubpageShell>
+    <SubpageShell page={metadata}>
       <Showcase
         figures={
           snapshot && [snapshot.metrics.arr.display, storeReach.users]
