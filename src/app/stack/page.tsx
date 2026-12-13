@@ -4,13 +4,13 @@ import { SubpageShell } from "@/components/SubpageShell";
 
 export const metadata = pageMetadata(
   "/stack",
-  "Stack",
-  "The tools I use to build and ship MyFutureSelf across iOS, Android and the web.",
+  "Technology Stack",
+  "How Kaya Hickin builds MyFutureSelf with SwiftUI, React Native and Firebase, and uses Claude Code and Codex in his development workflow.",
 );
 
 export default function StackPage() {
   return (
-    <SubpageShell>
+    <SubpageShell page={metadata}>
       <StackGrid />
     </SubpageShell>
   );

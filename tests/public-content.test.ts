@@ -25,6 +25,23 @@ test("public text uses store reach and omits retired performance claims", () => 
   }
 });
 
+test("both founder references link to the five case studies and primary sources", async () => {
+  const { siteConfig } = await import("../src/data/content.ts");
+  for (const copy of [summary, profile]) {
+    const links = new Set(
+      Array.from(copy.matchAll(/\[[^\]]+\]\((https:\/\/[^)]+)\)/g), (match) => match[1]),
+    );
+    for (const { slug } of siteConfig.projects) {
+      assert.ok(links.has(siteConfig.url + "/work/" + slug), slug);
+    }
+    assert.ok(links.has("https://myfutureselfapp.com/mission"));
+    assert.ok(links.has("https://cintrifuse.com/cintrifuse-launches-first-efr-cohort/"));
+  }
+  for (const { source } of siteConfig.recognitions) {
+    if (source) assert.ok(profile.includes("(" + source + ")"), source);
+  }
+});
+
 test("the founder profile keeps the school private and the milestones consistent", () => {
   for (const copy of [summary, profile]) {
     assert.match(copy, /\$20K MRR in under three months/);

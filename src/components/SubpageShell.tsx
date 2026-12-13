@@ -1,10 +1,19 @@
 import type { ReactNode } from "react";
 import { RouteScene } from "./transitions/RouteScene";
 import { TopNav } from "./TopNav";
+import { PageSchema } from "./PageSchema";
+import type { PageMetadata } from "@/lib/page-metadata";
 
-export function SubpageShell({ children }: { children: ReactNode }) {
+export function SubpageShell({
+  children,
+  page,
+}: {
+  children: ReactNode;
+  page: PageMetadata;
+}) {
   return (
     <div className="interior">
+      <PageSchema page={page} />
       <TopNav />
       <RouteScene>
         <div className="page-content">

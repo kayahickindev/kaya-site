@@ -16,9 +16,10 @@ const programs = [
   ["OpenAI", "for Startups"],
 ];
 
-function StartupPrograms() {
+function StartupPrograms({ active }: { active: boolean }) {
   return (
     <section
+      hidden={!active}
       className={styles.programs}
       aria-label="MyFutureSelf startup programs"
     >
@@ -87,8 +88,12 @@ const chapters = [
           <p>Self-funded. Graduated cum laude.</p>
         </div>
         <ul>
-          {siteConfig.recognitions.map((item) => (
-            <li key={item}>{item}</li>
+          {siteConfig.recognitions.map(({ name, source }) => (
+            <li key={name}>
+              {source ? (
+                <a href={source} target="_blank" rel="noopener noreferrer">{name}</a>
+              ) : name}
+            </li>
           ))}
         </ul>
         <Link href="/credentials">Professional credentials ↗</Link>
@@ -128,7 +133,7 @@ export function Portrait() {
       </header>
       <div className={chapter ? styles.collection : "contents"}>
         <Landscape />
-        {chapter === 1 && <StartupPrograms />}
+        <StartupPrograms active={chapter === 1} />
       </div>
       <section
         id="portrait-story"
@@ -136,8 +141,12 @@ export function Portrait() {
         aria-live="polite"
         aria-atomic="true"
       >
-        <h2>{chapters[chapter].title}</h2>
-        <div className={styles.copy}>{chapters[chapter].body}</div>
+        {chapters.map(({ label, title, body }, index) => (
+          <div key={label} hidden={chapter !== index}>
+            <h2>{title}</h2>
+            <div className={styles.copy}>{body}</div>
+          </div>
+        ))}
       </section>
       <footer className={styles.footer}>
         <div

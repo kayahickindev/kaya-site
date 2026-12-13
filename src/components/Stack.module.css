@@ -207,6 +207,9 @@
 .heading span {
   color: var(--accent);
 }
+.detail[hidden] {
+  display: none;
+}
 .detail p {
   font-size: clamp(15px, 4.55cqw, 20px);
   letter-spacing: -0.018em;
@@ -275,7 +278,7 @@
   padding: 1.1%;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .detail {
+  .detail:not([hidden]) {
     animation: develop 0.25s ease-out;
   }
   .stack button[aria-pressed="true"] .trace {

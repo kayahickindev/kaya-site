@@ -27,7 +27,7 @@ export const projectDetails: ProjectDetail[] = [
     role: "Co-founder & CTO",
     timeframe: "Feb 2025 to present",
     intro:
-      "I built the iOS and Android apps, AI and university platform for MyFutureSelf. Your future self tells you what to do today and who can help you get there.",
+      "Kaya Hickin co-founded MyFutureSelf and built its iOS and Android apps, AI voice conversations and university platform connecting students with alumni.",
     summary:
       "I built the iOS and Android apps that let you call your future self.",
     outcome: "Backed by Cintrifuse Capital",
@@ -38,7 +38,7 @@ export const projectDetails: ProjectDetail[] = [
     role: "Independent builder",
     timeframe: "2025",
     intro:
-      "I trained a multimodal language model to estimate six dog moods from photos and video, then shipped it in an iPhone app.",
+      "Kaya Hickin trained a multimodal language model to estimate six dog moods from photos and video, then shipped it in the Dog AI iPhone app.",
     summary:
       "I trained my own model to read a dog’s body language in photos and video.",
     outcome: "Independent project · Shipped on iOS",
@@ -49,7 +49,7 @@ export const projectDetails: ProjectDetail[] = [
     role: "Co-founder & CTO",
     timeframe: "Jun 2024 to Feb 2025",
     intro:
-      "I built Appointra’s outreach system for AI startups. We grew it to $20K in monthly recurring revenue in under three months.",
+      "Kaya Hickin built Appointra’s outreach system for AI startups. The company reached $20K in monthly recurring revenue in under three months.",
     summary:
       "I built a system that turned email replies into sales calls for AI startups.",
     outcome: "$20K MRR in under three months",
@@ -60,7 +60,7 @@ export const projectDetails: ProjectDetail[] = [
     role: "Co-founder",
     timeframe: "Jan 2023 to Jun 2024",
     intro:
-      "I built 20+ custom websites freshman year. LeadBoost Pro was my first company, profitable from month one.",
+      "Kaya Hickin co-founded LeadBoost Pro in his college dorm. His first company built over 20 websites for small businesses and was profitable from month one.",
     summary: "I designed websites for small businesses from my college dorm.",
     outcome: "20+ websites · profitable from month one",
   },
@@ -70,7 +70,7 @@ export const projectDetails: ProjectDetail[] = [
     role: "Builder",
     timeframe: "2026",
     intro:
-      "I built a service that turns a consumer app’s pitch into short videos and gets them in front of an audience through creators.",
+      "Kaya Hickin built Viral Loop, a service that uses six AI agents to turn an app brief into short videos for creators to share with their audiences.",
     summary: "I built six agents that turn an app brief into creator videos.",
     outcome: "Launched and accepting clients",
   },

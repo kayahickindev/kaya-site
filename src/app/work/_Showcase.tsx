@@ -43,7 +43,7 @@ function useSelectionLine(selected: number) {
   useLayoutEffect(() => {
     const marker = line.current;
     const tabs = marker?.parentElement;
-    const active = tabs?.querySelector<HTMLButtonElement>('[aria-selected="true"]');
+    const active = tabs?.querySelector<HTMLAnchorElement>('[aria-selected="true"]');
     if (!marker || !tabs || !active) return;
     const measure = () => {
       // The line spans the row before scaling. Relative values keep both
@@ -117,18 +117,26 @@ export function Showcase({ figures }: { figures: string[] | null }) {
     <div className={s.work + " " + colors.project} data-project={detail.slug}>
       <div role="tablist" aria-label="Selected work" className={s.index}>
         {projectDetails.map((entry, index) => (
-          <button
-            type="button"
+          <a
+            href={"/work/" + entry.slug}
             key={entry.slug}
             role="tab"
             id={"tab-" + entry.slug}
             aria-selected={selected === index}
             tabIndex={selected === index ? 0 : -1}
             aria-controls="project-stage"
-            onClick={() => select(index)}
+            onClick={(event) => {
+              // A normal click previews the project. Opening a new tab or
+              // following a link without JavaScript goes to the case study.
+              if (event.button !== 0 || event.metaKey || event.ctrlKey ||
+                  event.shiftKey || event.altKey || event.defaultPrevented) return;
+              event.preventDefault();
+              select(index);
+            }}
             onKeyDown={(e) => {
               const target = (
                 {
+                  " ": index,
                   ArrowLeft: index - 1,
                   ArrowUp: index - 1,
                   ArrowRight: index + 1,
@@ -159,7 +167,7 @@ export function Showcase({ figures }: { figures: string[] | null }) {
                 <span className={s.srOnly}> ({entry.project.name})</span>
               )}
             </span>
-          </button>
+          </a>
         ))}
         <span ref={line} aria-hidden="true" className={s.selectionRule} />
       </div>
@@ -186,6 +194,7 @@ export function Showcase({ figures }: { figures: string[] | null }) {
         </div>
         <Link
           ref={openProject}
+          aria-label={"Open project, " + detail.project.name}
           tabIndex={0}
           href={"/work/" + detail.slug}
           transitionTypes={["inspect"]}

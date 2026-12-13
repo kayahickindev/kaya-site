@@ -10,7 +10,7 @@ export const metadata = pageMetadata(
 
 export default function ContactPage() {
   return (
-    <SubpageShell>
+    <SubpageShell page={metadata}>
       <ContactPanel />
     </SubpageShell>
   );

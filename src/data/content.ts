@@ -74,21 +74,24 @@ export const siteConfig = {
 
   seo: {
     title: "Kaya Hickin | Co-founder & CTO, MyFutureSelf",
-    description: (downloads: string, arr: string) =>
-      "Kaya Hickin is the co-founder and CTO of MyFutureSelf, an AI agent that is your future self. " +
-      "It tells you what to do today and who can help you get there. " +
-      `His third profitable company has reached ${arr} ARR and ${downloads} first-time downloads across iOS and Android. ` +
-      "He leads engineering across the mobile apps, AI and university platform.",
+    description: (downloads: string) =>
+      `Kaya Hickin is the co-founder and CTO of MyFutureSelf, an AI coaching app with ${downloads} first-time downloads across iOS and Android.`,
   },
 
   availability: "Cincinnati, OH",
 
   recognitions: [
-    "Inno Under 25, Cincinnati Business Courier, 2026",
-    "Founders, Inc. · Off Season II, San Francisco",
-    "Startup Catalyst Award, Miami University 2026",
-    "RedHawk Venture Pitch Prize, Miami University 2025",
-    "Values and Ventures Honorable Mention, TCU 2026",
+    {
+      name: "Inno Under 25, Cincinnati Business Courier, 2026",
+      source: "https://www.bizjournals.com/cincinnati/news/2026/11/20/inno-under-25-honorees-startup-founders-watch.html",
+    },
+    { name: "Founders, Inc. · Off Season II, San Francisco", program: true },
+    {
+      name: "Startup Catalyst Award, Miami University 2026",
+      source: "https://www.linkedin.com/posts/miami-university-institute-for-entrepreneurship_the-future-of-entrepreneurship-is-in-good-activity-7455620311288541184-qsdO",
+    },
+    { name: "RedHawk Venture Pitch Prize, Miami University 2025" },
+    { name: "Values and Ventures Honorable Mention, TCU 2026" },
   ],
 
   education:
@@ -205,11 +208,6 @@ export const siteConfig = {
       active: false,
     },
   ],
-
-  github: {
-    username: "kayahickindev",
-    url: "https://github.com/kayahickindev",
-  },
 
   emailParts: {
     user: EMAIL_USER,

@@ -58,6 +58,9 @@
   padding: 4px 0 24px;
   align-self: center;
 }
+.narrative > div[hidden] {
+  display: none;
+}
 .index {
   font:
     10px var(--font-geist-mono),
@@ -117,7 +120,7 @@
   align-self: center;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .narrative > div {
+  .narrative > div:not([hidden]) {
     animation: arrive 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   @keyframes arrive {

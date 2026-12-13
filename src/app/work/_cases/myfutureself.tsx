@@ -11,7 +11,6 @@ import s from "./myfutureself.module.css";
 export default function MyFutureSelf({ detail, figures }: StudyProps) {
   const [screen, setScreen] = useProjectFrame(detail.slug);
   const [view, setView] = useState(0);
-  const chapter = myFutureSelfScreens[screen];
   function selectScreen(index: number) {
     setScreen(index);
     setView(0);
@@ -46,31 +45,31 @@ export default function MyFutureSelf({ detail, figures }: StudyProps) {
 
       <div className={s.editorial}>
         <div className={s.narrative} aria-live="polite" aria-atomic="true">
-          <div key={`${view}-${view === 0 ? screen : "detail"}`}>
-            <p className={s.index}>
-              {view === 0
-                ? `0${screen + 1} / 0${myFutureSelfScreens.length} · ${chapter.title}`
-                : view === 1
-                  ? "Inside the build"
-                  : "MyFutureSelf for universities"}
-            </p>
-            <h2>
-              {view === 0
-                ? chapter.headline
-                : view === 1
-                  ? "Two apps, one voice."
-                  : "Who can help you get there?"}
-            </h2>
+          {myFutureSelfScreens.map((chapter, index) => (
+            <div key={chapter.file} hidden={view !== 0 || screen !== index}>
+              <p className={s.index}>
+                {`0${index + 1} / 0${myFutureSelfScreens.length} · ${chapter.title}`}
+              </p>
+              <h2>{chapter.headline}</h2>
+              <p className={s.body}>{chapter.copy}</p>
+            </div>
+          ))}
+          <div hidden={view !== 1}>
+            <p className={s.index}>Inside the build</p>
+            <h2>Two apps, one voice.</h2>
             <p className={s.body}>
-              {view === 0
-                ? chapter.copy
-                : view === 1
-                  ? "I built the iOS app in SwiftUI and Android in React Native. Both use Firebase and WebRTC for live voice conversations."
-                  : "I built a platform that introduces students to alumni who work in fields they want to explore."}
+              I built the iOS app in SwiftUI and Android in React Native. Both use
+              Firebase and WebRTC for live voice conversations.
             </p>
-            {view === 1 && (
-              <p className={s.stack}>Expo · StoreKit · OpenAI · Claude</p>
-            )}
+            <p className={s.stack}>Expo · StoreKit · OpenAI · Claude</p>
+          </div>
+          <div hidden={view !== 2}>
+            <p className={s.index}>MyFutureSelf for universities</p>
+            <h2>Who can help you get there?</h2>
+            <p className={s.body}>
+              I built a platform that introduces students to alumni who work in
+              fields they want to explore.
+            </p>
           </div>
         </div>
         <div className={s.traction}>

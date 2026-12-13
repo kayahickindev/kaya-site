@@ -5,12 +5,12 @@ import { Portrait } from "./Portrait";
 export const metadata = pageMetadata(
   "/about",
   "About",
-  "How I went from landscaping with my dad and learning to code in middle school to studying in Luxembourg and co-founding MyFutureSelf.",
+  "How Kaya Hickin went from landscaping with his dad to co-founding MyFutureSelf. His story, Miami University education and Cincinnati Inno Under 25 recognition.",
 );
 
 export default function AboutPage() {
   return (
-    <SubpageShell>
+    <SubpageShell page={metadata}>
       <Portrait />
     </SubpageShell>
   );
