@@ -40,20 +40,97 @@ const key = async (key, code = key, modifiers = 0) => {
   await send("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode, modifiers });
 };
 const viewport = (width, height, mobile = false) => send("Emulation.setDeviceMetricsOverride", { width, height, mobile, deviceScaleFactor: 1 });
-const state = () => evaluate(`({y:scrollY,h:innerHeight,active:document.activeElement?.id || document.activeElement?.getAttribute('role') || document.activeElement?.getAttribute('href') || document.activeElement?.tagName,layers:[...document.querySelectorAll('[data-layer]')].map(e=>({opacity:+getComputedStyle(e).opacity,inert:e.inert})),overflow:document.documentElement.scrollWidth>innerWidth || document.documentElement.scrollHeight>innerHeight})`);
-const endpoint = async end => {
-  await sleep(920);
-  const s = await state();
-  assert.equal(s.y, 0, JSON.stringify(s));
-  assert.equal(s.layers[1 - end].inert, true);
-  assert.equal(s.layers[1 - end].opacity, 0);
-  assert.equal(s.layers[end].opacity, 1, JSON.stringify(s));
-  assert.equal(s.layers[end].inert, false, JSON.stringify(s));
-  assert.equal(s.overflow, false, JSON.stringify(s));
-  return s;
+const waitFor = async (condition, label = condition) => {
+  for (let i = 0; i < 100; i++) {
+    if (await evaluate(condition)) return;
+    await sleep(80);
+  }
+  assert.fail("Timed out waiting for " + label);
 };
-const wheel = deltaY => send("Input.dispatchMouseEvent", { type: "mouseWheel", x: 700, y: 450, deltaX: 0, deltaY });
-const clickReach = () => evaluate(`document.querySelector('a[href="#activity"]').click()`);
+const ready = () => waitFor(`!!document.querySelector('[data-story][data-ready]')`);
+// Check actual bounds as well as document dimensions: overflow:hidden can
+// conceal a second screen or clip otherwise present intro controls.
+function inspectIntro(width) {
+  const visible = el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+    !el.closest('[inert], [aria-hidden="true"]');
+  const all = selector => [...document.querySelectorAll(selector)];
+  const layers = all('main [data-layer]');
+  const intro = layers[0];
+  const issues = [];
+  if (layers.length !== 1 || !intro || !visible(intro) || getComputedStyle(intro).opacity !== '1')
+    issues.push('expected one usable intro layer');
+  if (scrollY !== 0 || scrollX !== 0 || innerWidth > width + 1 ||
+      document.documentElement.scrollWidth > width + 1 ||
+      document.documentElement.scrollHeight > innerHeight + 1)
+    issues.push('homepage must fit one screen');
+  if (document.querySelector('#activity, #traction-heading, [data-terrain], [data-metric], [data-back], [data-tipbox], [data-peak], [role="slider"], a[href*="#activity"]'))
+    issues.push('removed activity UI remains');
+  const main = document.querySelector('main');
+  if (/skyline|contributions|one building per day|back to intro|total downloads/i.test(main.innerText))
+    issues.push('removed skyline copy remains');
+  if ((main.innerText.match(/108K\+\s+downloads/g) || []).length !== 1)
+    issues.push('expected one visible 108K+ downloads');
+  const download = all('main *').filter(el =>
+    /108K\+\s+downloads/.test(el.textContent) &&
+    ![...el.children].some(child => /108K\+\s+downloads/.test(child.textContent)));
+  if (download.length !== 1 || !visible(download[0]) ||
+      download[0].closest('a, button, [role="button"], [tabindex]') ||
+      download[0].querySelector('a, button, svg, canvas'))
+    issues.push('downloads must be plain text');
+  const links = intro ? [...intro.querySelectorAll('a')] : [];
+  const profiles = ['GitHub', 'LinkedIn', 'X / Twitter', 'Instagram'];
+  for (const name of profiles) {
+    const matches = links.filter(a => a.ariaLabel === name);
+    if (matches.length !== 1 || !visible(matches[0]) ||
+        !matches[0].querySelector('svg path') || !matches[0].href.startsWith('https://'))
+      issues.push('missing regular profile icon: ' + name);
+  }
+  const work = links.filter(a => a.getAttribute('href') === '/work');
+  if (work.length !== 1 || !visible(work[0]) || !/work/i.test(work[0].textContent))
+    issues.push('missing Work link');
+  if (links.length !== 5 || intro?.querySelector('button, input, select, [role="button"], [role="slider"]'))
+    issues.push('unexpected intro controls');
+  for (const el of all('main h1, main p, main a, main button').concat(download)) {
+    if (!visible(el)) continue;
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height || r.left < -1 || r.top < -1 || r.right > width + 1 || r.bottom > innerHeight + 1)
+      issues.push('clipped intro content: ' + (el.ariaLabel || el.textContent).trim());
+  }
+  return issues;
+}
+const intro = async () => {
+  await sleep(920);
+  await evaluate('document.fonts.ready.then(() => true)');
+  const width = await evaluate('innerWidth');
+  assert.deepEqual(await evaluate(`(${inspectIntro.toString()})(${width})`), []);
+};
+const wheel = deltaY => send("Input.dispatchMouseEvent", { type: "mouseWheel", x: 200, y: 200, deltaX: 0, deltaY });
+const fallbackReady = `(() => {
+  const orbit = document.querySelector('[data-orbit]');
+  const backup = [...document.querySelectorAll('[data-story] canvas:not([data-orbit])')]
+    .find(canvas => canvas.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+      canvas.width > 0 && canvas.height > 0 && canvas.getContext('2d'));
+  return !!orbit?.hidden && !!backup;
+})()`;
+const orbitReady = `(() => {
+  const orbit = document.querySelector('[data-orbit]');
+  return !!orbit && !orbit.hidden && orbit.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+    !!orbit.getContext('webgl2') && !orbit.getContext('webgl2').isContextLost() &&
+    ![...document.querySelectorAll('[data-story] canvas:not([data-orbit])')].some(canvas =>
+      canvas.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
+})()`;
+const keyboardIntro = async () => {
+  await evaluate(`document.querySelector('[data-layer] a[href="/work"]').focus()`);
+  for (const label of ['GitHub', 'LinkedIn', 'X / Twitter', 'Instagram']) {
+    await key('Tab');
+    assert.equal(await evaluate('document.activeElement.ariaLabel'), label);
+  }
+  await key('Tab', 'Tab', 8);
+  assert.equal(await evaluate('document.activeElement.ariaLabel'), 'X / Twitter');
+  await key('Escape');
+  assert.equal(await evaluate('document.activeElement.ariaLabel'), 'X / Twitter');
+  await intro();
+};
 const tap = async selector => {
   const point = await evaluate(`(() => {
     const box = document.querySelector('${selector}').getBoundingClientRect();
@@ -112,157 +189,133 @@ try {
   await send("Log.enable");
   await viewport(1440, 900);
   await send("Page.navigate", { url });
-  for (let i = 0; i < 100; i++) {
-    if (await evaluate(`!!document.querySelector('[data-ready]') && !!document.querySelector('[role="slider"]')`)) break;
-    await sleep(100);
-  }
-  await endpoint(0);
+  await ready();
+  await intro();
   assert.equal(await evaluate("document.querySelector('main h1').textContent"), "Kaya Hickin.");
   assert.match(await evaluate("document.querySelector('meta[name=description]').content"), /108K\+ first-time downloads/);
   assert.match(await evaluate("document.querySelector('main [data-layer] p').textContent"), /Co-founder & CTO at MyFutureSelf/);
-  const reach = await evaluate(`document.querySelector('a[href="#activity"]').innerText`);
-  assert.match(reach, /108K\+ downloads/);
-  assert.match(reach, /GitHub skyline/);
-  assert.ok(await evaluate(`document.querySelectorAll('a[href="#activity"] rect').length > 1`));
   await wheel(1400);
-  await endpoint(0);
-  await evaluate(`document.querySelector('a[href="#activity"]').focus()`);
-  await key("Enter");
-  await key("Tab");
-  assert.equal((await state()).active, "slider");
-  await endpoint(1);
-  const figures = await evaluate(`[...document.querySelectorAll('#activity [data-metric]')].map(el => el.dataset.metric)`);
-  assert.equal(figures.length, 2);
-  assert.equal(figures[0], "108,806");
-  assert.match(figures[1], /^\d{1,3}(,\d{3})*$/);
-  assert.equal(await evaluate(`new Set([...document.querySelectorAll('[data-metric]')]
-    .map(el => el.getBoundingClientRect().top)).size`), 1);
-  const metricsText = await evaluate(`document.getElementById("activity").innerText`);
-  assert.match(metricsText, /Total downloads/);
-  assert.match(metricsText, /GitHub contributions/);
-  assert.match(metricsText, /Last 12 months/i);
-  assert.doesNotMatch(metricsText, /App Store downloads|Google Play installs|Latest available|\bARR\b|5-star ratings|\bcommits\b/i);
-  const day = await evaluate(`+document.activeElement.getAttribute('aria-valuenow')`);
-  await key(day === 1 ? "ArrowRight" : "ArrowLeft");
-  assert.equal(await evaluate(`+document.activeElement.getAttribute('aria-valuenow')`), day === 1 ? 2 : day - 1);
-  await key("Tab");
-  assert.match((await state()).active, /github.com/);
-  assert.equal(await evaluate(`+document.querySelector('[role="slider"]').getAttribute('aria-valuenow')`), day);
-  await key("Tab");
-  assert.equal((await state()).active, "/work");
+  await intro();
   await wheel(-1400);
-  await endpoint(1);
-  await key("Escape");
-  assert.equal((await endpoint(0)).active, "#activity");
-  console.log("PASS single viewport, paired totals, skyline keyboard access, day picker and Escape");
+  await intro();
+  await keyboardIntro();
+  console.log("PASS single-screen intro, plain downloads, profile icons and keyboard access without skyline UI");
 
-  await clickReach();
-  await evaluate("history.back()");
-  await endpoint(0);
-  await evaluate("history.forward()");
-  await endpoint(1);
+  await evaluate(`document.querySelector('[data-layer] a[href="/work"]').focus()`);
+  await key('Enter');
+  await waitFor('location.pathname === "/work" && !!document.querySelector("nav[data-marker-ready]")');
+
+  // Both a bookmarked legacy URL and same-document history must stay on intro.
+  await send("Page.navigate", { url: new URL('/#activity', url).href });
+  await ready();
+  await intro();
   await evaluate('document.querySelector("a.site-mark").click()');
-  await endpoint(0);
-  assert.equal(await evaluate("location.hash"), "");
-  await clickReach();
-  await endpoint(1);
-  console.log("PASS reversing a transition and browser history");
+  await waitFor('location.hash === ""');
+  await intro();
+  await evaluate('location.hash = "activity"');
+  await waitFor('location.hash === "#activity"');
+  await intro();
+  await evaluate('history.back()');
+  await waitFor('location.hash === ""');
+  await intro();
+  await evaluate('history.forward()');
+  await waitFor('location.hash === "#activity"');
+  await intro();
+  console.log("PASS old #activity URLs and browser history keep the intro usable");
 
+  for (const [width, height] of [[320, 480], [390, 844], [568, 320], [768, 1024], [1440, 900], [1920, 1080]]) {
+    await viewport(width, height, width < 640);
+    await intro();
+    assert.deepEqual(await evaluate(`(${inspectIntro.toString()})(${width})`), [], width + 'x' + height);
+  }
   await viewport(390, 844, true);
-  await endpoint(1);
-  await viewport(1920, 1080);
-  await endpoint(1);
-  await evaluate(`document.activeElement.blur()`);
-  await evaluate('document.querySelector("[data-back]").click()');
-  await viewport(390, 844, true);
-  await endpoint(0);
-  console.log("PASS both settled endpoints survive shrink and growth");
-
   await send("Emulation.setTouchEmulationEnabled", { enabled: true });
   await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 180, y: 700 }] });
   for (const y of [610, 500, 390, 250, 160]) {
     await send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 180, y }] });
     await sleep(80);
   }
-  await sleep(300);
   await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  await endpoint(0);
-  console.log("PASS touch scrolling leaves the intro in place");
+  await intro();
+  await send("Emulation.setTouchEmulationEnabled", { enabled: false });
+  console.log("PASS intro survives resizing and touch scrolling");
 
-  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
-  await sleep(300);
-  await clickReach();
-  assert.equal((await state()).active, "traction-heading");
-  await key("Tab");
-  assert.equal((await state()).active, "slider");
-  await key("Tab");
-  assert.match((await state()).active, /github.com/);
-  assert.deepEqual((await state()).layers.map(layer => layer.opacity), [0, 1]);
-  console.log("PASS reduced motion panel focus and Tab order");
-  // A GPU restart must preserve the art and calendar, then reinstate the
-  // interactive day picker without reloading or moving the user's focus.
+  for (const motion of ['no-preference', 'reduce']) {
+    await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: motion }] });
+    await viewport(1440, 900);
+    await keyboardIntro();
+    for (let i = 0; i < 2; i++) {
+      const dark = await evaluate('document.documentElement.classList.contains("dark")');
+      await evaluate(`document.querySelector('[aria-label="Toggle color theme"]').focus()`);
+      await key('Enter');
+      await waitFor(`document.documentElement.classList.contains("dark") === ${!dark}`);
+      await intro();
+      await waitFor(orbitReady, 'visible particle hero in ' + motion);
+      assert.equal(await evaluate('document.activeElement.ariaLabel'), 'Toggle color theme');
+    }
+    // Count actual particle draws after settling, so reduced motion cannot
+    // silently leave the GPU animation loop running behind a static intro.
+    const draws = await evaluate(`(async () => {
+      const gl = document.querySelector('[data-orbit]').getContext('webgl2');
+      const original = gl.drawArrays;
+      let count = 0;
+      gl.drawArrays = function(...args) { count++; return original.apply(this, args); };
+      try {
+        await new Promise(resolve => setTimeout(resolve, 350));
+        return count;
+      } finally { gl.drawArrays = original; }
+    })()`);
+    if (motion === 'reduce') assert.equal(draws, 0, 'reduced motion must stop continuous particle draws');
+    else assert.ok(draws > 0, 'particle hero should animate with full motion');
+  }
+  console.log("PASS particle hero, keyboard focus and both themes with full and reduced motion");
+
+  // GPU loss should expose the 2D art without changing intro content or focus.
+  // No stage data-fallback attribute is part of the retained hero contract.
+  await evaluate(`document.querySelector('[data-layer] a[aria-label="GitHub"]').focus()`);
   await evaluate(`
-    window.loss = document.querySelector("[data-orbit]").getContext("webgl2")
-      .getExtension("WEBGL_lose_context");
+    window.loss = document.querySelector('[data-orbit]').getContext('webgl2').getExtension('WEBGL_lose_context');
+    if (!window.loss) throw new Error('WEBGL_lose_context unavailable');
     window.loss.loseContext();
   `);
-  for (let i = 0; i < 60; i++) {
-    if (await evaluate('document.querySelector("[data-story]").hasAttribute("data-fallback")')) break;
-    await sleep(50);
-  }
-  assert.ok(await evaluate('document.querySelector("[data-story][data-fallback] canvas:not([hidden])") !== null'));
+  await waitFor(fallbackReady, 'visible 2D fallback after GPU loss');
   for (const [width, height] of [[390, 844], [568, 320], [1440, 900]]) {
     await viewport(width, height, width < 640);
-    await sleep(100);
-    const clear = await evaluate(`(() => {
-      const bounds = selector => document.querySelector(selector).getBoundingClientRect();
-      const graph = bounds('[data-terrain] [role="slider"]');
-      const caption = bounds('[data-caption]');
-      return graph.width > 0 && (graph.top >= caption.bottom || graph.left >= caption.right)
-        && graph.bottom <= bounds('section [data-actions]').top;
-    })()`);
-    assert.ok(clear, "calendar clearance at " + width);
+    await intro();
+    assert.deepEqual(await evaluate(`(${inspectIntro.toString()})(${width})`), []);
+    assert.ok(await evaluate(fallbackReady));
+    assert.equal(await evaluate('document.activeElement.ariaLabel'), 'GitHub');
   }
-  await evaluate('document.querySelector("[data-terrain] [role=slider]").focus()');
-  const calendarDay = await evaluate('Number(document.activeElement.ariaValueNow)');
-  await key("ArrowLeft");
-  assert.equal(await evaluate('Number(document.activeElement.ariaValueNow)'), calendarDay - 1);
-  await key("Tab");
-  assert.match((await state()).active, /github.com/);
-  await evaluate("window.loss.restoreContext()");
-  for (let i = 0; i < 60; i++) {
-    if (await evaluate('!!document.querySelector("[data-terrain][role=slider]")')) break;
-    await sleep(50);
+  await key('Tab');
+  assert.equal(await evaluate('document.activeElement.ariaLabel'), 'LinkedIn');
+  await evaluate('window.loss.restoreContext()');
+  await waitFor(orbitReady, 'particle hero restored after GPU recovery');
+  assert.equal(await evaluate('document.activeElement.ariaLabel'), 'LinkedIn');
+  await intro();
+  console.log("PASS GPU loss and recovery retain art, usable intro and keyboard focus");
+
+  // Disable WebGL before application code executes, then remove the injection
+  // before visiting interiors so their independent graphics checks stay intact.
+  const disabledWebGL = await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+      if (['webgl', 'webgl2', 'experimental-webgl'].includes(type)) return null;
+      return getContext.call(this, type, ...args);
+    };
+  ` });
+  try {
+    // Force a new document even if the previous test left the same fragment.
+    await send('Page.navigate', { url: 'about:blank' });
+    await waitFor('location.href === "about:blank"');
+    await send('Page.navigate', { url: new URL('/#activity', url).href });
+    await ready();
+    await waitFor(fallbackReady, '2D hero with WebGL disabled at startup');
+    await keyboardIntro();
+    await intro();
+  } finally {
+    await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: disabledWebGL.identifier });
   }
-  assert.ok(await evaluate('!!document.querySelector("[data-terrain][role=slider]")'));
-  assert.match((await state()).active, /github.com/);
-  // Repeat with keyboard focus inside the chart. Recovery must retain
-  // both the position and the date that a screen reader would announce.
-  const reading = () => evaluate("[document.activeElement.ariaValueNow, document.activeElement.ariaValueText]");
-  await evaluate('document.querySelector("[data-terrain]").focus()');
-  await key("End");
-  await key("ArrowLeft");
-  const inSkyline = await reading();
-  await evaluate("window.loss.loseContext()");
-  for (let i = 0; i < 60; i++) {
-    if (await evaluate('!!document.querySelector("[data-terrain] [role=slider]:focus")')) break;
-    await sleep(50);
-  }
-  assert.ok(await evaluate('!!document.querySelector("[data-terrain] [role=slider]:focus")'));
-  assert.deepEqual(await reading(), inSkyline);
-  await key("ArrowLeft");
-  const inCalendar = await reading();
-  assert.equal(Number(inCalendar[0]), Number(inSkyline[0]) - 1);
-  await evaluate("window.loss.restoreContext()");
-  for (let i = 0; i < 60; i++) {
-    if (await evaluate('!!document.querySelector("[data-terrain][role=slider]:focus")')) break;
-    await sleep(50);
-  }
-  assert.ok(await evaluate('!!document.querySelector("[data-terrain][role=slider]:focus")'));
-  assert.deepEqual(await reading(), inCalendar);
-  await key("ArrowRight");
-  assert.deepEqual(await reading(), inSkyline);
-  console.log("PASS WebGL recovery keeps keyboard focus and the selected day");
+  console.log("PASS disabled WebGL still opens legacy URLs on a usable intro");
   await verifyInteriors({ url, send, evaluate, viewport, sleep });
 
   // A translated document can enlarge the mobile layout viewport for one

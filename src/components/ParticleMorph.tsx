@@ -1,9 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Travel } from "./aperture";
-import type { ContributionCalendar } from "@/lib/github-contributions";
-import { createSkyline } from "./Skyline";
 import { mountStillOrbit } from "./StillOrbit";
 
 function mulberry32(seed: number) {
@@ -19,7 +16,6 @@ function mulberry32(seed: number) {
 const VERT = `#version 300 es
 precision highp float;
 in vec4 aRand;
-uniform float uTravel;
 uniform vec2 uTilt;
 uniform float uTime;
 uniform vec2 uRes;
@@ -36,7 +32,7 @@ out float vAlpha;
 uniform float uIntro;
 uniform float uMobile;
 out float vSoft;
-out vec3 vRay;
+out float vBeacon;
 uniform bool uRibbon;
 out float vAcross;
 const float TAU = 6.2831853;
@@ -112,7 +108,7 @@ float beacon(float index) {
 
 // Each instance traces the circumference as a triangle strip. Wider, faint
 // strips glow behind the finer threads without a fullscreen blur pass.
-void strand(float dolly) {
+void strand() {
   float index = float(gl_InstanceID);
   float angle = TAU * float(gl_VertexID / 2) / 512.;
   float lane = fract(.618034 * index) * 2. - 1.;
@@ -124,7 +120,6 @@ void strand(float dolly) {
   }
   float light, push;
   vec2 center = orbit(angle,lane,0.,light);
-  center = turn(.43*dolly) * (center/uRes) * uRes / (1. - .5*dolly);
   center = lens(center,push);
   float side = float(gl_VertexID % 2) * 2. - 1.;
   bool glow = index < 9.;
@@ -133,7 +128,7 @@ void strand(float dolly) {
   vec2 point = center + normalize(center + vec2(.01)) * width * side;
   float pulse = .5 + .5 * cos(4. * angle - uTime * .5 + 24. * lane);
   float gain = glow ? .046 : .06 + .2 * pulse;
-  float mask = smoothstep(.35,1.65,uIntro) * (1.-smoothstep(.01,.46,dolly));
+  float mask = smoothstep(.35,1.65,uIntro);
   float edge = length(center/uRes/mix(vec2(.32,.185),vec2(.48,.205),uMobile));
   vAcross = side;
   vColor = spectrum(angle,lane,light);
@@ -164,12 +159,11 @@ void opening(out vec2 point, out float size, out vec3 ink, out float alpha) {
 
 void main() {
   vSoft=0.;
-  vRay=vec3(0.);
+  vBeacon=0.;
   float phone=uMobile;
-  float dolly=smoothstep(0.,.81,uTravel);
   vAcross = 0.;
   if(uRibbon) {
-    strand(dolly);
+    strand();
     return;
   }
   float push;
@@ -179,10 +173,9 @@ void main() {
   if (gl_VertexID < 2) {
     float index = float(gl_VertexID);
     point = orbit(beacon(index), .28 - index * .66, 0., alpha);
-    point = turn(.43*dolly) * (point/uRes) * uRes / (1. - .5*dolly);
     point = lens(point,push);
-    float appear = smoothstep(.66,1.58,uIntro) * (1.-smoothstep(.01,.38,dolly));
-    vRay.z = -1.;
+    float appear = smoothstep(.66,1.58,uIntro);
+    vBeacon = 1.;
     drawPoint(point,mix(140.,84.,uMobile)*(1.-.25*index)*(1.+.27*uFocus),
               mix(uC2,uC3,.63), appear*(1.-.2*index));
     return;
@@ -192,45 +185,17 @@ void main() {
     bool close=aRand.w<.0036;
     vSoft=close?1.:0.;
     vec2 field=vec2(aRand.x-.5,aRand.z-.5)*1.13;
-    point=field*uRes+(uTilt+vec2(sin(uTime*.15+6.*aRand.z)*.3,dolly))*(close?46.:4.);
+    point=field*uRes+(uTilt+vec2(sin(uTime*.15+6.*aRand.z)*.3,0.))*(close?46.:4.);
     size=close?8.+aRand.y*19.:1.+aRand.y*1.65;
     alpha=(close?.11:.28)*(.5+.5*aRand.y);
     ink=uC2;
   }
 
-  // Advance along the optical axis. Near strands overtake the camera
-  // before the far rim. A long field of radial trails lies beyond it.
-  float depth=.27+.78*aRand.z+.08*sin(6.28318*aRand.x);
-  float zoom=1./max(.08,1.-dolly*dolly*1.62*depth);
-  point=turn(.43*dolly)*(point/uRes)*uRes*zoom;
-  point.x*=1.-.22*dolly;
-  alpha*=1.+dolly;
-  size*=min(2.8,zoom);
-  if(aRand.y<.46 && dolly>.035){
-    float flight=smoothstep(.035,.43,dolly);
-    float ray=floor(aRand.x*1460.)/1460.*6.283185;
-    float k=fract(sin(floor(aRand.x*1460.)*7.52)*271.91);
-    float z=fract(k-.83*dolly+.06*aRand.z);
-    float r=(.032+.17*k)/(.07+z)*(1.+aRand.z*.18+aRand.y*.57);
-    vec2 tunnel=turn(ray+.12*dolly)*vec2(r,0.);
-    tunnel.y*=.82;
-    vec2 vanishing=vec2(0.,-.045*dolly);
-    point=mix(point,(tunnel+vanishing)*uRes,flight);
-    size=mix(size,(1.15+2.45*r)*(.55+aRand.w),flight);
-    alpha=mix(alpha,(.22+.76*k)*(.64+aRand.w*.5)*smoothstep(.07,.18,r),flight);
-    if(aRand.y<.16) {
-      float stretch=flight*smoothstep(.06,.52,r);
-      vRay=vec3(normalize(tunnel*vec2(1.,-1.)*uRes),stretch);
-      size+=stretch*(10.+aRand.w*16.);
-    }
-  }
-  alpha*=1.-smoothstep(.52,.955,dolly);
   point=lens(point,push);
   vec2 axis=mix(vec2(.28,.176),vec2(.45,.197),phone);
   float edge=length(point/uRes/axis);
-  float guard=smoothstep(.4,.95,uIntro)*(1.-smoothstep(.24,.4,uTravel));
+  float guard=smoothstep(.4,.95,uIntro);
   alpha*=mix(1.,smoothstep(.94,1.44,edge),guard);
-  alpha*=1.-smoothstep(.46,.56,uTravel);
   drawPoint(point,size*(1.+.48*push),mix(ink,uC3,push*.84),alpha*(1.+push));
 }
 `;
@@ -240,7 +205,7 @@ precision mediump float;
 in vec3 vColor;
 in float vAlpha;
 in float vSoft;
-in vec3 vRay;
+in float vBeacon;
 in float vAcross;
 uniform bool uRibbon;
 out vec4 outColor;
@@ -251,7 +216,7 @@ void main(){
     return;
   }
   vec2 c = gl_PointCoord - 0.5;
-  if (vRay.z < 0.) {
+  if (vBeacon > 0.) {
     vec2 q = abs(c);
     float r = length(q);
     float halo = .36 * exp(-r*9.) + .61 * exp(-r*37.);
@@ -261,9 +226,6 @@ void main(){
     float a = min(1.,halo + core + spikes) * vAlpha * (1.-smoothstep(.35,.5,r));
     outColor = vec4(vColor*a,a);
     return;
-  }
-  if(vRay.z>0.) {
-    c=vec2(dot(c,vRay.xy),dot(c,vec2(-vRay.y,vRay.x))*(1.+vRay.z*10.));
   }
   float d = length(c);
   float core = 1.0 - smoothstep(0.0, 0.5, d);
@@ -285,15 +247,7 @@ function compile(gl: WebGL2RenderingContext, type: number, src: string) {
   return s;
 }
 
-export function ParticleMorph({
-  travel,
-  calendar,
-  onFallback,
-}: {
-  onFallback: (active: boolean) => void;
-  travel: Travel;
-  calendar: ContributionCalendar | null;
-}) {
+export function ParticleMorph() {
   const [lost, setLost] = useState(false);
   const staticRef = useRef<HTMLCanvasElement>(null);
   const glRef = useRef<HTMLCanvasElement>(null);
@@ -319,10 +273,8 @@ export function ParticleMorph({
     const backup = staticRef.current;
     const stage = canvas?.closest<HTMLElement>("[data-story]");
     if (!canvas || !stage || !backup) return;
-    const terrain = stage.querySelector<HTMLElement>("[data-terrain]");
-    // The accessible SVG calendar remains available if GPU setup fails.
+    // Keep the 2D orbit visible if GPU setup fails or its context is lost.
     const fallback = () => {
-      onFallback(true);
       canvas.hidden = true;
       return mountStillOrbit(backup);
     };
@@ -376,7 +328,6 @@ export function ParticleMorph({
     const U = {
       intro: u("uIntro"),
       mobile: u("uMobile"),
-      travel: u("uTravel"),
       tilt: u("uTilt"),
       ribbon: u("uRibbon"),
       time: u("uTime"),
@@ -428,23 +379,6 @@ export function ParticleMorph({
     let py = 0;
 
     const started = performance.now();
-    let introDone = travel.get() > 0;
-
-    const skyline =
-      calendar && terrain
-        ? createSkyline(
-            gl,
-            calendar,
-            terrain,
-            () => {
-              if (reduceMotion.matches) render();
-              else start();
-            },
-            compile,
-          )
-        : undefined;
-    onFallback(!!calendar && !skyline);
-    gl.bindVertexArray(vao);
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
       dpr = Math.min(
@@ -457,7 +391,6 @@ export function ParticleMorph({
       canvas.width = Math.max(1, Math.round(width * dpr));
       canvas.height = Math.max(1, Math.round(height * dpr));
       gl.viewport(0, 0, canvas.width, canvas.height);
-      skyline?.measure();
       if (!running) render();
     };
     let pointerX = 1e5,
@@ -475,7 +408,7 @@ export function ParticleMorph({
     };
     let impactX = 0, impactY = 0, impactTime = -10;
     const onImpact = (event: PointerEvent) => {
-      if (reduceMotion.matches || travel.get() > .1 || (event.target as HTMLElement).closest("a, button")) return;
+      if (reduceMotion.matches || (event.target as HTMLElement).closest("a, button")) return;
       const rect = canvas.getBoundingClientRect();
       impactX = event.clientX - rect.left - width / 2;
       impactY = height / 2 - (event.clientY - rect.top);
@@ -486,57 +419,43 @@ export function ParticleMorph({
       tailX = tailY = pointerX = pointerY = mx = my = 1e5;
     };
 
-    function draw(position: number, now: number, dt: number) {
+    function render() {
       if (!gl || !width) return;
+      const now = performance.now();
       const dark = document.documentElement.classList.contains("dark");
       const phone = width <= 736 || width / height <= 0.8;
       const reduced = reduceMotion.matches;
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.blendFunc(gl.ONE, dark ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA);
-      if (position < 0.56) {
-        gl.uniform1f(
-          U.intro,
-          reduced || introDone ? 2 : (now - started) / 1000,
-        );
-        gl.uniform1f(U.travel, position);
-        gl.uniform1f(U.time, time);
-        gl.uniform1f(U.mobile, Number(phone));
-        gl.uniform2f(U.tilt, px, py);
-        gl.uniform2f(U.res, width, height);
-        gl.uniform2f(U.mouse, mx, my);
-        const dx = mx - tailX;
-        const dy = my - tailY;
-        const weight = Math.min(1, 146 / Math.max(1, Math.hypot(dx, dy)));
-        gl.uniform2f(U.wake, dx * weight, dy * weight);
-        gl.uniform1f(U.focus, reduced ? 0 : focus);
-        gl.uniform3f(U.impact, impactX, impactY, impactTime);
-        gl.uniform1f(U.dpr, dpr);
-        gl.uniform1f(U.dark, dark ? 1 : 0);
-        if (dark) {
-          gl.uniform3f(U.c2, 0.34, 0.92, 0.98);
-          gl.uniform3f(U.c3, 1, 1, 1);
-        } else {
-          gl.uniform3f(U.c2, 0, 0.55, 0.64);
-          gl.uniform3f(U.c3, 20 / 255, 28 / 255, 36 / 255);
-        }
-        if (position < 0.4) {
-          gl.uniform1i(U.ribbon, 1);
-          gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 1026, 43);
-          gl.uniform1i(U.ribbon, 0);
-        }
-        gl.drawArrays(gl.POINTS, 0, drawCount);
+      gl.uniform1f(
+        U.intro,
+        reduced ? 2 : (now - started) / 1000,
+      );
+      gl.uniform1f(U.time, time);
+      gl.uniform1f(U.mobile, Number(phone));
+      gl.uniform2f(U.tilt, px, py);
+      gl.uniform2f(U.res, width, height);
+      gl.uniform2f(U.mouse, mx, my);
+      const dx = mx - tailX;
+      const dy = my - tailY;
+      const weight = Math.min(1, 146 / Math.max(1, Math.hypot(dx, dy)));
+      gl.uniform2f(U.wake, dx * weight, dy * weight);
+      gl.uniform1f(U.focus, reduced ? 0 : focus);
+      gl.uniform3f(U.impact, impactX, impactY, impactTime);
+      gl.uniform1f(U.dpr, dpr);
+      gl.uniform1f(U.dark, dark ? 1 : 0);
+      if (dark) {
+        gl.uniform3f(U.c2, 0.34, 0.92, 0.98);
+        gl.uniform3f(U.c3, 1, 1, 1);
+      } else {
+        gl.uniform3f(U.c2, 0, 0.55, 0.64);
+        gl.uniform3f(U.c3, 20 / 255, 28 / 255, 36 / 255);
       }
-      if (skyline && position > 0.29) {
-        skyline.draw(position, width, height, dpr, dark, phone, dt, reduced);
-        gl.bindVertexArray(vao);
-        gl.useProgram(prog);
-      }
-    }
-
-    function render(dt = 0) {
-      const now = performance.now();
-      draw(travel.get(), now, dt);
+      gl.uniform1i(U.ribbon, 1);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 1026, 43);
+      gl.uniform1i(U.ribbon, 0);
+      gl.drawArrays(gl.POINTS, 0, drawCount);
     }
 
     const frame = (now: number) => {
@@ -567,13 +486,7 @@ export function ParticleMorph({
       px += (tx - px) * drift;
       py += (ty - py) * drift;
       focus += ((hovered || focused ? 1 : 0) - focus) * (1 - Math.exp(-9 * dt));
-      render(dt);
-      // Reading a day freezes the skyline. Wait for another pick, theme,
-      // resize or return trip instead of submitting the identical frame.
-      if (travel.get() === 1 && (!skyline || skyline.isReading())) {
-        running = false;
-        return;
-      }
+      render();
       raf = requestAnimationFrame(frame);
     };
 
@@ -598,7 +511,6 @@ export function ParticleMorph({
     io.observe(canvas);
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
-    if (terrain) ro.observe(terrain);
     const onVisibility = () => (document.hidden ? stop() : start());
     const onMotion = () => {
       if (reduceMotion.matches) {
@@ -621,19 +533,11 @@ export function ParticleMorph({
     window.addEventListener("pointermove", onPointer, { passive: true });
     stage.addEventListener("pointerdown", onImpact, { passive: true });
     document.documentElement.addEventListener("pointerleave", onLeave);
-    const onTravel = (position: number) => {
-      if (position > 0) introDone = true;
-      if (reduceMotion.matches && width && height) render();
-      else if (!running) start();
-    };
-    const unsubscribe = travel.subscribe(onTravel);
-    onTravel(travel.get());
     resize();
     start();
 
     return () => {
       stop();
-      unsubscribe();
       controller.abort();
       io.disconnect();
       ro.disconnect();
@@ -644,14 +548,13 @@ export function ParticleMorph({
       stage.removeEventListener("pointerdown", onImpact);
       document.documentElement.removeEventListener("pointerleave", onLeave);
 
-      skyline?.dispose();
       gl.deleteBuffer(randBuf);
       gl.deleteVertexArray(vao);
       gl.deleteProgram(prog);
       gl.deleteShader(vs);
       gl.deleteShader(fs);
     };
-  }, [lost, travel, calendar, onFallback]);
+  }, [lost]);
 
   return (
     <>

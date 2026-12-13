@@ -6,6 +6,4 @@ const downloads = ios + android;
 
 export const storeReach = {
   users: `${Math.floor(downloads / 1000)}K+`,
-  downloads: downloads.toLocaleString("en-US"),
-  definition: "First-time downloads on the App Store and Google Play. People using both stores may count twice.",
 };

@@ -92,7 +92,7 @@ I worked with my dad through high school and into college. I found customers wit
 
 ## Canonical site structure
 
-- **Homepage**, a founder overview with MyFutureSelf metrics and GitHub activity. https://kayahickin.com/
+- **Homepage**, a founder overview with total MyFutureSelf downloads. https://kayahickin.com/
 - **About**, with background, education, and founder context. https://kayahickin.com/about
 - **Work**, an index of shipped products and companies. https://kayahickin.com/work
 - **Stack**, covering workflow, iOS, Android, web and backend. https://kayahickin.com/stack
@@ -107,7 +107,6 @@ I worked with my dad through high school and into college. I found customers wit
 ## Engineering velocity
 
 - **3,000+ PRs merged** by Kaya himself in a single month.
-- **50,000+ GitHub contributions** in the last year (to November 2026). Contributions are broader than commits. The figure counts commits, pull requests, issues, and reviews.
 - **100B+ tokens** of reported cumulative usage across the Codex and Claude coding tools, as of September 13, 2026. This measures coding-tool usage and is separate from the training of the Dog AI model.
 - I built the company knowledge base the team’s agents use to write code, fix bugs and answer support questions.
 - **20+ websites shipped** across all ventures to date
