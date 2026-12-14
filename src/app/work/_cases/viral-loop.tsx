@@ -102,15 +102,15 @@ export default function ViralLoop({ detail, showcase }: StudyProps) {
   return (
     <article className="wrap mini-case vl" id="project-stage">
       {!showcase && <StudyHeader detail={detail} />}
-      <div className="film-header">
+      <div className={showcase ? "film-header cstory" : "film-header"}>
+        {showcase && <span className="kicker">Builder · 2026</span>}
         <StudyTitle detail={detail} showcase={showcase} />
         <p>
-          I built a system that turns one product brief into short videos for creators. Each version
-          starts with a different opening line.
+          I built a system that turns one brief into creator videos with different opening lines.
         </p>
         <Link
           href={showcase ? "/work/viral-loop#behind-the-loop" : "#behind-the-loop"}
-          className="line-link"
+          className={showcase ? "btn" : "line-link"}
           onClick={() => setPlaying(false)}
         >
           How it works {showcase ? <ArrowRight aria-hidden /> : <ArrowDown aria-hidden />}
@@ -233,9 +233,7 @@ export default function ViralLoop({ detail, showcase }: StudyProps) {
         <section className="behind" id="behind-the-loop" aria-labelledby="how-it-works">
           <div>
             <span className="kicker">Behind the loop</span>
-            <h2 id="how-it-works">
-              One brief. <span className="tone">Three openings.</span>
-            </h2>
+            <h2 id="how-it-works">One brief. Three openings.</h2>
             <p>The brief is simple. Make planning your week look easy.</p>
             <p className="shot-note" aria-live="polite">
               {examples[take]}

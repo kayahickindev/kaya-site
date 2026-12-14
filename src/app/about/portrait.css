@@ -1,52 +1,23 @@
 .about-page {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   height: 100%;
   margin-block: auto;
   --space-y: clamp(10px, 2.15dvh, 28px);
 }
-.about-page .section-head {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  padding-top: var(--space-y);
-}
-.about-page h1 {
-  font-size: clamp(42px, min(5.7vw, 9dvh), 94px);
-  letter-spacing: -0.069em;
-  margin-right: auto;
-}
-.about-page .section-head img {
-  width: clamp(38px, 6.2dvh, 54px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  object-fit: cover;
-}
-.about-page .identity {
-  font-size: 18px;
-  letter-spacing: -0.04em;
-  font-weight: 540;
-}
-.about-page .identity span {
-  display: block;
-  color: var(--soft);
-  font-size: 14px;
-  letter-spacing: -0.012em;
-  font-weight: 400;
-}
 .about-page .chapters {
-  grid-row: 3;
+  grid-row: 2;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: min(1.4vw, 22px);
 }
 .about-page .chapters a {
   box-shadow: inset 0 1px var(--line);
   display: flex;
   align-items: center;
-  font-size: clamp(16px, 1.65vw, 25px);
-  height: clamp(44px, 8.8dvh, 84px);
-  letter-spacing: -0.037em;
+  font-size: clamp(16px, 1.35vw, 22px);
+  height: clamp(46px, 8.3dvh, 76px);
+  letter-spacing: -0.025em;
   color: var(--muted);
   font-weight: 470;
 }
@@ -59,6 +30,7 @@
 }
 
 #portrait-story {
+  grid-row: 1;
   display: grid;
   grid-template-columns: 1.03fr 1fr;
   grid-template-rows: minmax(0, 1fr);
@@ -73,8 +45,7 @@
   max-height: 100%;
   min-height: 0;
 }
-.about-page .scenery,
-.about-page .portrait-photo {
+.about-page .scenery {
   position: relative;
   width: 100%;
   aspect-ratio: 1.46;
@@ -84,11 +55,7 @@
 .about-page .honors .scenery {
   aspect-ratio: 1.8;
 }
-.about-page .portrait-photo {
-  aspect-ratio: 1.14;
-}
-.about-page .city,
-.about-page .portrait-photo img {
+.about-page .city {
   width: 100%;
   height: 100%;
   display: block;
@@ -96,8 +63,6 @@
   inset: 0;
   border-radius: 10px;
   overflow: hidden;
-  object-fit: cover;
-  object-position: center 34%;
 }
 .about-page .city canvas {
   width: 100%;
@@ -148,7 +113,7 @@
   justify-content: space-between;
   align-items: end;
   color: var(--muted);
-  font: 12px/36px var(--font-geist-mono);
+  font: 12px/36px var(--font-geist-sans);
   padding-top: 6px;
   flex: none;
 }
@@ -169,14 +134,12 @@
   cursor: default;
 }
 .about-page .story-words h2 {
-  font-size: clamp(32px, min(9.15cqw, 6.3dvh), 70px);
+  font-size: clamp(35px, min(9.1cqw, 7.3dvh), 74px);
   letter-spacing: -0.058em;
-  line-height: 1.03;
-}
-.about-page .story-words h2 .tone {
-  display: block;
-  font-size: 1.1em;
-  color: var(--accent);
+  max-width: 17ch;
+  font-weight: 510;
+  line-height: 1.06;
+  text-wrap: balance;
 }
 .about-page .reading p {
   font-size: clamp(15px, min(3.24cqw, 2.16dvh), 20px);
@@ -184,23 +147,14 @@
   letter-spacing: -0.012em;
 }
 .about-page .story-words p a {
-  color: var(--accent);
+  color: var(--ink);
   text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-decoration-color: var(--muted);
   text-underline-offset: 3px;
 }
-.about-page .story-words p a:hover {
+.about-page .story-words p a:is(:hover, :focus-visible) {
+  color: var(--accent);
   text-decoration-color: currentColor;
-}
-.about-page .story-words .kicker {
-  margin-bottom: 14px;
-}
-.about-page .hops {
-  margin-top: 6px;
-  gap: min(5cqw, 27px);
-}
-.about-page .bio .line-link {
-  margin-top: 20px;
 }
 
 .about-page .partners {
@@ -262,7 +216,7 @@
 }
 .about-page .award > span {
   color: var(--muted);
-  font: 13px var(--font-geist-mono);
+  font: 13px var(--font-geist-sans);
 }
 .about-page .award h3 {
   font-size: clamp(16px, 1.23vw, 22px);
@@ -325,48 +279,18 @@
     font-size: 14px;
     min-height: 35px;
   }
-  .about-page .story-words .hops > * {
-    font-size: 14px;
-    gap: 8px;
-    min-height: 40px;
-  }
-  .about-page .story-words .btn {
-    padding: 10px 14px;
-  }
 }
 .about-page[data-stacked] {
-  grid-template-rows: auto auto minmax(0, 1fr);
   --space-y: clamp(8px, 1.7dvh, 18px);
 }
-.about-page[data-stacked] .chapters {
-  grid-row: 2;
-  display: flex;
-  justify-content: space-between;
-  box-shadow: inset 0 -1px var(--line);
-}
 .about-page[data-stacked] .chapters a {
-  height: clamp(40px, 6.3dvh, 60px);
+  height: clamp(44px, 6.3dvh, 60px);
   font-size: clamp(12px, 3.65vw, 18px);
-  box-shadow: none;
-}
-.about-page[data-stacked] .chapters a[aria-current] {
-  box-shadow: inset 0 -2px var(--accent);
-}
-.about-page[data-stacked] .section-head {
-  padding-block: 5px 4px;
-  gap: 8px;
-}
-.about-page[data-stacked] .section-head img {
-  width: clamp(30px, 5dvh, 50px);
-}
-.about-page[data-stacked] h1 {
-  font-size: clamp(30px, 5.55dvh, 64px);
 }
 .about-page[data-stacked] #portrait-story {
   grid-template-columns: 100%;
   grid-template-rows: min(48vw, 24dvh) minmax(0, 1fr);
   gap: var(--space-y);
-  padding-bottom: 0;
 }
 .about-page[data-stacked] #portrait-story.honors {
   grid-template-rows: minmax(0, 1fr);
@@ -374,12 +298,9 @@
 .about-page[data-stacked] .art {
   height: 100%;
 }
-.about-page[data-stacked] :is(.scenery, .portrait-photo) {
+.about-page[data-stacked] .scenery {
   aspect-ratio: auto;
   height: 100%;
-}
-.about-page[data-stacked] .portrait-photo img {
-  object-position: 50% 32%;
 }
 .about-page[data-stacked] .city .skyswitch {
   font-size: 12px;
@@ -392,7 +313,7 @@
   gap: min(1.36dvh, 15px);
 }
 .about-page[data-stacked] .story-words h2 {
-  font-size: min(9cqw, 4.35dvh, 46px);
+  font-size: min(9cqw, 4.15dvh, 50px);
 }
 .about-page[data-stacked] .reading p:not(.award p) {
   font-size: clamp(14px, min(4.45cqw, 1.94dvh), 19px);
@@ -418,19 +339,15 @@
   margin-top: 13px;
 }
 
-@media (max-width: 559px) {
-  .about-page .identity {
-    display: none;
+.about-page[data-stacked] .story-words p {
+  letter-spacing: -0.016em;
+}
+@media (max-width: 560px) {
+  .about-page[data-stacked] #portrait-story:not(.honors) {
+    grid-template-rows: min(48vw, 22.2dvh) minmax(0, 1fr);
   }
-  .about-page .story-words .hops {
-    gap: 12px;
-  }
-  .about-page .story-words .hops > * {
-    font-size: 13px;
-    gap: 6px;
-  }
-  .about-page .story-words .btn {
-    padding: 8px 12px;
+  .about-page[data-stacked] .reading p:not(.award p) {
+    font-size: clamp(14px, min(4.4cqw, 1.9dvh), 18px);
   }
   .about-page .award {
     grid-template-columns: 35px 1fr 32px;
@@ -440,27 +357,12 @@
   }
 }
 @media (max-height: 560px) {
-  .about-page .identity {
-    font-size: 15px;
-  }
-  .about-page .identity span {
-    font-size: 12px;
-  }
-  .about-page .section-head h1 {
-    font-size: 32px;
-  }
-  .about-page .section-head img {
-    width: 32px;
-  }
   .about-page .reading p:not(.award p) {
     font-size: 14px;
     line-height: 1.31;
   }
   .about-page .award {
     padding-block: 3px;
-  }
-  .about-page .story-words h2 {
-    font-size: 28px;
   }
   .about-page .partners ul {
     gap: 5px 8px;
@@ -476,25 +378,17 @@
     font-size: 13px;
     padding-bottom: 5px;
   }
-  .about-page .story-words .kicker {
-    margin-bottom: 6px;
-  }
 }
 @media (max-height: 460px) {
-  .about-page .section-head {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    padding: 0;
-  }
   .about-page {
     grid-template-rows: auto minmax(0, 1fr);
     --space-y: 6px;
   }
   .about-page .chapters {
     grid-row: 1;
+  }
+  .about-page #portrait-story {
+    grid-row: 2;
   }
   .about-page .chapters a {
     height: 39px;
@@ -503,13 +397,7 @@
   .about-page .chapters a[aria-current] {
     box-shadow: inset 0 -2px var(--accent);
   }
-  .about-page[data-stacked] {
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-  .about-page[data-stacked] .chapters {
-    grid-row: 1;
-  }
-  .about-page[data-stacked] #portrait-story {
+  .about-page[data-stacked] #portrait-story:not(.honors) {
     grid-template-rows: minmax(0, 1fr);
   }
   .about-page[data-stacked] .art {
@@ -517,7 +405,7 @@
   }
   .about-page .story-words h2,
   .about-page[data-stacked] .story-words h2 {
-    font-size: 25px;
+    font-size: clamp(19px, 6.7dvh, 30px);
   }
   .about-page .list-honors h2:not(.partners h2) {
     font-size: 22px;
@@ -584,11 +472,6 @@
   }
   .about-page[data-stacked] .list-honors h2.rec-title {
     margin-block: 9px;
-  }
-}
-@media (max-height: 645px) and (max-width: 565px) {
-  .about-page[data-stacked] .story-words h2 {
-    font-size: clamp(24px, 8.65cqw, 30px);
   }
 }
 @media (max-height: 340px) {

@@ -1,37 +1,16 @@
 /* Palette and type */
 .portfolio-page {
-  color-scheme: dark;
-  --paper: #0c1117;
-  --ink: #f4f5f2;
-  --soft: #bdc7d1;
-  --muted: #99a7b6;
-  --line: #2e3844;
-  --faint: #141c26;
-  --accent: #b3d4ff;
-  --wash: #233c5b;
-  --btn: #e5efff;
-  --tt: #101b29;
-  --gutter: clamp(30px, 6.1vw, 120px);
+  --soft: color-mix(in srgb, var(--ink) 60%, var(--muted));
+  --faint: color-mix(in srgb, var(--ink) 5%, var(--paper));
+  --wash: color-mix(in srgb, var(--accent) 15%, var(--paper));
+  --btn: var(--accent);
+  --tt: var(--button-ink);
   --full: min(100% - var(--gutter) * 2, 1420px);
   --space: clamp(56px, 7vw, 120px);
-  background: var(--paper);
   color: var(--ink);
   font-family: var(--font-geist-sans), Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   letter-spacing: -0.018em;
-}
-.light .portfolio-page {
-  color-scheme: light;
-  --paper: #f6f5f0;
-  --ink: #12191f;
-  --soft: #384555;
-  --muted: #526171;
-  --line: #c6ccd0;
-  --faint: #eeeee9;
-  --accent: #1e4f87;
-  --wash: #dae5f2;
-  --btn: #152c43;
-  --tt: #fbfdff;
 }
 :where(.portfolio-page) h1,
 :where(.portfolio-page) h2,
@@ -76,12 +55,6 @@
   line-height: 1.04;
   text-wrap: balance;
 }
-:where(.portfolio-page) .tone,
-:where(.portfolio-page) .serif {
-  font-family: var(--font-serif), "Times New Roman", serif;
-  font-weight: 400;
-  letter-spacing: -0.025em;
-}
 :where(.portfolio-page) p {
   line-height: 1.54;
   color: var(--soft);
@@ -101,42 +74,10 @@
   display: none !important;
 }
 /* Navigation and actions */
-:where(.portfolio-page) .wrap,
-:where(.portfolio-page) .mast {
+:where(.portfolio-page) .wrap {
   width: var(--full);
   margin-inline: auto;
 }
-:where(.portfolio-page) .mast {
-  height: 96px;
-  display: flex;
-  align-items: center;
-  gap: 30px;
-  justify-content: space-between;
-  position: relative;
-  z-index: 5;
-}
-:where(.portfolio-page) .mast .mastname {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 20px;
-  letter-spacing: -0.052em;
-  font-weight: 570;
-  flex: none;
-  min-height: 44px;
-}
-:where(.portfolio-page) .mastname svg,
-:where(.portfolio-page) .sign svg {
-  height: 34px;
-  width: 39px;
-  color: var(--accent);
-}
-:where(.portfolio-page) .mastname b {
-  font-weight: 540;
-}
-:where(.portfolio-page) .mast nav,
-:where(.portfolio-page) .mast-actions,
-:where(.portfolio-page) .menu-toggle,
 :where(.portfolio-page) .line-link,
 :where(.portfolio-page) .btn,
 :where(.portfolio-page) .hops,
@@ -145,63 +86,6 @@
 :where(.portfolio-page) .inlineact {
   display: flex;
   align-items: center;
-}
-:where(.portfolio-page) .mast nav {
-  gap: clamp(19px, 2.7vw, 51px);
-  margin-left: auto;
-}
-:where(.portfolio-page) .mast nav a,
-:where(.portfolio-page) .mast-actions a,
-:where(.portfolio-page) .mast-actions button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  font-weight: 450;
-  font-size: 16px;
-  letter-spacing: -0.022em;
-}
-:where(.portfolio-page) .mast nav a {
-  position: relative;
-  color: var(--soft);
-}
-:where(.portfolio-page) .mast nav a[aria-current],
-:where(.portfolio-page) .mast nav a:hover {
-  color: var(--ink);
-}
-:where(.portfolio-page) .mast nav a[aria-current]:after {
-  content: "";
-  background: var(--accent);
-  height: 2px;
-  position: absolute;
-  bottom: 1px;
-  left: 0;
-  right: 0;
-}
-:where(.portfolio-page) .mast-actions {
-  gap: 14px;
-}
-:where(.portfolio-page) .mast-actions .menu-toggle {
-  display: none;
-}
-:where(.portfolio-page) .mast-actions .toggle {
-  width: 44px;
-  font-size: 18px;
-}
-:where(.portfolio-page) .mast-actions .contact {
-  border: 1px solid var(--line);
-  gap: 11px;
-  padding: 0 20px;
-  border-radius: 32px;
-}
-:where(.portfolio-page) .mast-actions .contact:hover {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--paper);
-}
-:where(.portfolio-page) .mast-actions .contact svg {
-  width: 15px;
-  height: 15px;
 }
 :where(.portfolio-page) .btn {
   background: var(--btn);
@@ -219,8 +103,8 @@
   letter-spacing: -0.02em;
 }
 :where(.portfolio-page) .btn:hover {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 82%, var(--ink));
+  border-color: transparent;
 }
 :where(.portfolio-page) .btn svg,
 :where(.portfolio-page) .line-link svg,
@@ -253,8 +137,7 @@
 }
 :where(.portfolio-page) .line-link:hover,
 :where(.portfolio-page) .inlineact:hover,
-:where(.portfolio-page) .linky:hover,
-:where(.portfolio-page) .mast-actions button:hover {
+:where(.portfolio-page) .linky:hover {
   color: var(--accent);
 }
 :where(.portfolio-page) .line-link:hover {
@@ -262,22 +145,15 @@
 }
 :where(.portfolio-page) .kicker,
 :where(.portfolio-page) .label {
-  font-family: var(--font-geist-mono), monospace;
-  font-weight: 450;
-  font-size: 12px;
-  letter-spacing: 0.095em;
-  text-transform: uppercase;
+  font-family: var(--font-geist-sans), sans-serif;
+  font-weight: 480;
+  font-size: 15px;
+  letter-spacing: -0.012em;
   line-height: 1.5;
 }
 :where(.portfolio-page) .kicker {
   color: var(--accent);
   gap: 10px;
-}
-:where(.portfolio-page) .kicker:before {
-  content: "";
-  background: currentColor;
-  height: 1px;
-  width: 26px;
 }
 :where(.portfolio-page) .trail {
   margin: clamp(60px, 9vh, 140px) auto 0;
@@ -293,8 +169,6 @@
   display: flex;
   align-items: center;
   gap: 6px;
-}
-:where(.portfolio-page) .trail a {
   font-size: 15px;
 }
 :where(.portfolio-page) .trail nav {
@@ -309,153 +183,14 @@
   align-items: center;
   gap: 12px;
 }
-:where(.portfolio-page) .trail .sign svg {
-  width: 31px;
-}
-@media (min-width: 881px) and (max-height: 790px) {
-  :where(.portfolio-page) .mast {
-    height: 78px;
-  }
-}
-@media (max-width: 1130px) {
-  :where(.portfolio-page) .mast {
-    gap: 18px;
-  }
-  :where(.portfolio-page) .mast nav {
-    gap: 24px;
-  }
-  :where(.portfolio-page) .mast-actions {
-    gap: 10px;
-  }
-}
 @media (max-width: 880px) {
-  .portfolio-page {
-    --gutter: clamp(22px, 5vw, 42px);
-  }
-  :where(.portfolio-page) .mast {
-    height: 80px;
-    gap: 10px;
-  }
-  :where(.portfolio-page) .mast .mastname {
-    font-size: 19px;
-    gap: 9px;
-  }
-  :where(.portfolio-page) .mastname svg {
-    height: 29px;
-    width: 33px;
-  }
-  :where(.portfolio-page) .mast-actions .menu-toggle {
-    display: grid;
-    width: 44px;
-    place-content: center;
-  }
-  :where(.portfolio-page) .mast-actions {
-    gap: 6px;
-  }
-  :where(.portfolio-page) .mast-actions .contact {
-    min-height: 42px;
-    padding: 0 16px;
-    font-size: 15px;
-  }
-  :where(.portfolio-page) .mast-actions .menu-toggle svg {
-    width: 23px;
-    height: 23px;
-  }
-  :where(.portfolio-page) .mast-actions .toggle {
-    width: 44px;
-  }
-  :where(.portfolio-page) .mast nav {
-    display: none;
-  }
-  :where(.portfolio-page) .mast.open nav {
-    position: absolute;
-    display: flex;
-    flex-direction: column;
-    left: calc(-1 * var(--gutter));
-    right: calc(-1 * var(--gutter));
-    top: 99%;
-    background: var(--paper);
-    border-bottom: 1px solid var(--line);
-    padding: 12px var(--gutter) 28px;
-    gap: 3px;
-    align-items: stretch;
-    box-shadow: 0 18px 32px #0001;
-  }
-  :where(.portfolio-page) .mast.open nav a {
-    font-size: 24px;
-    justify-content: space-between;
-    padding: 13px 0;
-    border-top: 1px solid var(--line);
-    color: var(--ink);
-  }
-  :where(.portfolio-page) .mast.open nav a:after {
-    content: "↗";
-    position: static;
-    height: auto;
-    background: transparent;
-    inset: auto;
-    color: var(--muted);
-    font-size: 18px;
-  }
   :where(.portfolio-page) .trail nav {
     gap: 17px;
     flex-wrap: wrap;
   }
 }
 @media (max-width: 720px) {
-  .portfolio-page {
-    --gutter: clamp(20px, 6vw, 36px);
-    --space: 54px;
-  }
-  :where(.portfolio-page) .mast {
-    height: 72px;
-  }
-  :where(.portfolio-page) .mast .mastname {
-    font-size: 18px;
-    gap: 8px;
-  }
-  :where(.portfolio-page) .mast-actions {
-    margin-right: -10px;
-    gap: 4px;
-  }
-  :where(.portfolio-page) .mast-actions .contact {
-    border: 0;
-    padding: 0 5px;
-    min-height: 44px;
-    gap: 5px;
-    font-size: 15px;
-  }
-  :where(.portfolio-page) .mast-actions .contact svg {
-    display: none;
-  }
-  :where(.portfolio-page) .mast-actions .contact:hover {
-    background: none;
-    color: var(--accent);
-  }
-  :where(.portfolio-page) .mast-actions .toggle {
-    font-size: 16px;
-  }
-  :where(.portfolio-page) .mast-actions .menu-toggle {
-    width: 44px;
-  }
-}
-@media (max-width: 365px) {
-  :where(.portfolio-page) .mast .mastname {
-    gap: 5px;
-    font-size: 16px;
-  }
-  :where(.portfolio-page) .mastname svg {
-    width: 25px;
-  }
-  :where(.portfolio-page) .mast-actions {
-    gap: 0;
-  }
-  :where(.portfolio-page) .mast-actions .contact {
-    font-size: 14px;
-  }
-  :where(.portfolio-page) .mast-actions .toggle {
-    width: 39px;
-  }
+  .portfolio-page { --space: 54px; }
 }
 /* Project navigation and the MyFutureSelf overview */
 :where(.portfolio-page) .segments,
@@ -527,7 +262,7 @@
 :where(.portfolio-page) .case-index span {
   border-left: 1px solid var(--line);
   padding-left: 19px;
-  font-family: var(--font-geist-mono);
+  font-family: var(--font-geist-sans);
   font-size: 12px;
 }
 :where(.portfolio-page) .case-index a:hover {
@@ -550,21 +285,6 @@
   letter-spacing: -0.068em;
   margin: 17px 0 25px;
   line-height: 1.04;
-}
-:where(.portfolio-page) .cstory h1 .tone {
-  color: var(--accent);
-  letter-spacing: -0.027em;
-  font-size: 1.04em;
-}
-:where(.portfolio-page) .cstory h2.serif {
-  font-size: clamp(34px, 3.25vw, 55px);
-  margin-bottom: 21px;
-  letter-spacing: -0.025em;
-  line-height: 1.1;
-  text-wrap: balance;
-}
-:where(.portfolio-page) .cstory h2 .tone {
-  color: var(--accent);
 }
 :where(.portfolio-page) .cstory > p {
   font-size: clamp(17px, 1.31vw, 22px);
@@ -863,9 +583,6 @@
   :where(.portfolio-page) .cstory h1 {
     font-size: 6.4vw;
   }
-  :where(.portfolio-page) .cstory h2.serif {
-    font-size: 34px;
-  }
   :where(.portfolio-page) .cstory > p {
     font-size: 16px;
   }
@@ -953,13 +670,6 @@
   }
   :where(.portfolio-page) .mfs-intro h1 {
     font-size: clamp(41px, 13.6vw, 69px);
-  }
-  :where(.portfolio-page) .cstory h2.serif {
-    font-size: clamp(33px, 9vw, 47px);
-    margin-bottom: 16px;
-  }
-  :where(.portfolio-page) .cstory h2.serif .tone {
-    display: block;
   }
   :where(.portfolio-page) .cstory > p {
     font-size: 16px;
@@ -1150,7 +860,7 @@
 }
 :where(.portfolio-page) .clients small {
   font-size: 14px;
-  font-family: var(--font-geist-mono);
+  font-family: var(--font-geist-sans);
   color: var(--muted);
 }
 :where(.portfolio-page) .clients button[aria-pressed="true"],
@@ -1286,48 +996,6 @@
 body:has(.portfolio-page dialog[open]) {
   overflow: hidden;
 }
-/* Project colors */
-.dark .portfolio-page:is([data-project="leadboost-pro"], :has(.showcase[data-project="leadboost-pro"])) {
-  --accent: #c4dca0;
-  --wash: #334c37;
-  --btn: #dfefc4;
-  --tt: #122718;
-}
-.light .portfolio-page:is([data-project="leadboost-pro"], :has(.showcase[data-project="leadboost-pro"])) {
-  --accent: #42632b;
-  --btn: #2f491f;
-}
-.dark .portfolio-page:is([data-project="viral-loop"], :has(.showcase[data-project="viral-loop"])) {
-  --accent: #ffad92;
-  --btn: #ffd2c1;
-  --tt: #2d1511;
-}
-.light .portfolio-page:is([data-project="viral-loop"], :has(.showcase[data-project="viral-loop"])) {
-  --accent: #973c26;
-  --btn: #74260c;
-}
-.dark .portfolio-page:is([data-project="appointra"], :has(.showcase[data-project="appointra"])) {
-  --paper: #171414;
-  --accent: #ffb58d;
-  --btn: #ffe3ce;
-  --tt: #281608;
-}
-.light .portfolio-page:is([data-project="appointra"], :has(.showcase[data-project="appointra"])) {
-  --paper: #faf4eb;
-  --accent: #914314;
-  --btn: #762f11;
-}
-.dark .portfolio-page:is([data-project="dog-ai"], :has(.showcase[data-project="dog-ai"])) {
-  --paper: #151511;
-  --accent: #edd494;
-  --btn: #f3dfa8;
-  --tt: #181810;
-}
-.light .portfolio-page:is([data-project="dog-ai"], :has(.showcase[data-project="dog-ai"])) {
-  --paper: #f8f5ed;
-  --accent: #77541e;
-  --btn: #60430f;
-}
 .portfolio-page {
   font-synthesis: none;
 }
@@ -1335,9 +1003,6 @@ body:has(.portfolio-page dialog[open]) {
 :where(.portfolio-page) .mfs-intro .eyebrow {
   display: flex;
   align-items: center;
-}
-:where(.portfolio-page) .mfs-intro .cstory h2 .tone {
-  white-space: nowrap;
 }
 :where(.portfolio-page) .mfspage .subnav {
   display: flex;
@@ -1351,10 +1016,6 @@ body:has(.portfolio-page dialog[open]) {
 }
 :where(.portfolio-page) .casegrid {
   align-content: center;
-}
-:where(.portfolio-page) .tone {
-  font-family: var(--font-serif), Georgia, serif;
-  font-weight: 400;
 }
 :where(.portfolio-page) .mini-case .case-tags {
   line-height: 1.4;
@@ -1393,9 +1054,6 @@ body:has(.portfolio-page dialog[open]) {
 :where(.portfolio-page) .lb .cstory h1 {
   font-size: clamp(45px, 5.15vw, 90px);
   white-space: nowrap;
-}
-:where(.portfolio-page) .lb .cstory h2 {
-  font-size: clamp(30px, 2.85vw, 54px);
 }
 :where(.portfolio-page) .lb .cstory > .clients {
   margin-top: 24px;
@@ -1462,7 +1120,7 @@ body:has(.portfolio-page dialog[open]) {
   justify-content: space-between;
   gap: 6px;
   color: var(--soft);
-  font: clamp(10px, 0.8vw, 14px) var(--font-geist-mono);
+  font: clamp(10px, 0.8vw, 14px) var(--font-geist-sans);
   padding: 10px 11px;
   line-height: 1.15;
   letter-spacing: -0.03em;
@@ -1518,9 +1176,6 @@ body:has(.portfolio-page dialog[open]) {
   :where(.portfolio-page) .lb .cstory h1 {
     font-size: 4.95vw;
   }
-  :where(.portfolio-page) .lb .cstory h2 {
-    font-size: 2.93vw;
-  }
   :where(.portfolio-page) .mini-case .lb {
     grid-template-columns: 0.86fr 1.14fr;
     gap: 4.5%;
@@ -1565,13 +1220,6 @@ body:has(.portfolio-page dialog[open]) {
   :where(.portfolio-page) .mfspage .subnav a {
     font-size: 14px;
   }
-  :where(.portfolio-page) .mfspage .mfs-intro .cstory h2 {
-    font-size: clamp(27px, 7.9vw, 42px);
-    text-wrap: pretty;
-  }
-  :where(.portfolio-page) .cstory h1 .tone {
-    font-size: 1.06em;
-  }
   :where(.portfolio-page) .casegrid {
     display: flex;
   }
@@ -1600,10 +1248,6 @@ body:has(.portfolio-page dialog[open]) {
   :where(.portfolio-page) .lb .cstory h1 {
     margin: 0 0 -10px;
     font-size: clamp(38px, 11.8vw, 71px);
-  }
-  :where(.portfolio-page) .lb .cstory h2 {
-    font-size: clamp(27px, 7.25vw, 41px);
-    margin-bottom: -13px;
   }
   :where(.portfolio-page) .lb .clients {
     order: 3;
@@ -1687,9 +1331,6 @@ body:has(.portfolio-page dialog[open]) {
   }
   :where(.portfolio-page) .mini-case .case-tags {
     font-size: 13px;
-  }
-  :where(.portfolio-page) .mfspage .mfs-intro .cstory h2 {
-    font-size: 7.91vw;
   }
   :where(.portfolio-page) .window {
     font-size: 10.5px;
@@ -1789,7 +1430,7 @@ body:has(.portfolio-page dialog[open]) {
   right: 20px;
   align-items: center;
   justify-content: space-between;
-  font: 12px var(--font-geist-mono);
+  font: 12px var(--font-geist-sans);
   line-height: 1.2;
   z-index: 2;
   text-shadow: 0 2px 3px #000;
@@ -1949,10 +1590,10 @@ body:has(.portfolio-page dialog[open]) {
   font-size: 14px;
 }
 :where(.portfolio-page) .track-tag small {
-  font: 11px var(--font-geist-mono);
+  font: 11px var(--font-geist-sans);
 }
 :where(.portfolio-page) .time {
-  font: 12px var(--font-geist-mono);
+  font: 12px var(--font-geist-sans);
   color: #b8b9ae;
 }
 :where(.portfolio-page) .time b {
@@ -2188,11 +1829,6 @@ body:has(.portfolio-page dialog[open]) {
   :where(.portfolio-page) .lb .cstory h1 {
     margin: 0 0 -9px;
   }
-  :where(.portfolio-page) .lb .cstory h2.serif {
-    margin: 0 0 -9px;
-    font-size: clamp(22px, 6.93vw, 37px);
-    text-wrap: pretty;
-  }
   :where(.portfolio-page) .lb .wall button:last-child {
     width: 53%;
   }
@@ -2262,15 +1898,9 @@ body:has(.portfolio-page dialog[open]) {
   }
 }
 
-:where(.portfolio-page) .lb .cstory h2.serif .tone {
-  display: inline;
-}
 @media (max-width: 720px) {
   :where(.portfolio-page) .mini-case .lb {
     row-gap: 18px;
-  }
-  :where(.portfolio-page) .lb .cstory h2.serif {
-    margin-block: 2px -7px;
   }
   :where(.portfolio-page) .lb .wall button:last-child {
     width: calc((100% - 10px) / 2);
@@ -2361,20 +1991,6 @@ body:has(.portfolio-page dialog[open]) {
   }
 }
 @media (max-height: 460px) and (max-width: 910px) {
-  :where(.portfolio-page) .mast {
-    height: 56px;
-  }
-  :where(.portfolio-page) .mast.open nav {
-    padding-block: 6px 12px;
-    max-height: calc(100dvh - 56px);
-    overflow: auto;
-  }
-  :where(.portfolio-page) .mast.open nav a {
-    font-size: 18px;
-    line-height: 1.3;
-    min-height: 43px;
-    padding: 7px 0;
-  }
   :where(.portfolio-page) .case-index {
     min-height: 44px;
   }
@@ -2479,17 +2095,11 @@ body:has(.portfolio-page dialog[open]) {
   :where(.portfolio-page) .lb .cstory > .kicker {
     margin-bottom: -4px;
   }
-  :where(.portfolio-page) .lb .cstory h2.serif {
-    margin-block: 0 -7px;
-  }
   :where(.portfolio-page) .lb .cstory > p {
     line-height: 1.46;
   }
   :where(.portfolio-page) .leads .case-start {
     row-gap: 0;
-  }
-  .portfolio-page:is([data-project="leadboost-pro"], :has(.showcase[data-project="leadboost-pro"])) .mast {
-    height: 58px;
   }
 }
 @media (max-width: 370px) and (max-height: 610px) {
@@ -2518,17 +2128,6 @@ body:has(.portfolio-page dialog[open]) {
   text-transform: none;
   font-family: inherit;
   font-weight: 400;
-}
-.portfolio-page .mast-actions .toggle {
-  display: grid;
-  place-items: center;
-}
-.portfolio-page .mast-actions .toggle svg {
-  width: 1.2em;
-  height: 1.2em;
-}
-.portfolio-page .mast .menu-toggle {
-  margin-left: 0;
 }
 .portfolio-page :where(.case-note, .website) a {
   display: inline-flex;
@@ -2615,11 +2214,9 @@ body:has(.portfolio-page dialog[open]) {
 }
 .portfolio-page .preview-dog-ai {
   background: var(--faint);
-  --accent: #d8a262;
 }
 .portfolio-page .preview-appointra {
   background: var(--faint);
-  --accent: #d78046;
 }
 .portfolio-page .cover img {
   height: 100%;
@@ -2658,11 +2255,6 @@ body:has(.portfolio-page dialog[open]) {
   margin-block: 18px 25px;
   font-size: clamp(44px, 4.8vw, 90px);
   letter-spacing: -0.06em;
-}
-.portfolio-page .behind .tone {
-  display: block;
-  color: var(--accent);
-  font-size: 1.12em;
 }
 .portfolio-page .behind p {
   max-width: 50ch;
@@ -2766,7 +2358,7 @@ body:has(.portfolio-page dialog[open]) {
   }
 }
 
-/* Work and About reserve the masthead and keep their navigation in view. */
+/* Reserve room for the shared header and one interactive scene. */
 .portfolio-page[data-screen-page] {
   height: 100dvh;
   display: grid;
@@ -2777,23 +2369,91 @@ body:has(.portfolio-page dialog[open]) {
   min-height: 0;
   min-width: 0;
 }
-.portfolio-page[data-screen-page] .mast {
-  height: clamp(54px, 10dvh, 96px);
+
+/* Let the project image carry its own palette. Keep site controls uniform. */
+.portfolio-page .cstory > .kicker,
+.portfolio-page .cstory > .eyebrow {
+  color: var(--muted);
+  font:
+    450 clamp(14px, 1.06vw, 17px)/1.4 var(--font-geist-sans),
+    sans-serif;
+  letter-spacing: -0.01em;
+  margin: 0 0 12px;
 }
-@media (max-width: 880px) {
-  .portfolio-page[data-screen-page] .mast {
-    height: clamp(48px, 8.5dvh, 74px);
+.portfolio-page .line-link {
+  border-bottom: 0;
+}
+.portfolio-page .btn {
+  gap: 15px;
+}
+.portfolio-page .cstory .line-link {
+  font-weight: 500;
+}
+.portfolio-page .casegrid .cstory > p {
+  max-width: 46ch;
+}
+.portfolio-page :is(.story-words, .cstory) h2 {
+  text-wrap: balance;
+}
+.portfolio-page .mfspage :is(.build, .uni) h1 {
+  font-size: clamp(42px, 5.15vw, 84px);
+}
+.portfolio-page .metric-info {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--muted);
+  align-self: center;
+  justify-self: end;
+  margin-right: 0;
+}
+.portfolio-page .metric-info svg:first-child {
+  width: 17px;
+  height: 17px;
+}
+.portfolio-page .metric-info svg + svg {
+  display: none;
+}
+.portfolio-page .metric-info:hover {
+  color: var(--accent);
+}
+.portfolio-page .trail .sign b {
+  font-weight: 550;
+  letter-spacing: -0.04em;
+}
+@media (width <= 720px) {
+  .portfolio-page .mfspage :is(.build, .uni) h1 {
+    font-size: clamp(37px, 10vw, 58px);
   }
 }
-@media (max-height: 395px) {
-  .portfolio-page[data-screen-page] .mast.open nav {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: 24px;
-    padding-block: 6px 12px;
-  }
-  .portfolio-page[data-screen-page] .mast.open nav a {
-    font-size: 16px;
-    padding: 6px 0;
-  }
+.portfolio-page .hops.stores a {
+  display: inline-flex;
+  font-weight: 500;
+  font-size: clamp(15px, 1.15vw, 18px);
+  align-items: center;
+  gap: 0.5em;
+  min-height: 44px;
+  color: var(--accent);
+}
+.portfolio-page .hops.stores a:hover {
+  color: var(--ink);
+}
+.portfolio-page .hops.stores svg {
+  width: 0.95em;
+  height: 0.95em;
+}
+.portfolio-page .film {
+  background: #0a141d;
+  color: #f2f8fb;
+}
+.portfolio-page .film .play {
+  background: #76e3f2;
+  color: #03141c;
+}
+.portfolio-page .film .lit {
+  color: #76e3f2;
+}
+.portfolio-page .film .top-caption :is(span, b) {
+  background: #030b12ba;
 }

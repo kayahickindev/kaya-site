@@ -33,7 +33,17 @@ async function inspectScene(path, width) {
   const editorial = !!document.querySelector(".portfolio-page");
   const compact = !!document.querySelector("main .compact");
   const fixedScreen = !editorial || !!document.querySelector("[data-screen-page]");
-  const header = document.querySelector("header.site-header, header.mast");
+  const header = document.querySelector("header.site-header");
+  const primary = header?.querySelector('nav[aria-label="Primary"]');
+  if (!primary) return ["missing shared header"];
+  if (header.querySelector(".site-mark svg") ||
+      Array.from(primary.querySelectorAll("a"), a => a.textContent).join() !==
+        "About,Work,Stack,Credentials,Contact")
+    issues.push("inconsistent primary navigation");
+  if (width >= 540 && Math.abs(bounds(primary).left + bounds(primary).width / 2 - innerWidth / 2) > 1)
+    issues.push("off-center primary navigation");
+  if (primary.querySelector("[aria-current]")?.pathname !== "/" + path.split("/")[1])
+    issues.push("incorrect current section");
   async function check() {
     await tick();
     const root = document.documentElement;
@@ -240,10 +250,14 @@ async function inspectScene(path, width) {
     const tabs = all('main [aria-label="About Kaya"] a');
     const panel = document.querySelector("#portrait-story");
     if (!fixedScreen || document.querySelector("main h1")?.textContent !== "About me" ||
-        tabs.map(t => t.hash).join() !== "#story,#founders,#honors")
+        tabs.map(t => t.hash).join() !== "#story,#honors" ||
+        tabs.map(t => t.textContent).join() !== "My story,Education & honors" ||
+        panel.querySelectorAll(".pane").length !== 2)
       issues.push("missing About title or chapters");
-    const stacked = document.querySelector(".about-page").hasAttribute("data-stacked");
-    if ((bounds(tabs[0]).top < bounds(panel).top) !== (stacked || innerHeight <= 460))
+    if (panel.querySelector(".portrait-photo, .bio") || document.querySelector("main .identity"))
+      issues.push("unexpected additional biography");
+    // Chapters stay below the panel except on the short landscape layout.
+    if ((bounds(tabs[0]).top < bounds(panel).top) !== (innerHeight <= 460))
       issues.push("wrong About navigation placement");
     // Walk the actual reading order. Testing textContent alone would allow
     // milestones to disappear below a clipped panel or behind a hidden tab.
@@ -251,7 +265,9 @@ async function inspectScene(path, width) {
       tab.click();
       await tick();
       await tick();
-      if (tab.ariaCurrent !== "page") issues.push("inactive portrait tab");
+      if (tab.ariaCurrent !== "page" || panel.getAttribute("aria-labelledby") !== tab.id ||
+          panel.querySelectorAll(".pane:not([hidden])").length !== 1)
+        issues.push("inactive portrait tab");
       const art = panel.querySelector(".city");
       if (art.offsetWidth && bounds(art).bottom > bounds(art.parentElement).bottom + 1)
         issues.push("the river scene exceeds the image area");
@@ -275,7 +291,7 @@ async function inspectScene(path, width) {
           const r = bounds(el);
           if (r.top < bounds(box).top - 1 || r.bottom > bounds(box).bottom + 1)
             issues.push("copy exceeds available reading space");
-          for (const neighbor of [".section-head", ".chapters", ".city canvas", ".portrait-photo", ".pager"]) {
+          for (const neighbor of [".chapters", ".city canvas", ".pager"]) {
             const other = panel.closest("article").querySelector(neighbor + (neighbor === ".pager" ? ":not([inert])" : ""));
             if (!other || !visible(other)) continue;
             const a = bounds(other);
@@ -301,10 +317,6 @@ async function inspectScene(path, width) {
         if (!headings.has("Landscaping paid for my first computer.")) issues.push("wrong story heading");
         for (const milestone of ["small farm town", "middle school", "played three sports", "valedictorian", "Europe", "Luxembourg", "$20K MRR in under three months", "co-founded MyFutureSelf", "Cincinnati Business Courier named me to its 2026 Inno Under 25 list"])
           if (!text.includes(milestone)) issues.push("missing About milestone " + milestone);
-      } else if (tab.hash === "#founders") {
-        if (!headings.has("Three companies, one co-founder.") || !text.includes("LeadBoost Pro") ||
-            !text.includes("Appointra") || !text.includes("Short bio"))
-          issues.push("missing founder story or short bio");
       }
       if (tab.hash === "#honors") {
         if (!text.includes("Founders, Inc.") || !text.includes("Professional credentials") ||
@@ -546,6 +558,18 @@ export async function verifyInteriors({ url, send, evaluate, viewport, sleep }) 
     }
     if (path === "/about") {
       await viewport(1440, 900);
+      await send("Page.navigate", { url: new URL("/about#founders", url).href });
+      const story = 'document.querySelector(".chapters [aria-current]")?.hash === "#story" && document.querySelector(".story-words h2")?.offsetWidth > 0';
+      await waitFor('location.hash === "#founders" && ' + story);
+      await evaluate('document.querySelector(".chapters [aria-current]").focus()');
+      for (const key of ["ArrowLeft", "ArrowRight"]) {
+        await send("Input.dispatchKeyEvent", { type: "keyDown", key });
+        await send("Input.dispatchKeyEvent", { type: "keyUp", key });
+        const hash = key === "ArrowLeft" ? "#honors" : "#story";
+        await waitFor(`document.activeElement === document.querySelector(".chapters [aria-current]") && document.activeElement.hash === "${hash}"`);
+      }
+      await waitFor('!location.hash && ' + story);
+      console.log("PASS old About links open My story and the two chapter links wrap by keyboard");
       await send("Page.navigate", { url: new URL("/about#honors", url).href });
       const honors = 'document.querySelector("#portrait-story.honors .partners")?.offsetWidth > 0 && document.querySelectorAll(".partners li").length === 6';
       await waitFor(honors);
