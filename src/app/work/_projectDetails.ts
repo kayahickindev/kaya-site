@@ -44,7 +44,7 @@ export const projectDetails: ProjectDetail[] = [
     slug: "leadboost-pro",
     project: projectByName("LeadBoost Pro"),
     role: "Co-founder",
-    timeframe: "Jan 2023 to Jun 2024",
+    timeframe: "Mar 2023 to Jun 2024",
     intro:
       "Kaya Hickin co-founded LeadBoost Pro in his college dorm. His first company built over 20 websites for small businesses and was profitable from month one.",
   },
