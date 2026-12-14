@@ -205,6 +205,20 @@ try {
   await key('Enter');
   await waitFor('location.pathname === "/work" && !!document.querySelector("#portfolio-nav")');
 
+  await send("Page.navigate", { url: new URL("/linkedin", url).href });
+  await ready();
+  await intro();
+  assert.equal(await evaluate("location.pathname"), "/linkedin");
+  await send("Page.navigate", { url: new URL("/linkedin/work", url).href });
+  await waitFor(`location.pathname === "/linkedin/work" && document.readyState === "complete" &&
+    document.querySelector('#portfolio-nav [aria-current="page"]')?.pathname === "/work"`);
+  await evaluate('document.querySelector("#tab-appointra").click()');
+  await waitFor('location.hash === "#appointra" && document.querySelector("#tab-appointra")?.ariaSelected === "true"');
+  await evaluate('document.querySelector(\'nav a[href="/work"]\').click()');
+  await waitFor('!location.hash && document.querySelector("#tab-myfutureself")?.ariaSelected === "true"');
+  assert.equal(await evaluate("location.pathname"), "/linkedin/work");
+  console.log("PASS LinkedIn links retain distinct paths, Work navigation and gallery selection");
+
   // Both a bookmarked legacy URL and same-document history must stay on intro.
   await send("Page.navigate", { url: new URL('/#activity', url).href });
   await ready();

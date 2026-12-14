@@ -3,6 +3,7 @@ import { useSyncExternalStore, useEffect, useLayoutEffect, useRef, useState } fr
 import { listenToSection, replaceSection } from "@/components/sectionHash";
 import { useSwipe } from "@/components/useSwipe";
 import type { PortfolioFigures } from "@/lib/portfolio-figures";
+import { portfolioPath } from "@/lib/portfolio-path";
 import { projectDetails } from "./_projectDetails";
 import MyFutureSelf from "./_cases/myfutureself";
 import Appointra from "./_cases/appointra";
@@ -29,7 +30,7 @@ const listenToProject = listenToSection("/work");
 // React can start a route transition before Next writes the new URL. In
 // that frame the outgoing study still tells us which project to capture.
 function selectedProject() {
-  const slug = location.hash.slice(1) || location.pathname.split("/")[2];
+  const slug = location.hash.slice(1) || portfolioPath(location.pathname).split("/")[2];
   return Math.max(
     0,
     projectDetails.findIndex((p) => p.slug === slug),

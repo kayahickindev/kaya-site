@@ -35,6 +35,18 @@ test("the profile feed stays separate from the indexed portfolio", async () => {
   if (res.status === 503) assert.equal(res.headers.get("cache-control"), "no-store");
 });
 
+for (const [entry, path] of [["/linkedin", "/"], ["/linkedin/work", "/work"]]) {
+  test(entry + " serves the original page and its link preview without redirecting", async () => {
+    const page = await (await get(path, /text\/html/)).text();
+    const html = await (await get(entry, /text\/html/)).text();
+    for (const selector of [/<title>[^<]+<\/title>/, /<link rel="canonical"[^>]+>/,
+      /<meta property="og:url"[^>]+>/, /<meta property="og:image"[^>]+>/, /<h1\b[^>]*>.*?<\/h1>/s]) {
+      assert.match(html, selector);
+      assert.equal(html.match(selector)[0], page.match(selector)[0]);
+    }
+  });
+}
+
 const titles = new Set();
 const descriptions = new Set();
 const previews = new Set();

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { linkedInEntries } from "./src/lib/portfolio-path.ts";
 
 // Next embeds hydration scripts and styles in the prerendered HTML.
 // Production Vercel Analytics loads from this origin, as do fonts and images.
@@ -36,6 +37,9 @@ const nextConfig: NextConfig = {
       });
     }
     return [{ source: "/:path*", headers }];
+  },
+  async rewrites() {
+    return linkedInEntries;
   },
   async redirects() {
     return [{ source: "/proof", destination: "/credentials", permanent: true }];

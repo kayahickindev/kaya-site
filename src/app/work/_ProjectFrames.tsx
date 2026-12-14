@@ -13,6 +13,7 @@ import {
   type SetStateAction,
 } from "react";
 import { usePathname } from "next/navigation";
+import { portfolioPath } from "@/lib/portfolio-path";
 
 // Keep the same object under the shared transition when a visitor moves
 // from Work into a case study or back. A fresh visit starts on the cover.
@@ -79,7 +80,7 @@ export function useProjectReturn() {
 export function ProjectFrames({ children }: { children: ReactNode }) {
   const frames = useFrames();
   const returning = useRef(false);
-  const pathname = usePathname();
+  const pathname = portfolioPath(usePathname());
   useEffect(() => {
     if (pathname !== "/work") returning.current = pathname.startsWith("/work/");
   }, [pathname]);
