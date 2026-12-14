@@ -203,8 +203,8 @@ export const siteConfig = {
       company: "LeadBoost Pro",
       slug: "leadboost-pro",
       role: "Co-Founder",
-      period: "Jan 2023 to Jun 2024",
-      start: "2023-01",
+      period: "Mar 2023 to Jun 2024",
+      start: "2023-03",
       end: "2024-06",
       description:
         "My first company started in a dorm room. I built more than 20 websites for small businesses during freshman year. We were profitable in our first month.",
