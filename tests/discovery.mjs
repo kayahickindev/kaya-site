@@ -39,11 +39,15 @@ for (const [entry, path] of [["/linkedin", "/"], ["/linkedin/work", "/work"]]) {
   test(entry + " serves the original page and its link preview without redirecting", async () => {
     const page = await (await get(path, /text\/html/)).text();
     const html = await (await get(entry, /text\/html/)).text();
-    for (const selector of [/<title>[^<]+<\/title>/, /<link rel="canonical"[^>]+>/,
-      /<meta property="og:url"[^>]+>/, /<meta property="og:image"[^>]+>/, /<h1\b[^>]*>.*?<\/h1>/s]) {
+    for (const selector of [/<title>[^<]+<\/title>/, /<meta property="og:image"[^>]+>/, /<h1\b[^>]*>.*?<\/h1>/s]) {
       assert.match(html, selector);
       assert.equal(html.match(selector)[0], page.match(selector)[0]);
     }
+    const featured = entry === "/linkedin/work";
+    const url = canonical(featured ? entry : path);
+    assert.equal(new URL(html.match(/<link rel="canonical" href="([^"]+)"/)[1]).href, url);
+    assert.equal(new URL(html.match(/property="og:url" content="([^"]+)"/)[1]).href, url);
+    if (featured) assert.match(html, /<meta name="robots" content="noindex, follow"/);
   });
 }
 
