@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore, type MouseEvent } from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Info } from "lucide-react";
 import { listenToSection, replaceSection } from "@/components/sectionHash";
 import { reportDate } from "@/data/store-reach";
 import type { PortfolioFigures } from "@/lib/portfolio-figures";
@@ -17,10 +17,10 @@ import type { StudyProps } from "../_projectDetails";
 const chapters = ["Overview", "Engineering", "Universities"];
 const listen = listenToSection("/work/myfutureself");
 
-function Metrics({ figures }: { figures: PortfolioFigures }) {
+function Metrics({ figures, preview }: { figures: PortfolioFigures; preview?: boolean }) {
   const { downloads, paid, arr, asOf } = figures;
   return (
-    <div className="metrics">
+    <div className="metrics" data-summary={preview || undefined}>
       <div className="metric-row">
         <p>
           <strong>{downloads.display}</strong>
@@ -36,18 +36,23 @@ function Metrics({ figures }: { figures: PortfolioFigures }) {
         </p>
       </div>
       <Details
-        buttonClass="dated"
+        buttonClass={preview ? "metric-info" : "dated"}
+        accessibleLabel={preview ? "Sources and dates" : undefined}
         title="Sources and dates"
         label={
-          <>
-            {downloads.asOf === asOf && (
-              <>
-                <time dateTime={asOf}>{reportDate(asOf, "short")}</time>
-                <i aria-hidden />
-              </>
-            )}
-            Sources and dates
-          </>
+          preview ? (
+            <Info aria-hidden />
+          ) : (
+            <>
+              {downloads.asOf === asOf && (
+                <>
+                  <time dateTime={asOf}>{reportDate(asOf, "short")}</time>
+                  <i aria-hidden />
+                </>
+              )}
+              Sources and dates
+            </>
+          )
         }
       >
         <span className="kicker">MyFutureSelf</span>
@@ -125,34 +130,38 @@ export default function MyFutureSelf({ detail, figures, showcase }: StudyProps) 
             Co-founder &amp; CTO <i aria-hidden /> 2025 to present
           </div>
           <StudyTitle detail={detail} showcase={showcase} />
-          <h2 className="serif">
-            What do I do next? <span className="tone">Who can help?</span>
-          </h2>
-          <p>
-            I built an AI version of your future self you can call. It remembers your goals and
-            helps you decide what to do today.
-          </p>
-          <p>
-            For universities, I built a platform that introduces students to alumni doing the work
-            they want to do.
-          </p>
-          {figures && <Metrics figures={figures} />}
-          <div className="hops">
-            <Link
-              href={showcase ? "/work/myfutureself#engineering" : "#engineering"}
-              className="btn"
-              onClick={showcase ? undefined : choose}
-            >
-              Inside the build <ArrowRight aria-hidden />
-            </Link>
-            <Link
-              href={showcase ? "/work/myfutureself#universities" : "#universities"}
-              className="line-link"
-              onClick={showcase ? undefined : choose}
-            >
-              For universities <ArrowRight aria-hidden />
-            </Link>
-          </div>
+          {showcase ? (
+            <p>
+              I built an AI version of your future self you can call. It remembers your goals and
+              helps you decide what to do today.
+            </p>
+          ) : (
+            <>
+              <p>
+                I built an AI version of your future self that remembers your goals. Call it to talk
+                through a decision or plan your day.
+              </p>
+              <p>
+                For universities, I built a platform that introduces students to alumni doing the
+                work they want to do.
+              </p>
+            </>
+          )}
+          {figures && <Metrics figures={figures} preview={showcase} />}
+          {showcase ? (
+            <div className="hops">
+              <Link href="/work/myfutureself#engineering" className="btn">
+                How I built it <ArrowRight aria-hidden />
+              </Link>
+              <Link href="/work/myfutureself#universities" className="line-link">
+                For universities <ArrowRight aria-hidden />
+              </Link>
+            </div>
+          ) : (
+            <div className="hops stores">
+              <Destinations detail={detail} />
+            </div>
+          )}
         </div>
         <div className="phone-deck">
           <AppDemo screenIndex={screen} onScreenChange={setScreen} />
@@ -167,9 +176,6 @@ export default function MyFutureSelf({ detail, figures, showcase }: StudyProps) 
                 <b>Cintrifuse Capital</b>
               </a>
             </span>
-            <div>
-              <Destinations detail={detail} />
-            </div>
           </div>
           <section className="casegrid build" hidden={view !== 1}>
             <div className="cstory">
@@ -177,11 +183,11 @@ export default function MyFutureSelf({ detail, figures, showcase }: StudyProps) 
               <h1>
                 One voice.
                 <br />
-                <span className="tone">Two platforms.</span>
+                Two platforms.
               </h1>
               <p>
-                I built the iPhone experience in SwiftUI and the Android experience in React Native.
-                Both let you talk to your Future Self in real time.
+                I built the iPhone app in SwiftUI and the Android app in React Native. Both let you
+                talk to your future self in real time.
               </p>
               <dl className="buildlist">
                 <dt>WebRTC</dt>
@@ -206,15 +212,15 @@ export default function MyFutureSelf({ detail, figures, showcase }: StudyProps) 
               <h1>
                 Who’s already
                 <br />
-                <span className="tone">done it?</span>
+                done it?
               </h1>
               <p>
-                When Giancarlo and I started our first company, two Miami alumni had already built
-                something similar. We had no way to find them.
+                Two Miami alumni had already built something like our first company. Giancarlo and I
+                had no way to find them.
               </p>
               <p>
-                I built a platform that uses a student’s goals, courses and clubs to find a graduate
-                worth meeting. It drafts a first message the student can make their own.
+                I built a way for students to find alumni through shared goals, courses and clubs.
+                It also drafts the first message.
               </p>
               <div className="hops">
                 <a href="https://edu.myfutureselfapp.com/" className="btn">

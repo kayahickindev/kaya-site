@@ -15,7 +15,7 @@
   --route-end: #a6fbff;
 }
 .message { grid-column: 1; grid-row: 1; align-self: center; position: relative; z-index: 1; padding-bottom: min(8svh, 80px); width: fit-content; }
-.eyebrow { color: var(--muted); font: 12px var(--font-geist-mono), monospace; letter-spacing: .025em; display: flex; align-items: center; gap: 12px; margin-bottom: min(3.5svh, 36px); }
+.eyebrow { color: var(--muted); font: 12px var(--font-geist-sans), sans-serif; letter-spacing: .025em; display: flex; align-items: center; gap: 12px; margin-bottom: min(3.5svh, 36px); }
 .eyebrow span { display: inline-flex; align-items: center; gap: 12px; }
 .eyebrow span::before { content: ''; width: 26px; height: 1px; background: var(--accent); }
 .message h1 { font-weight: 400; }
@@ -54,7 +54,7 @@
 .socials a:hover .socialName { color: var(--accent); }
 .socials a:hover svg:last-child { transform: translate(3px, -3px); }
 .planeButton[data-flying="true"] .paper { visibility: hidden; }
-.flightHint { position: absolute; left: 27%; translate: -50% 0; top: 106%; font: clamp(12px, 1vw, 15px) var(--font-geist-mono), monospace; color: var(--muted); white-space: nowrap; }
+.flightHint { position: absolute; left: 27%; translate: -50% 0; top: 106%; font: clamp(12px, 1vw, 15px) var(--font-geist-sans), sans-serif; color: var(--muted); white-space: nowrap; }
 .planeButton:is(:hover, :focus-visible) .flightHint { color: var(--accent); }
 .sendoff { position: fixed; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; color: var(--accent); }
 .flyingPaper { position: absolute; will-change: transform; }
@@ -135,4 +135,23 @@
 @media (prefers-reduced-motion: reduce) {
   .sendoff { display: none; }
   .contact *, .contact *::before { animation: none !important; transition: none !important; }
+}
+
+/* Keep copy, launch and profile links available in short zoomed windows. */
+@media (width < 500px) and (height < 395px) {
+  .contact {grid-template-columns:minmax(0,1fr) 28%; grid-template-rows:minmax(0,1fr) auto;}
+  .eyebrow {display:none;}
+  .flight {grid-row:1; grid-column:2; align-self:center; height:100%;}
+  .airspace {width:min(120cqw,102cqh); right:0;}
+  .flightHint {left:0; top:110%;}
+  .message {padding:0; max-width:100%; align-self:center;}
+  .recipient {font-size:min(9vw,11svh);}
+  .domain {font-size:min(6.4vw,6.7svh);}
+  .actions {margin-top:8px;}
+  .copy {font-size:12px; min-height:40px; padding:9px 13px;}
+  .status {font-size:10px;min-height:2.6em;}
+  .socials {grid-row:2;padding-bottom:0;}
+  .socials a {padding-top:5px;min-height:44px;}
+  .socialName {font-size:11px;gap:4px;}
+  .socialName svg:first-child {width:26px;height:26px;}
 }

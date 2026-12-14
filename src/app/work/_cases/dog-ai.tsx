@@ -14,17 +14,23 @@ export default function DogAI({ detail, showcase }: StudyProps) {
         <div className="cstory">
           <span className="kicker">Independent project</span>
           <StudyTitle detail={detail} showcase={showcase} />
-          <h2 className="serif">
-            Can a dog look happy <span className="tone">and curious?</span>
-          </h2>
-          <p>
-            I trained a multimodal model on a Harvard dataset to read a dog’s body language in
-            photos and video. Then I shipped it as a paid iPhone app.
-          </p>
-          <p>
-            The model gave Snowy a 70 for both happiness and curiosity. Each mood gets its own score
-            out of 100.
-          </p>
+          {showcase ? (
+            <p>
+              I trained a model to read a dog’s body language in photos and videos, then shipped it
+              as a paid iPhone app.
+            </p>
+          ) : (
+            <>
+              <p>
+                I trained a multimodal model on a Harvard dataset to read a dog’s body language in
+                photos and video. Then I shipped it as a paid iPhone app.
+              </p>
+              <p>
+                Snowy scored 70 for both happiness and curiosity. Each of the six moods gets its own
+                score out of 100.
+              </p>
+            </>
+          )}
           <div className="hops">
             <a href={detail.project.links.appStore} className="btn">
               View on the App Store <ArrowUpRight aria-hidden />

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useRef, useState, ViewTransition } from "react";
 import { ArrowRight, ArrowLeft, ArrowUpRight, LayoutGrid, Plus, X } from "lucide-react";
 import { useSwipe } from "@/components/useSwipe";
@@ -50,30 +51,44 @@ export default function LeadBoostPro({ detail, showcase }: StudyProps) {
       {!showcase && <StudyHeader detail={detail} />}
       <section className="casegrid lb">
         <div className="cstory">
-          <span className="kicker">Profitable in month one</span>
+          {showcase && <span className="kicker">Co-founder · 2023 to 2024</span>}
           <StudyTitle detail={detail} showcase={showcase} />
-          <h2 className="serif">
-            20+ websites. <span className="tone">One dorm room.</span>
-          </h2>
           <p>
-            I co-founded LeadBoost Pro as a freshman at Miami University to help local businesses
-            find customers. The sites I built paid for college.
+            {showcase
+              ? "I paid for college by building websites for local businesses from my dorm room."
+              : "I co-founded LeadBoost Pro as a freshman at Miami University. We were profitable in our first month. The 20+ websites I built for local businesses paid for college."}
           </p>
-          <div className="clients" role="group" aria-label="Choose a website">
-            <button aria-pressed={!site} onClick={() => select(-1)}>
-              <small className="gridico">
-                <LayoutGrid aria-hidden />
-              </small>
-              All five sites {!site && <ArrowRight aria-hidden />}
-            </button>
-            {sites.map(({ name }, i) => (
-              <button aria-pressed={selected === i} key={name} onClick={() => select(i)}>
-                <small>0{i + 1}</small>
-                {name}
-                {selected === i && <ArrowRight aria-hidden />}
+          {showcase ? (
+            <>
+              <div className="twostat">
+                <p>
+                  <b>20+</b> Websites built
+                </p>
+                <p>
+                  <b>Month 1</b> Profitable
+                </p>
+              </div>
+              <Link href="/work/leadboost-pro" className="btn">
+                Explore the sites <ArrowRight aria-hidden />
+              </Link>
+            </>
+          ) : (
+            <div className="clients" role="group" aria-label="Choose a website">
+              <button aria-pressed={!site} onClick={() => select(-1)}>
+                <small className="gridico">
+                  <LayoutGrid aria-hidden />
+                </small>
+                All five sites {!site && <ArrowRight aria-hidden />}
               </button>
-            ))}
-          </div>
+              {sites.map(({ name }, i) => (
+                <button aria-pressed={selected === i} key={name} onClick={() => select(i)}>
+                  <small>0{i + 1}</small>
+                  {name}
+                  {selected === i && <ArrowRight aria-hidden />}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <div
           ref={art}

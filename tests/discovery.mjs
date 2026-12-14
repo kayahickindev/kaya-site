@@ -78,6 +78,11 @@ for (const path of paths) {
     if (path === "/about") {
       assert.equal(page["@type"], "ProfilePage");
       assert.match(markup, /valedictorian/);
+      assert.deepEqual(
+        [...markup.matchAll(/href="(#\w+)"/g)].map((match) => match[1]),
+        ["#story", "#honors"],
+      );
+      assert.doesNotMatch(markup, /founders\.webp|Three companies, one co-founder|Short bio/);
       assert.equal(person.award.length, 4);
       for (const honor of person.award) {
         for (const part of honor.split(", ")) assert.ok(markup.includes(part), part);

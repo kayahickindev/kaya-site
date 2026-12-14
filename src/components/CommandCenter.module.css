@@ -5,7 +5,7 @@
 .navigation {
   position: absolute;
   z-index: 3;
-  inset: clamp(1rem, 3svh, 2.75rem) var(--gutter) auto;
+  inset: 0 var(--gutter) auto;
 }
 .stage {
   position: relative;
@@ -150,22 +150,6 @@
     opacity: 0;
   }
 }
-@media (width < 640px) {
-  .navigation header {
-    grid-template-columns: 1fr auto;
-    column-gap: 2.6vw;
-  }
-  .navigation :global(.site-mark) {
-    display: none;
-  }
-  .navigation nav {
-    grid-column: 1;
-    font-size: clamp(11.5px, 3.32vw, 15px);
-  }
-  .navigation header > div {
-    grid-column: 2;
-  }
-}
 @media (aspect-ratio <= 4/5), (width <= 640px) and (height>520px) {
   .cover {
     gap: clamp(16px, 2.85svh, 28px);
@@ -242,9 +226,6 @@
     padding-inline: 1rem;
     font-size: 0.875rem;
   }
-  .navigation nav {
-    gap: 0;
-  }
 }
 @media (max-width: 22rem) {
   .work {
@@ -266,9 +247,6 @@
   }
 }
 @media (max-height: 670px) {
-  .navigation {
-    top: 0.5rem;
-  }
   .actions .work {
     height: 2.5rem;
   }
@@ -347,17 +325,6 @@
     transform: none !important;
   }
 }
-@media (width<640px) {
-  .navigation {
-    inset: 12px 3.4vw auto;
-  }
-}
-@media (height<=525px) {
-  .navigation {
-    top: 5px;
-  }
-}
-
 /* Keep the outer controls on a shared baseline, clear of the aperture. */
 .networks {
   position: absolute;
