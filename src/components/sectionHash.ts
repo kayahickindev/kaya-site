@@ -1,9 +1,11 @@
+import { portfolioPath } from "@/lib/portfolio-path";
+
 // A pasted fragment can create a history entry without router state.
 // Let Next associate it with the mounted page so Back restores the section.
 export function listenToSection(path: string) {
   return (restore: () => void) => {
     function restoreHash() {
-      if (location.pathname === path && history.state === null) {
+      if (portfolioPath(location.pathname) === path && history.state === null) {
         history.replaceState(null, "", location.href);
       }
       restore();

@@ -9,6 +9,7 @@ import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { Moon, Sun } from "lucide-react";
 import { siteConfig } from "@/data/content";
+import { portfolioPath } from "@/lib/portfolio-path";
 
 const navItems = [
   { label: "About", href: "/about" },
@@ -76,7 +77,7 @@ function ThemeToggle() {
 }
 
 export function TopNav() {
-  const pathname = usePathname();
+  const pathname = portfolioPath(usePathname());
   const current = navItems.findIndex(
     ({ href }) => pathname === href || pathname.startsWith(href + "/"),
   );
@@ -104,7 +105,7 @@ export function TopNav() {
               finishPreviousTransition();
               // Next can clear the address without notifying a same-page
               // gallery. Keep its visible selection and the URL together.
-              if (location.pathname === href && location.hash) {
+              if (portfolioPath(location.pathname) === href && location.hash) {
                 event.preventDefault();
                 replaceSection("");
                 window.scrollTo(0, 0);

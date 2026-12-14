@@ -19,6 +19,14 @@ After building, run `npm start -- --hostname 127.0.0.1 --port 3461`. In a second
 - [The home page](src/app/page.tsx) renders [CommandCenter](src/components/CommandCenter.tsx). Check [ContactBody](src/components/ContactBody.tsx) when changing contact details.
 - [The root layout](src/app/layout.tsx) sets metadata. Keep public summaries in [llms.txt](public/llms.txt) and [llms-full.txt](public/llms-full.txt) current.
 
+## LinkedIn visits
+
+The website button uses `/linkedin` and the Featured card uses `/linkedin/work`.
+Both serve the original pages without a redirect. Compare these exact paths in
+Vercel Web Analytics when enabled. Request logs also include preview bots and
+repeat requests. LinkedIn displays the same button in multiple places, so its
+path cannot isolate clicks from the profile header.
+
 ## Live metrics
 
 Set `FOUNDER_METRICS_ACCESS_TOKEN` server-side in Vercel Production and Preview.
