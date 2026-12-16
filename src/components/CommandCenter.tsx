@@ -204,7 +204,7 @@ export function CommandCenter({ downloads }: { downloads: string }) {
                   Co-founder &amp; CTO at <strong>MyFutureSelf</strong>
                 </p>
                 <p className={styles.downloads}>
-                  <span>{downloads}</span> first-time downloads
+                  <span>{downloads}</span> users
                 </p>
               </div>
               <div className={styles.actions}>
