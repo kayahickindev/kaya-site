@@ -4,7 +4,7 @@ import { useSyncExternalStore, type MouseEvent } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Info } from "lucide-react";
 import { listenToSection, replaceSection } from "@/components/sectionHash";
-import { reportDate } from "@/data/store-reach";
+import { describeReach, reportDate } from "@/data/store-reach";
 import type { PortfolioFigures } from "@/lib/portfolio-figures";
 import { BuildDiagram, UniversityDiagram } from "./myfutureself/Diagrams";
 import { StudyHeader, StudyTitle } from "./StudyHeader";
@@ -24,7 +24,7 @@ function Metrics({ figures, preview }: { figures: PortfolioFigures; preview?: bo
       <div className="metric-row">
         <p>
           <strong>{downloads.display}</strong>
-          <span>First-time downloads</span>
+          <span>Users</span>
         </p>
         <p>
           <strong>{paid}</strong>
@@ -58,12 +58,8 @@ function Metrics({ figures, preview }: { figures: PortfolioFigures; preview?: bo
         <span className="kicker">MyFutureSelf</span>
         <h2>What we count</h2>
         <dl>
-          <dt>{downloads.display} first-time downloads</dt>
-          <dd>
-            App Store first-time downloads through {reportDate(downloads.appStoreThrough)} (UTC) and
-            Google Play first installs through {reportDate(downloads.googlePlayThrough)} (Pacific).
-            A person may appear in both stores. Excludes repeat downloads.
-          </dd>
+          <dt>{downloads.display} users</dt>
+          <dd>{describeReach(downloads)}</dd>
           <dt>{paid} paid subscriptions</dt>
           <dd>
             Unexpired paid subscriptions on iOS and Android, excluding trials. Rounded down to the

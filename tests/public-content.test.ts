@@ -9,7 +9,7 @@ const profile = readFileSync("src/data/llms-full.txt", "utf8");
 
 test("the portfolio uses the store report floor without exposing source data", () => {
   const next = formatReach({ ...recordedReach, floor: 120_000, other: "private" });
-  assert.equal(formatReach(recordedReach)?.display, "109K+");
+  assert.equal(formatReach(recordedReach)?.display, "110K+");
   assert.deepEqual(next, {
     asOf: recordedReach.asOf,
     appStoreThrough: recordedReach.appStoreThrough,
@@ -24,14 +24,14 @@ test("ignore invalid, older and unrounded public store reports", () => {
     null,
     {},
     { floor: 120001 },
-    { floor: 100000 },
-    { asOf: "2026-12-12" },
+    { floor: 109_000 },
+    { asOf: "2026-12-15" },
     { asOf: "2027-02-30" },
     { appStoreThrough: "yesterday" },
     { appStoreThrough: "2020-01-01" },
     { googlePlayThrough: "2001-01-01" },
     { asOf: "3000-01-01" },
-    { googlePlayThrough: "2026-12-14" },
+    { googlePlayThrough: "2026-12-17" },
   ]) {
     const input = !value || !Object.keys(value).length ? value : { ...recordedReach, ...value };
     assert.equal(formatReach(input), null);

@@ -143,14 +143,27 @@ test("unknown cards return a real 404", async () => {
 });
 
 
-test("both plain text profiles publish the same first-time store figure as the case study", async () => {
-  const html = await (await get("/work/myfutureself", /text\/html/)).text();
-  const display = html.match(/<strong>([0-9]+K\+)<\/strong><span>First-time downloads/);
+test("Home, Work and both text profiles show the same user estimate as the case study", async () => {
+  const study = await (await get("/work/myfutureself", /text\/html/)).text();
+  const display = study.match(/<strong>(\d+K\+)<\/strong><span>Users<\/span>/);
   assert.ok(display);
+  const count = display[1] + " users";
+  const definition = "People using both stores may count twice. Repeat downloads are excluded.";
+  for (const path of ["/", "/linkedin", "/work", "/linkedin/work", "/work/myfutureself"]) {
+    const html = path === "/work/myfutureself" ? study : await (await get(path, /text\/html/)).text();
+    assert.doesNotMatch(html, /first-time downloads/i, path);
+    if (path.endsWith("/work") || path === "/work/myfutureself") {
+      assert.ok(html.includes(display[0]), path);
+      assert.ok(html.replaceAll("<!-- -->", "").includes("<dt>" + count + "</dt>"), path);
+      assert.ok(html.includes(definition), path);
+    } else {
+      assert.ok(html.includes("<span>" + display[1] + "</span> users"), path);
+    }
+  }
   for (const path of ["/llms.txt", "/llms-full.txt"]) {
     const text = await (await get(path, /text\/plain/)).text();
-    assert.ok(text.includes(display[1] + " first-time downloads"));
-    assert.ok(text.includes("People using both stores may count twice"));
-    assert.doesNotMatch(text,/\{\{storeReport\}\}|\d+K\+ users/);
+    assert.ok(text.includes(count), path);
+    assert.ok(text.includes(definition), path);
+    assert.doesNotMatch(text, /\{\{storeReport\}\}|first-time downloads/i, path);
   }
 });

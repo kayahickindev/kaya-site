@@ -34,7 +34,9 @@ Set `FOUNDER_METRICS_ACCESS_TOKEN` server-side in Vercel Production and Preview.
 A missing or rejected token or incomplete response triggers fallback values.
 [/api/profile-metrics](src/app/api/profile-metrics/route.ts) returns an uncached 503 on fallback.
 
-Keep raw private figures server-side. Home shows a rounded count of
-[first-time downloads](src/data/store-reach.ts) from the App Store and Google Play.
+Keep raw private figures server-side. Home, Work and the text profiles show a
+[user estimate](src/data/store-reach.ts) based on first installs from the App Store
+and Google Play, rounded down to the nearest thousand. Someone who installs
+on both platforms can count twice.
 The public feed uses display values for ARR and active paid subscribers. The site rounds
 the subscription count down to the nearest thousand.

@@ -68,15 +68,17 @@ function inspectIntro(width) {
   const main = document.querySelector('main');
   if (/skyline|contributions|one building per day|back to intro|total downloads/i.test(main.innerText))
     issues.push('removed skyline copy remains');
-  if ((main.innerText.match(/\b\d+K\+\s+first-time downloads/g) || []).length !== 1)
-    issues.push('expected one visible first-time download count');
-  const download = all('main *').filter(el =>
-    /\b\d+K\+\s+first-time downloads/.test(el.textContent) &&
-    ![...el.children].some(child => /\b\d+K\+\s+first-time downloads/.test(child.textContent)));
-  if (download.length !== 1 || !visible(download[0]) ||
-      download[0].closest('a, button, [role="button"], [tabindex]') ||
-      download[0].querySelector('a, button, svg, canvas'))
-    issues.push('downloads must be plain text');
+  const count = /\b\d+K\+\s+users\b/;
+  if ((main.innerText.match(new RegExp(count, 'g')) || []).length !== 1 ||
+      /first-time downloads/i.test(main.innerText))
+    issues.push('expected one visible user count');
+  const userCount = all('main *').filter(el =>
+    count.test(el.textContent) &&
+    ![...el.children].some(child => count.test(child.textContent)));
+  if (userCount.length !== 1 || !visible(userCount[0]) ||
+      userCount[0].closest('a, button, [role="button"], [tabindex]') ||
+      userCount[0].querySelector('a, button, svg, canvas'))
+    issues.push('user count must be plain text');
   const links = intro ? [...intro.querySelectorAll('a')] : [];
   const profiles = ['GitHub', 'LinkedIn', 'X / Twitter', 'Instagram'];
   for (const name of profiles) {
@@ -90,7 +92,7 @@ function inspectIntro(width) {
     issues.push('missing Work link');
   if (links.length !== 5 || intro?.querySelector('button, input, select, [role="button"], [role="slider"]'))
     issues.push('unexpected intro controls');
-  for (const el of all('main h1, main p, main a, main button').concat(download)) {
+  for (const el of all('main h1, main p, main a, main button').concat(userCount)) {
     if (!visible(el)) continue;
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height || r.left < -1 || r.top < -1 || r.right > width + 1 || r.bottom > innerHeight + 1)
@@ -199,7 +201,7 @@ try {
   await wheel(-1400);
   await intro();
   await keyboardIntro();
-  console.log("PASS single-screen intro, plain downloads, profile icons and keyboard access without skyline UI");
+  console.log("PASS single-screen intro, plain user count, profile icons and keyboard access without skyline UI");
 
   await evaluate(`document.querySelector('[data-layer] a[href="/work"]').focus()`);
   await key('Enter');

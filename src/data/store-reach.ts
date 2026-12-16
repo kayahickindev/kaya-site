@@ -1,10 +1,10 @@
-// Last published first-time acquisition report. Keep the fallback usable
-// through outages without substituting the broader marketing download count.
+// Latest verified store totals, rounded down. A delayed public report must
+// never replace this with an older count or one that includes repeat installs.
 export const recordedReach = {
-  asOf: "2026-12-13",
-  appStoreThrough: "2026-12-11",
-  googlePlayThrough: "2026-12-09",
-  floor: 109_000,
+  asOf: "2026-12-16",
+  appStoreThrough: "2026-12-14",
+  googlePlayThrough: "2026-12-12",
+  floor: 110_000,
 };
 
 type Report = typeof recordedReach;
@@ -50,6 +50,13 @@ export function reportDate(day: string, month: "long" | "short" = "long") {
     month,
     day: "numeric",
   });
+}
+
+export function describeReach(report: Pick<Report, "appStoreThrough" | "googlePlayThrough">) {
+  return [
+    `We estimate users from first-time App Store downloads through ${reportDate(report.appStoreThrough)} (UTC) and Google Play first installs through ${reportDate(report.googlePlayThrough)} (Pacific).`,
+    "People using both stores may count twice. Repeat downloads are excluded.",
+  ].join(" ");
 }
 
 export async function getStoreReach() {
